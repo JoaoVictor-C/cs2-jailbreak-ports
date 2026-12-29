@@ -18,6 +18,14 @@ Plan and prizes: `../../design/JAILS.md`. **State: João played all twelve on 20
 | Whale | piano, chain at the bottom | grand piano, 13 keys, E on the notes plays the Ode to Joy, chains end on the roof |
 | Spider | "My favorite". Chains outside of the legs | rings forged to the real shape of the leg |
 
+## The dance (idea of João, 2026-12-28: "random positions, when the guards open they'll dance in the sky and go to their positions, it's way cooler this way")
+- Every round has new random places, heights and directions in the sky (1400 to 3100 high, up to 3900 from the middle). OPEN: 3.5 s all gather to a ring (radius 2800, 2100 high), the ring turns and waves, every jail can spin once, and when a jail comes behind its own dock it dives, turns to the plaza and slides in. They land one after another. Default 22 s for all (menu "The dance").
+- `dance.js` = only numbers, no engine. `danceRound` plans a round: one island after another, if it touches one that is already in, only its own numbers are thrown again. Boxes of every jail with its monster (`box` in the map data) are measured by `build_jails.py`. The planner looks every .16 s, that let 1 of 100 rounds touch for a moment, so the chosen round is looked at again every .04 s with 24 units of air (600 rounds clean, 2026-12-29). `node dance.sim.mjs 150` = 150 random rounds.
+- What made it possible: every jail lands in its own lane, lined up and turned BEFORE it slides between the others. Landing from the ring straight to the dock never worked with 12.
+- Players wake up where the map file has their jail (`born`), the script brings them to where it hangs now. A jail that is brought up alone for a test (chat, menu) hangs over its own dock and only sinks.
+- A jail can now stand in any direction: always use `W`, `L` and `j.face`, never `d.s`.
+- Not seen in the game yet: does it look smooth, is anybody dizzy, fps while all twelve move.
+
 ## Test it
 - Every T starts in a jail, its game starts after 3 s. **Write the name of a jail in the chat (`wolf`, `whale`, `eye` ...) and you are in it, up in the sky, and its game starts.** The same: E on the golden words over the door, page TEST. There are also fire breath, charge and OPEN ALL.
 - OPEN ALL stands on the plaza, for guards, after 25 s. Without a guard a jail opens by itself after 30 s (only for the test).
