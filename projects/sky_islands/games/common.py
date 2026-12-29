@@ -41,6 +41,11 @@ def own_models():
     return OWN
 OWN = None
 
+def sound_events(say, sounds):
+    """writes the sounds of one game into the file of the addon, the sounds of the other games stay"""
+    curve = lambda far: f"\t\tdistance_volume_mapping_curve = \n\t\t[\n\t\t\t[0.0, 1.0, 0.0, 0.0, 2.0, 3.0],\n\t\t\t[{far}.0, 0.0, 0.0, 0.0, 2.0, 3.0],\n\t\t]\n"
+    old = os.path.join(OUT, "soundevents", "soundevents_addon.vsndevts"); old = open(old, encoding="utf8").read() if os.path.exists(old) else ""; keep = "".join(q[0] for q in re.finditer(r'^\t"(\w+)\.\w+" = *\n\t\{\n.*?^\t\}\n', old, re.M | re.S) if q[1] != say)       # the sounds of the other games stay
+    put(f"soundevents/soundevents_addon.vsndevts", "<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->\n{\n" + keep + "".join(f'\t"{say}.{s}" = \n\t{{\n\t\ttype = "csgo_mega"\n\t\tvolume = {v}\n\t\tpitch = {p}\n{curve(far)}\t\tvsnd_files_track_01 = \n\t\t[\n' + "".join(f'\t\t\t"sounds/{f}.vsnd",\n' for f in files) + "\t\t]\n\t}\n" for s, (files, far, v, p) in sounds.items()) + "}\n")
 class Game:
     def __init__(self, name, sky="materials/skybox/sky_rain_night_01.vmat"):
         self.name = name; self.sky = sky; self.skylight = ".6"; self.models = []; self.b = Builder(os.path.join(TEMPLATE, "maps", "xxx_mapname_xxx.vmap")); self.E = self.b.E; self.sounds = {}; self.say = "Games" if name == "colors" else name.capitalize()       # first part of the sound names: all games share one sound file
@@ -82,7 +87,7 @@ class Game:
     def fx(self, name, file, pos=(0, 0, 100)): return self.b.point(dict(classname="info_particle_system", targetname=name, effect_name=file, start_active=0), pos)
     def sound(self, name, files, far=2600, volume=.7, pitch=1.0): self.sounds[name] = (files if isinstance(files, (list, tuple)) else [files], far, volume, pitch); self.b.point(dict(classname="point_soundevent", targetname="snd_" + name, soundName=self.say + "." + name, startOnSpawn=0, toLocalPlayer=0, stopOnNew=1), (0, 0, 80))
     def hud(self, name, xml, css):
-        import ui; put(f"panorama/layout/custom_game/{name}.xml", ui.plain(ui.checked(xml))); put(f"panorama/styles/custom_game/{name}.css", css)
+        import ui; put(f"panorama/layout/custom_game/{name}.xml", ui.plain(ui.checked(xml))); put(f"panorama/styles/custom_game/{name}.css", ui.clean(css))
         self.b.point(dict(classname="custom_hud_layout", targetname=name + "_hud", layout=f"panorama/layout/custom_game/{name}.vxml", observable=1), (0, 0, 300))
     def finish(self, data, t, ct, moon=dict(brightness=".35", color="150 175 255", skyintensity=".35"), sun=(48, 215)):
         """t, ct = lists of (x, y, z, yaw)"""
@@ -101,9 +106,7 @@ class Game:
                 set_angles(e, sun[0], sun[1], 0)
                 for a, v in {**dict(directlight="3", castshadows="1", clientSideEntity="0"), **moon}.items(): setp(E, e, a, v)
         if drop: b.kids[:] = [i for i in b.kids if i not in drop]
-        curve = lambda far: f"\t\tdistance_volume_mapping_curve = \n\t\t[\n\t\t\t[0.0, 1.0, 0.0, 0.0, 2.0, 3.0],\n\t\t\t[{far}.0, 0.0, 0.0, 0.0, 2.0, 3.0],\n\t\t]\n"
-        old = os.path.join(OUT, "soundevents", "soundevents_addon.vsndevts"); old = open(old, encoding="utf8").read() if os.path.exists(old) else ""; keep = "".join(q[0] for q in re.finditer(r'^\t"(\w+)\.\w+" = *\n\t\{\n.*?^\t\}\n', old, re.M | re.S) if q[1] != self.say)       # the sounds of the other games stay
-        put(f"soundevents/soundevents_addon.vsndevts", "<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:generic:version{7412167c-06e9-4698-aff2-e63eb59037e7} -->\n{\n" + keep + "".join(f'\t"{self.say}.{s}" = \n\t{{\n\t\ttype = "csgo_mega"\n\t\tvolume = {v}\n\t\tpitch = {p}\n{curve(far)}\t\tvsnd_files_track_01 = \n\t\t[\n' + "".join(f'\t\t\t"sounds/{f}.vsnd",\n' for f in files) + "\t\t]\n\t}\n" for s, (files, far, v, p) in self.sounds.items()) + "}\n")
+        sound_events(self.say, self.sounds)
         shutil.copytree(os.path.join(TEMPLATE, "postprocess"), os.path.join(OUT, "postprocess"), dirs_exist_ok=True)
         if not os.environ.get("GAMES_OUT"):
             os.makedirs(GAME, exist_ok=True); info = os.path.join(GAME, "addoninfo.txt")

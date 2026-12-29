@@ -71,6 +71,20 @@ g.model("windmill", (-3240, 0, 100), 0, 2.4, solid=False); g.turning("mill_sails
 for x, y, z, r in ((-3830, 1250, 150, 190), (-3850, -1250, 130, 230), (-3240, 0, 100, 170)):
     for k in range(5): a = math.radians(72 * k + 20); h.cloud(g, x + .62 * r * math.cos(a), y + .62 * r * math.sin(a), z - .62 * r, r * .8, MR, balls=4)
 SEATS = [(x, s * 772, TOP + 4, -90 * s) for x in range(-640, 641, 128) for s in (1, -1)] + [(s * 800, y, TOP + 4, 90 + 90 * s) for s in (1, -1) for y in range(-600, 601, 150) if abs(y) > 80] + [(x, 0, TOP + 4, 90) for x in range(-600, 601, 150)]
+# ---------------------------------------------------------------- the range in the north: who has nobody to fight trains his aim there (João, 2026-12-28: 5 players in a 1 against 1). One lane for each, the script moves the targets
+LANES, LX, RY, BACK = 10, 120, 1200, 1720; RW = LANES * LX / 2 + 20; g.block((-RW, RY - 90, TOP - 30), (RW, RY + 90, TOP), PAVE)
+for x0, y0, x1, y1 in ((-RW, RY + 76, RW, RY + 90), (-RW, RY - 90, RW, RY - 76), (-RW, RY - 76, -RW + 14, RY + 76), (RW - 14, RY - 76, RW, RY + 76)): g.block((x0, y0, TOP), (x1, y1, TOP + 34), MARBLE); rim((x0, y0, 0), (x1, y1, TOP + 34)); g.block((x0, y0, TOP + 40), (x1, y1, TOP + 420), CLIP)
+for i in range(1, LANES): x = -LANES * LX / 2 + i * LX; g.block((x - 4, RY - 76, TOP), (x + 4, RY + 76, TOP + 40), MARBLE); rim((x - 4, RY - 76, 0), (x + 4, RY + 76, TOP + 40)); g.block((x - 4, RY - 76, TOP + 46), (x + 4, RY + 76, TOP + 420), CLIP)
+g.block((-RW - 40, BACK + 60, TOP - 60), (RW + 40, BACK + 76, TOP + 330), M("dark")); rim((-RW - 40, BACK + 60, 0), (RW + 40, BACK + 76, TOP + 330)); g.b.link(g.cubes([((-RW - 43, BACK + 57, TOP - 66), (RW + 43, BACK + 79, TOP - 60))], GOLD))
+def plate(r, y0, y1, mat, n=20):
+    """round target that looks to the south"""
+    p = [(r * math.cos(2 * math.pi * k / n), r * math.sin(2 * math.pi * k / n)) for k in range(n)]; f = [((0, -1, 0), [(x, y0, z) for x, z in p], 0), ((0, 1, 0), [(x, y1, z) for x, z in reversed(p)], 0)]
+    for k in range(n): (a, b), (c, d) = p[k], p[(k + 1) % n]; q = [(a, y0, b), (a, y1, b), (c, y1, d), (c, y0, d)]; t = 2 * math.pi * (k + .5) / n; f.append(((math.cos(t), 0, math.sin(t)), q, 0))
+    return g.b.mesh(f, [mat], "none")
+for i in range(LANES): x = -LANES * LX / 2 + (i + .5) * LX; k = g.brush(f"aim_{i}", [plate(22, 0, 5, GOLD), plate(18, -2, 0, M("white")), plate(9, -4, -2, M("dark"))], on=False, solid=False, color="255 90 80", at=(0, 0, 0)); g.text("", (x, BACK + 58, TOP + 300), 270, .28, "255 255 255 255", f"aimtext_{i}", 64)
+g.text("AIM TRAINING", (0, BACK + 58, TOP + 372), 270, .8, "255 205 100 255", "", 64)
+for x in range(-600, 601, 240): h.cloud(g, x, RY, TOP - 130, 190, R, balls=4); h.cloud(g, x, BACK + 68, TOP - 170, 190, R, balls=4)
+RANGE = dict(lanes=[[-LANES * LX / 2 + (i + .5) * LX, RY, TOP + 4] for i in range(LANES)], y=BACK, z=[TOP + 40, TOP + 250], wide=44, size=22)
 # ---------------------------------------------------------------- light, effects, sounds, screens
 art.sky(g, (0, 0), tint="255 236 214", haze="255 226 190")
 for k in range(4): g.lamp((-400 if k % 2 else 400, -372 if k < 2 else 372, TOP + 220), 260, 1000, "255 236 200", f"live_{k}", True)
@@ -100,8 +114,8 @@ css = """.Friend { horizontal-align: center; vertical-align: center; margin-top:
 .Clock { horizontal-align: center; font-size: 46px; font-weight: bold; color: #ffd86a; }
 .Where { horizontal-align: center; font-size: 18px; color: #b9c0d8; }
 """
-TESTS = (("bots", "8 BOTS"), ("kick", "KICK BOTS"), ("win", "I WIN"), ("all", "END ALL FIGHTS"), ("cover", "NEXT COVER"), ("seat", "TO A SEAT"), ("room", "TO THE ROOM"), ("walk", "NEXT BIG ARENA")); g.hud("arenas", ui.layout("arenas", "ARENAS", 7, 7, 4, extra, TESTS, room=True), ui.style(css))
-g.b.probe((-4150, -2350, -100), (-900, 2350, 1000), 256); g.b.probe((-TX, TY, TOP - 10), (TX, -OUT_Y - 20, TOP + 330), 64); g.b.probe((-OUT_X - 20, -OUT_Y - 20, -20), (OUT_X + 20, OUT_Y + 20, 620), 64); g.b.cubemap((0, 0, 330), (-OUT_X - 200, -OUT_Y - 200, -60), (OUT_X + 200, OUT_Y + 200, 1200), 1)
+TESTS = (("bots", "8 BOTS"), ("kick", "KICK BOTS"), ("win", "I WIN"), ("all", "END ALL FIGHTS"), ("cover", "NEXT COVER"), ("seat", "TO A SEAT"), ("room", "TO THE ROOM"), ("walk", "NEXT BIG ARENA")); g.hud("arenas", ui.layout("arenas", "ARENAS", 7, 8, 4, extra, TESTS, room=True), ui.style(css))
+g.b.probe((-4150, -2350, -100), (-900, 2350, 1000), 256); g.b.probe((-TX, TY, TOP - 10), (TX, -OUT_Y - 20, TOP + 330), 64); g.b.probe((-RW - 40, RY - 100, TOP - 20), (RW + 40, BACK + 90, TOP + 400), 64); g.b.probe((-OUT_X - 20, -OUT_Y - 20, -20), (OUT_X + 20, OUT_Y + 20, 620), 64); g.b.cubemap((0, 0, 330), (-OUT_X - 200, -OUT_Y - 200, -60), (OUT_X + 200, OUT_Y + 200, 1200), 1)
 if __name__ == "__main__":
     if "--script" not in sys.argv: lit("dark", (30, 38, 56), line=1); glow("white"); lit("h_ice", (176, 214, 238), line=.9, every=128, rough=.06); lit("h_roof", (196, 92, 62), line=.8, every=64, rough=.7); art.materials(); h.materials()
-    g.finish(dict(cells=CELLS, wide=WIDE, start=START, seats=SEATS, covers=COVERS, doors=[TOP + 6] * 4, kinds=KINDS, desks=DESKS, lines=LINES, bars=BARS, low=-120, big=places.data(), room=ROOM, size=[W, X, Y0, Y1, TOP, THICK]), [(*p, 90) for p in ROOM["slots"][:16]], SEATS[24:34], moon=h.SUN, sun=(52, 128))
+    g.finish(dict(cells=CELLS, wide=WIDE, start=START, seats=SEATS, covers=COVERS, doors=[TOP + 6] * 4, kinds=KINDS, desks=DESKS, lines=LINES, bars=BARS, low=-120, big=places.data(), room=ROOM, range=RANGE, size=[W, X, Y0, Y1, TOP, THICK]), [(*p, 90) for p in ROOM["slots"][:16]], SEATS[24:34], moon=h.SUN, sun=(52, 128))

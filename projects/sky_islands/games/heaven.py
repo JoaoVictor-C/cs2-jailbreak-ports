@@ -35,19 +35,37 @@ def materials():
     s = np.mgrid[:256, :256] / 255.; side, down = np.sin(np.pi * s[1]) ** 1.5, np.clip(1 - s[0], 0, 1) ** 1.2; glow("h_beam", picture=pic(np.ones((256, 256, 3)) * (255, 238, 196)), mask=pic(255 * .34 * side * down))
 
     glow("h_desk", picture=desk_picture())
-def desk_picture(w=1024, h=640):
-    """the screen of the guard desk: a gear, three sliders, which key"""
-    from PIL import Image, ImageDraw, ImageFont
-    im = Image.new("RGB", (w, h), (16, 24, 58)); d = ImageDraw.Draw(im); G, L, B = (255, 200, 84), (255, 240, 205), (54, 78, 140); font = lambda s: ImageFont.truetype("arialbd.ttf", s); mid = lambda y, t, s, c: d.text((w / 2, y), t, c, font(s), anchor="mm")
-    for y in range(h): d.line([(0, y), (w, y)], fill=tuple(round(a + (b - a) * y / h) for a, b in zip((34, 52, 112), (12, 18, 46))))
-    d.rounded_rectangle((18, 18, w - 18, h - 18), 40, outline=G, width=8); mid(100, "GAME SETTINGS", 92, L)
-    cx, cy, a = 230, 330, lambda r, t: (230 + r * math.cos(math.radians(t)), 330 + r * math.sin(math.radians(t)))
-    for i in range(8): t = 45 * i; d.polygon([a(90, t - 16), a(142, t - 10), a(142, t + 10), a(90, t + 16)], fill=G)
-    for r, c in ((108, G), (52, (22, 34, 78))): d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=c)
-    for y, part, c in ((230, .72, (90, 225, 130)), (330, .35, (95, 175, 255)), (430, .55, (255, 120, 150))):
-        x0, x1 = 430, 940; x = x0 + (x1 - x0) * part; d.rounded_rectangle((x0, y - 13, x1, y + 13), 13, fill=B); d.rounded_rectangle((x0, y - 13, x, y + 13), 13, fill=c); d.ellipse((x - 32, y - 32, x + 32, y + 32), fill=L, outline=G, width=7)
-    d.rounded_rectangle((330, 504, 694, 596), 28, fill=G); mid(550, "PRESS  E", 62, (22, 30, 62)); return im
-
+def desk_picture(w=1568, h=960):
+    """the open book on the guard desk: left the title, right a painted capital E like in old books, that is the key"""
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    k = 2; W, H = w * k, h * k; im = Image.new("RGB", (W, H), (233, 216, 180)); d = ImageDraw.Draw(im); INK, G, D, L, RED = (38, 40, 84), (190, 128, 34), (142, 88, 20), (246, 204, 104), (150, 40, 48)
+    font = lambda n, z: ImageFont.truetype(n + ".ttf", z * k); mid = lambda x, y, t, n, z, c: d.text((x * k, y * k), t, c, font(n, z), anchor="mm"); line = lambda pts, c, z: d.line([(x * k, y * k) for x, y in pts], fill=c, width=round(z * k), joint="curve")
+    dot = lambda x, y, r, c: d.ellipse([(x - r) * k, (y - r) * k, (x + r) * k, (y + r) * k], fill=c); gem = lambda x, y, r, c: d.polygon([(x * k, (y - r) * k), ((x + r) * k, y * k), (x * k, (y + r) * k), ((x - r) * k, y * k)], fill=c)
+    def curl(x, y, r, a, turn, c, z, turns=1.35): line([(x + r * (1 - .8 * t) * math.cos(a + turn * t * turns * 6.283), y + r * (1 - .8 * t) * math.sin(a + turn * t * turns * 6.283)) for t in [i / 40 for i in range(41)]], c, z); t = a + turn * turns * 6.283; dot(x + r * .2 * math.cos(t), y + r * .2 * math.sin(t), z * 1.3, c)
+    def flourish(x, y, wide, c=G):
+        gem(x, y, 13, RED); [line([(x + e * 24, y), (x + e * wide, y)], c, 4) for e in (-1, 1)]; [curl(x + e * wide, y - 17 * u, 17, math.pi / 2 * u, -e * u, c, 4) for e in (-1, 1) for u in (-1, 1)]
+    for e in (0, 1):
+        x0, x1 = (62, w / 2 - 62) if e == 0 else (w / 2 + 62, w - 62); y0, y1 = 56, h - 56
+        for q, z in ((0, 7), (15, 2.5)): d.rectangle([(x0 + q) * k, (y0 + q) * k, (x1 - q) * k, (y1 - q) * k], outline=G, width=round(z * k))
+        for x, u in ((x0, 1), (x1, -1)):
+            for y, v in ((y0, 1), (y1, -1)): gem(x, y, 25, D); gem(x, y, 16, L); curl(x + u * 50, y + v * 50, 23, math.pi if u > 0 else 0, u * v, G, 5)
+    x = w / 4 + 4
+    for i in range(9):           # two wings and a halo over the title
+        t = i / 8; a = math.radians(8 + 62 * t); l = 175 - 62 * t
+        for e in (-1, 1):
+            c, q = e * math.cos(a), -math.sin(a); r = (x + e * 20, 262); n = (-q, c); P = [(r[0] + c * l * v + n[0] * 13 * m, r[1] + q * l * v + n[1] * 13 * m) for v, m in ((.1, 0), (.45, 1), (.82, .8), (1, 0), (.82, -.8), (.45, -1))]
+            d.polygon([(u * k, v * k) for u, v in P], fill=(250, 240, 216), outline=D, width=3 * k)
+    dot(x, 248, 36, D); dot(x, 248, 30, L); dot(x, 248, 13, INK); d.ellipse([(x - 62) * k, 126 * k, (x + 62) * k, 160 * k], outline=G, width=8 * k)
+    mid(x, 420, "GAME", "palab", 150, INK); mid(x, 560, "SETTINGS", "palab", 112, INK); flourish(x, 660, 190); mid(x, 760, "for the guards", "palabi", 66, RED)
+    x = w * 3 / 4 - 4; mid(x, 172, "PRESS", "palab", 104, INK); r, y = 206, 462
+    for q, c in ((r + 16, D), (r + 10, L), (r, INK)): d.rectangle([(x - q) * k, (y - q) * k, (x + q) * k, (y + q) * k], fill=c)
+    V = (86, 104, 176)           # vines on the blue ground
+    for u in (-1, 1):
+        for v in (-1, 1): curl(x + u * 128, y + v * 128, 58, math.pi * (u < 0), u * v, V, 7, 1.5); curl(x + u * 168, y + v * 34, 26, math.pi / 2 * v, -u * v, V, 6); [dot(x + u * a, y + v * b, 7, (214, 92, 84)) for a, b in ((60, 178), (184, 184), (182, 82))]
+    for q, c in (((7, 9), (14, 16, 44)), ((0, 0), G), ((-4, -5), L)): d.text(((x + q[0]) * k, (y + 50 + q[1]) * k), "E", c, font("palab", 390), anchor="mm")
+    flourish(x, 748, 120); mid(x, 826, "to change them", "palabi", 60, RED)
+    im = im.resize((w, h), Image.LANCZOS); import numpy as np; f = np.asarray(im, float); n = art.noise(1024, 88, 1.6); n = np.asarray(Image.fromarray((n * 255).astype("u1")).resize((w, h))) / 255.; X = np.abs(np.arange(w) / w * 2 - 1); Y = np.abs(np.arange(h) / h * 2 - 1)
+    shade = (.93 + .1 * n) * (1 - .34 * np.exp(-X * 26))[None, :] * (1 - .10 * np.maximum(X[None, :] ** 8, Y[:, None] ** 8)); return Image.fromarray(np.clip(f * shade[..., None], 0, 255).astype("u1"))        # old paper, dark in the fold
 # ---------------------------------------------------------------- shapes
 P2 = lambda r, a, c=(0, 0): (c[0] + r * math.cos(math.radians(a)), c[1] + r * math.sin(math.radians(a)))
 def poly(g, pts, z0, z1, top, side=None, tx=None, physics="default"):
@@ -95,23 +113,18 @@ def blade(g, base, along, across, long, wide, bend=0, thick=14, mat=FEATHER, phy
     for r, want in ((rows[0], -1), (rows[-1], 1)): f.append(([x * want for x in a], r, 0, tx))
     return g.b.link(g.b.mesh(f, [mat], physics, smooth=.8))
 def desk(g, x, y, z, look):
-    """the desk where guards change the settings: a leaning screen in gold and marble on a turned foot, small wings. z = floor, look = the way a player looks who uses it.
-    The middle of the screen is at z + 42, that is what MAP.desks needs"""
-    f = (math.cos(math.radians(look)), math.sin(math.radians(look))); r = (f[1], -f[0]); c, s = math.cos(math.radians(28)), math.sin(math.radians(28)); turn = lambda u, v, n: (r[0] * u + f[0] * (v * c - n * s), r[1] * u + f[1] * (v * c - n * s), v * s + n * c)       # u = to the right, v = up the screen, n = out of it
-    P = lambda u, v, n: tuple(a + b for a, b in zip((x, y, z + 42), turn(u, v, n)))
-    def plate(lo, hi, mat, physics="none", tx=None): return g.b.link(g.b.mesh([(turn(*n), [P(*p) for p in pts], 0, *([tx] if tx else [])) for n, pts, _ in box(lo, hi)], [mat], physics))
-    plate((-28, -20, -5), (28, 20, -1.6), GOLD, "convex_single"); plate((-26, -18, -2), (26, 18, .6), MARBLE, "convex_single")
-    U, V, o = turn(1, 0, 0), turn(0, -1, 0), (x, y, z + 42); at = lambda a, m: -sum(p * q for p, q in zip(a, o)) + m
-    plate((-22, -13.75, .2), (22, 13.75, 1.2), DESK, tx=((*U, at(U, 22)), (*V, at(V, 13.75)), 44, 27.5))
-    for e in (-1, 1): plate((-24, min(e * 13.6, e * 15.6), .3), (24, max(e * 13.6, e * 15.6), 2.2), GOLD); plate((min(e * 21.8, e * 23.7), -13.9, .4), (max(e * 21.8, e * 23.7), 13.9, 2), GOLD)
-    n = 16; ring = lambda rad, h: [(x + rad * math.cos(2 * math.pi * i / n), y + rad * math.sin(2 * math.pi * i / n), z + h) for i in range(n)]
-    def lean(rad, drop):        # a ring that lies under the leaning plate
-        q = []
-        for a, b, _ in ring(rad, 0): d = (a - x) * f[0] + (b - y) * f[1]; q.append((a, b, z + 42 - 3.4 / c - drop + d * s / c))
-        return q
-    art.loft(g, (x, y, z + 42 - 3.4 / c), [lean(15, 0), lean(14, 4), ring(9, 22), ring(11.5, 21), ring(11.5, 18), ring(8, 17), ring(10, 8), ring(19, 5), ring(22, 4), ring(22, 0)], (x, y, z), [GOLD, GOLD, MARBLE, GOLD, GOLD, GOLD, MARBLE, GOLD, GOLD, GOLD, GOLD], "default")
-    for e in (-1, 1):
-        for k, a in enumerate((58, 30, 4)): t = math.radians(a); along = [e * r[i] * math.cos(t) for i in (0, 1)] + [math.sin(t)]; blade(g, P(e * 26, 4 - 4 * k, -2.6), along, [e * r[i] * math.sin(t) for i in (0, 1)] + [-math.cos(t)], 25 - 4 * k, 9, 2, 1.8, n=5)
+    """the desk where guards change the settings: an open book held by two wings (models/set_desk.py), the written pages lie on it as a thin skin. z = floor, look = the way a player looks who uses it.
+    The middle of the book is at z + 42, that is what MAP.desks needs"""
+    sys.path.insert(0, os.path.join(HERE, "models")); import desk_shape as S; g.model("desk", (x, y, z), (look + 180) % 360)
+    f = (math.cos(math.radians(look)), math.sin(math.radians(look))); r = (f[1], -f[0]); c, s = math.cos(math.radians(S.LEAN)), math.sin(math.radians(S.LEAN)); turn = lambda u, v, n: (r[0] * u + f[0] * (v * c - n * s), r[1] * u + f[1] * (v * c - n * s), v * s + n * c)       # u = to the right, v = up the page, n = out of it
+    P = lambda u, v, n: tuple(a + b for a, b in zip((x, y, z + S.MIDDLE), turn(u, v, n))); U, V, o = turn(1, 0, 0), turn(0, -1, 0), P(0, 0, 0); at = lambda a, m: m - sum(p * q for p, q in zip(a, o))
+    h = S.LONG / 2 - .05; tx = ((*U, at(U, S.HALF)), (*V, at(V, S.LONG / 2)), 2 * S.HALF, S.LONG); us = [u for u in S.across() if u > .9]; us = [-u for u in us[::-1]] + us; faces = []
+    for a, b in zip(us, us[1:]):
+        p, q = (S.page(u) + .07 for u in (a, b)); l = math.hypot(b - a, q - p); faces.append((turn(-(q - p) / l, 0, (b - a) / l), [P(a, -h, p), P(b, -h, q), P(b, h, q), P(a, h, p)], 0, tx))
+        p2, q2 = p - .6, q - .6; faces.append((turn((q - p) / l, 0, (a - b) / l), [P(a, h, p2), P(b, h, q2), P(b, -h, q2), P(a, -h, p2)], 0, tx))        # the back side lies in the paper, a shape has to be closed
+        faces += [(turn(0, -1, 0), [P(a, -h, p2), P(b, -h, q2), P(b, -h, q), P(a, -h, p)], 0, tx), (turn(0, 1, 0), [P(a, h, p), P(b, h, q), P(b, h, q2), P(a, h, p2)], 0, tx)]
+    for u, e in ((us[0], -1), (us[-1], 1)): p = S.page(u) + .07; faces.append((turn(e, 0, 0), [P(u, -h * e, p - .6), P(u, h * e, p - .6), P(u, h * e, p), P(u, -h * e, p)], 0, tx))
+    return g.b.link(g.b.mesh(faces, [DESK], "none", smooth=.9))
 def cloud(g, x, y, z, w, R, flat=.55, balls=7):
     """soft white heap: balls that go into each other"""
     for i in range(balls):
@@ -146,10 +159,14 @@ def lobby(g, room, podium, z, halo=True):
     [column(g, px + s * 170, py - 50, z, 200, 14) for s in (-1, 1)]
     slots = [(round(x0 + 50 + (x1 - x0 - 100) * i / 7), round(y0 + 50 + (y1 - y0 - 120) * j / 3), z + 4) for j in range(4) for i in range(8)]
     return dict(box=[x0, y0, x1, y1, z], gate=[cx, y1 - 5, z], slots=slots, podium=[(x, py, z + high + 4) for x, high in steps], front=[(px - 240 + 60 * i, py + 120 + 60 * j, z + 4) for j in range(3) for i in range(9)])
-def terrace(g, y1, R, X=820, deep=520):
-    """the place in the south of a game of survive.js: waiting room, podium, desk at the rail in the north (y1). Returns dict(room, desks, watch, spawn_t, spawn_ct)"""
+def terrace(g, y1, R, X=820, deep=520, doors=(), under=None):
+    """the place in the south of a game of survive.js: waiting room, podium, desk at the rail in the north (y1). Returns dict(room, desks, watch, spawn_t, spawn_ct). doors = ((x0, x1), ...): ways out through the north rail. under = (x0, x1, z): there is a floor over the north rail, its invisible wall ends at z"""
     CLIP = "materials/tools/toolsplayerclip.vmat"; y0 = y1 - deep; gold = lambda lo, hi: g.b.link(g.cubes([(lo, hi)], GOLD)); g.block((-X, y0, -50), (X, y1, 0), PAVE); gold((-X - 5, y0 - 5, -62), (X + 5, y1 + 5, -50.4))
-    for lo, hi in (((-X, y1 - 14), (X, y1)), ((-X, y0), (X, y0 + 14)), ((-X, y0 + 14), (-X + 14, y1 - 14)), ((X - 14, y0 + 14), (X, y1 - 14))): g.block((*lo, 0), (*hi, 34), MARBLE); gold((lo[0] - 3, lo[1] - 3, 34), (hi[0] + 3, hi[1] + 3, 40)); g.block((*lo, 40), (*hi, 700), CLIP)
+    cut = [-X, *(q for d in sorted(doors) for q in d), X]
+    def closed(lo, hi):
+        if not under or hi[1] < y1 or hi[0] <= under[0] or lo[0] >= under[1]: return g.block((*lo, 40), (*hi, 700), CLIP)
+        a, b, z = under; [g.block((max(lo[0], p), lo[1], 40), (min(hi[0], q), hi[1], top), CLIP) for p, q, top in ((-1e6, a, 700), (a, b, z), (b, 1e6, 700)) if min(hi[0], q) > max(lo[0], p)]
+    for lo, hi in (*(((a, y1 - 14), (b, y1)) for a, b in zip(cut[::2], cut[1::2])), ((-X, y0), (X, y0 + 14)), ((-X, y0 + 14), (-X + 14, y1 - 14)), ((X - 14, y0 + 14), (X, y1 - 14))): g.block((*lo, 0), (*hi, 34), MARBLE); gold((lo[0] - 3, lo[1] - 3, 34), (hi[0] + 3, hi[1] + 3, 40)); closed(lo, hi)
     room = lobby(g, (-740, y0 + 40, -300, y0 + 360), (440, y0 + 90), 0); disc(g, (0, y0 + 230), 118, -.5, 1.2, PLAZA, GOLD, 40, True); art.island(g, art.ring(-X - 30, y0 - 40, X + 30, y1 + 20, 36, 4, .03, cut=1.3), -62.5, 900, 6, IVORY, rock=IVORY)
     for x in range(-780, 781, 260): cloud(g, x, y0 - 50, -110, 190, R, balls=4)
     for s in (-1, 1): column(g, s * (X + 34), y1 - 20, -62, 400, 22); torus(g, (s * (X + 34), y1 - 20, 356), 38, 4, (0, 0, 1), SHINE, 28, 8); cloud(g, s * (X + 60), y0 + 280, -110, 200, R, balls=5)

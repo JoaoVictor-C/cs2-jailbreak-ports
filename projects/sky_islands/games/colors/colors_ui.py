@@ -29,7 +29,7 @@ def layout():
 		<Panel id="state" class="State Off" hittest="false">{T("alive", "Alive")}{T("info", "Info")}</Panel>
 		<Panel id="hint" class="Hint Off" hittest="false">{T("hinttext", "HintText")}</Panel>
 		<Panel id="edge" class="Edge Off" hittest="false" />
-		<Panel id="card" class="Card Off" hittest="false"><Label class="Title" text="COLORS" />{"".join(T(f"help{i}", "Help") for i in range(6))}</Panel>
+		<Panel id="card" class="Card Off" hittest="false"><Label class="Title" text="COLORS" />{"".join(T(f"help{i}", "Help") for i in range(6))}<Label class="Help Switch" text="NOW PRESS E: see yourself from behind, or with your own eyes" />{T("way", "Help Switch")}</Panel>
 		<Panel id="menu" class="Menu Off"><Panel class="Row Top"><Label class="Title" text="COLORS" />{"".join(f'<Button id="tab_{i}" class="Tab">{W(t)}</Button>' for i, t in TABS)}</Panel>
 			{"".join(f'<Panel id="page_{i}" class="Page{" Off" if i != "play" else ""}">{pages[i]}</Panel>' for i, _ in TABS)}
 			<Panel class="Row Bottom"><Button id="start" class="Go">{W("START")}</Button><Button id="end" class="Go Stop">{W("STOP")}</Button><Button id="close" class="Go Close">{W("CLOSE")}</Button></Panel>
@@ -82,14 +82,14 @@ Label {{ font-family: Stratum2, 'Arial Unicode MS'; color: white; }}
 .Mine {{ horizontal-align: center; margin-top: 256px; padding: 6px 22px; {box} opacity: 1; {soft} }}
 .Mine.Off {{ opacity: 0; }}
 .MineText {{ font-size: 32px; font-weight: bold; color: #ffd72e; }}
-.Big {{ horizontal-align: center; margin-top: 330px; flow-children: down; opacity: 1; transform: scale3d(1, 1, 1); {soft} }}
+.Big {{ horizontal-align: center; margin-top: 330px; padding: 4px 36px 12px 36px; border-radius: 12px; background-color: #0b0d16b8; flow-children: down; opacity: 1; transform: scale3d(1, 1, 1); {soft} }}
 .Big.Off {{ opacity: 0; transform: scale3d(1.8, 1.8, 1); }}
-.BigText {{ horizontal-align: center; font-size: 110px; font-weight: bold; text-shadow: 0px 0px 14px 4.0 #000000; }}
-.BigSmall {{ horizontal-align: center; font-size: 30px; text-shadow: 0px 0px 8px 4.0 #000000; }}
-.Result {{ horizontal-align: center; vertical-align: center; margin-top: 260px; flow-children: down; opacity: 1; transform: translateY(0px); {soft} }}
+.BigText {{ horizontal-align: center; font-size: 110px; font-weight: bold; }}
+.BigSmall {{ horizontal-align: center; font-size: 30px; }}
+.Result {{ horizontal-align: center; vertical-align: center; margin-top: 260px; padding: 4px 26px 10px 26px; border-radius: 12px; background-color: #0b0d16b8; flow-children: down; opacity: 1; transform: translateY(0px); {soft} }}
 .Result.Off {{ opacity: 0; transform: translateY(30px); }}
-.ResultText {{ horizontal-align: center; font-size: 54px; font-weight: bold; color: #4dff76; text-shadow: 0px 0px 10px 4.0 #000000; }}
-.Why {{ horizontal-align: center; font-size: 26px; text-shadow: 0px 0px 8px 4.0 #000000; }}
+.ResultText {{ horizontal-align: center; font-size: 54px; font-weight: bold; color: #4dff76; }}
+.Why {{ horizontal-align: center; font-size: 26px; }}
 .Bad .ResultText {{ color: #ff4055; }}
 .State {{ horizontal-align: right; vertical-align: center; margin-right: 30px; padding: 12px 22px; flow-children: down; {box} opacity: 1; transform: translateX(0px); {soft} }}
 .State.Off {{ opacity: 0; transform: translateX(80px); }}
@@ -102,6 +102,7 @@ Label {{ font-family: Stratum2, 'Arial Unicode MS'; color: white; }}
 .Edge.Off {{ opacity: 0; }}
 .Card {{ horizontal-align: left; vertical-align: center; margin-left: 30px; width: 500px; padding: 20px 24px; flow-children: down; {box} opacity: 1; transform: translateX(0px); {soft} }}
 .Card.Off {{ opacity: 0; transform: translateX(-90px); }}
+.Card .Switch {{ color: #ffd65a; margin-top: 10px; }}
 .Title {{ font-size: 32px; font-weight: bold; color: #ffd72e; margin-right: 26px; vertical-align: center; }}
 .Help {{ font-size: 21px; width: 100%; margin-top: 6px; }}
 .Menu {{ horizontal-align: center; vertical-align: center; width: 1120px; height: 730px; padding: 24px 32px; {box} opacity: 1; }}

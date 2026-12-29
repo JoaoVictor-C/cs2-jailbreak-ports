@@ -1,24 +1,10 @@
 """The screen of the chess game, in the way of chess.com: names and clocks over and under the board, list of moves on the right. The middle is empty: there you see the real board (3D), or the flat one (2D).
-The invisible buttons over the 3D board are calculated with the same camera as the script uses."""
+On the 3D board the middle of the screen counts (aimBoard in chess.js), so it fits every screen and fov."""
 import math, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import ui
-S = 96; FOCAL = 720        # a screen is always 1080 high in css pixels, the game looks 73.74 degrees high: 540 / tan(36.87)
 CAM = dict(eye=(0, -290, 690), pitch=71)      # white's place, black has the same turned around
 SQ, TOP, NM = 112, 92, 11        # size of a flat square, where the board begins, lines in the list
-FITS = list(range(70, 141, 2))        # how wide the player sees (fov). Servers change it and a script can not read it, so everybody shows once where the board ends
-WIDE = lambda f: 1 / math.tan(math.radians(f / 2))        # 90 = 1, 115 = 0.64: everything comes closer to the middle of the screen
 CAM4 = dict(eye=(0, -585, 425), pitch=5)      # in front of the standing frame
-def project(x, y, z=0, CAM=CAM):
-    """place on the board to pixels from the middle of the screen (right, down)"""
-    ex, ey, ez = CAM["eye"]; a = math.radians(CAM["pitch"]); dy, dz = y - ey, z - ez; far = dy * math.cos(a) - dz * math.sin(a); up = dy * math.sin(a) + dz * math.cos(a); return FOCAL * (x - ex) / far, -FOCAL * up / far
-def areas():
-    """button i = line from the top * 8 + column: left, top, width, height in pixels, from the middle of the screen"""
-    out = []
-    for r in range(8):
-        y0 = 384 - 96 * r; lift = .16
-        for c in range(8):
-            x0 = -384 + 96 * c; q = [project(x, y) for x, y in ((x0, y0), (x0 + 96, y0), (x0, y0 - 96), (x0 + 96, y0 - 96))]; top, low = q[0][1], q[2][1]; l = (q[0][0] + q[2][0]) / 2; w = (q[1][0] + q[3][0]) / 2 - l; out.append((l, top - lift * (low - top), w, low - top))
-    return out
 T, W = ui.T, ui.W
 B = lambda i, t, c="CB": f'<Button id="{i}" class="{c}">{W(t, "CT")}</Button>'
 def layout(play, adv, mods, tests):
@@ -26,7 +12,6 @@ def layout(play, adv, mods, tests):
     flat = "".join('<Panel class="FRow">' + "".join(f'<Button id="q{r * 8 + c}" class="Q {"Dark" if (r + c) % 2 else "Light"}"><Panel class="D" hittest="false" /></Button>' for c in range(8)) + "</Panel>" for r in range(8))
     men = "".join(f'<Panel id="flatmx{i}" class="MX Gone" hittest="false"><Panel id="flatmy{i}" class="MY" hittest="false"><Panel id="flatmi{i}" class="MI" hittest="false" /></Panel></Panel>' for i in range(64))
     marks = "".join(f'<Label class="Co CoF CX{c}" text="{{s:co{c}}}" id="co{c}" hittest="false" />' for c in range(8)) + "".join(f'<Label class="Co CY{r}" text="{{s:ra{r}}}" id="ra{r}" hittest="false" />' for r in range(8))
-    real = "".join(f'<Button id="k{i}" class="K K{i}"><Panel class="D" hittest="false" /></Button>' for i in range(64))
     moves = "".join(f'<Panel id="ml{i}" class="MRow"><Label id="mn{i}" class="MNo" text="{{s:mn{i}}}" /><Label id="mw{i}" class="MMove" text="{{s:mw{i}}}" /><Label id="mb{i}" class="MMove" text="{{s:mb{i}}}" /></Panel>' for i in range(NM))
     pick = lambda n, items: '<Panel class="PickRow">' + "".join(f'<Button id="{n}{i}" class="Pick">{W(t, "PickT")}</Button>' for i, t in enumerate(items)) + "</Panel>"
     extra = f"""
@@ -34,9 +19,8 @@ def layout(play, adv, mods, tests):
 			<Panel class="Mid" hittest="false">{bar(1)}
 				<Panel id="flat" class="Flat Off"><Panel class="Rows">{flat}</Panel><Panel class="Men" hittest="false">{men}{marks}</Panel></Panel>{bar(0)}</Panel>
 			<Panel class="Fill" hittest="false"><Panel id="side" class="Side"><Panel class="SHead">{T("opening", "SOpen")}{T("status", "SStat")}</Panel><Panel class="SList">{moves}</Panel>
-				<Panel class="SBtns">{B("view", "2D / 3D")}{B("refit", "Fit 3D")}{B("undo", "Take back")}</Panel><Panel class="SBtns">{B("draw", "Draw?")}{B("resign", "Resign")}</Panel><Panel class="SBtns">{B("leave", "Leave the table", "CB Wide")}</Panel>{W("YOUR HAND", "Small2")}<Panel class="SBtns Low">{B("g_wave", "Wave")}{B("g_point", "Point")}{B("g_fist", "Fist")}{B("g_drum", "Hurry")}</Panel></Panel></Panel></Panel>
-			<Panel id="real" class="Real" hittest="false">{real}</Panel><Panel id="real4" class="Real Off" hittest="false">{"".join(f"""<Button id="fv{i}" class="FV FV{i}"><Panel class="Arrow" hittest="false" /></Button>""" for i in range(7))}</Panel>
-			<Panel id="fit" class="FitBox Off" hittest="false">{"".join(f"""<Button id="ft{i}" class="Ft Ft{i}"><Panel class="FtLine" hittest="false" /></Button>""" for i in range(len(FITS)))}<Panel class="FitText" hittest="false"><Label class="PopTitle" text="One click to start" /><Label class="PopText" text="Click right below your king, where the last row of squares ends." /></Panel></Panel>
+				<Panel class="SBtns">{B("view", "2D / 3D")}{B("refit", "To the board")}{B("undo", "Take back")}</Panel><Panel class="SBtns">{B("draw", "Draw?")}{B("resign", "Resign")}</Panel><Panel class="SBtns">{B("leave", "Leave the table", "CB Wide")}</Panel>{W("YOUR HAND", "Small2")}<Panel class="SBtns Low">{B("g_wave", "Wave")}{B("g_point", "Point")}{B("g_fist", "Fist")}{B("g_drum", "Hurry")}</Panel></Panel></Panel></Panel>
+			<Panel id="aim" class="Aim Off" hittest="false" />
 			<Panel id="lobby" class="Pop Lobby Off"><Label class="PopTitle" text="Play" />{T("lobbytext", "PopText")}<Panel id="picks" class="Picks">{W("GAME", "Small2")}{pick("gm", ("Chess", "Checkers", "Reversi", "Four in a row"))}{W("AGAINST", "Small2")}{pick("vs", ("Player", "Beginner", "Easy", "Medium", "Hard"))}{W("TIME FOR EACH", "Small2")}{pick("tc", ("1 min", "3 min", "5 min", "10 min", "No clock"))}{W("BOARD", "Small2")}{pick("th", ("Green", "Wood", "Ice", "Neon", "Ruby"))}</Panel><Button id="play" class="Play">{W("Play", "PlayT")}</Button>{B("leave2", "Leave", "CB Wide")}</Panel>
 			<Panel id="promo" class="Pop Promo Off"><Label class="PopTitle" text="Your pawn becomes" /><Panel class="PickRow">{"".join(f'<Button id="pr{i}" class="PrB"><Panel id="pi{i}" class="PrI" hittest="false" /></Button>' for i in range(4))}</Panel>{B("prno", "Back", "CB Wide")}</Panel>
 			<Panel id="offer" class="Pop Offer Off">{T("offertext", "PopText")}<Panel class="PickRow">{B("yes", "Accept", "CB Yes")}{B("no", "Decline")}</Panel></Panel>
@@ -45,20 +29,14 @@ def layout(play, adv, mods, tests):
 		<Panel id="watch" class="Watch Off" hittest="false">{T("wa", "WName")}{T("wc", "WClock")}{T("wmove", "WMove")}{T("wd", "WClock")}{T("wb", "WName")}</Panel>"""
     return ui.layout("chess", "CHESS", play, adv, mods, extra, tests)
 def style():
-    pos = "".join(f".X{i} {{ transform: translateX({i * SQ}px); }}\n.Y{i} {{ transform: translateY({i * SQ}px); }}\n" for i in range(8)) + "".join(f".CX{i} {{ margin-left: {i * SQ + SQ - 19}px; }}\n.CY{i} {{ margin-top: {i * SQ + 3}px; }}\n" for i in range(8)); half = 800
-    hit = "".join(f".K{i} {{ margin-left: {round(half + l)}px; margin-top: {round(540 + t)}px; width: {round(w)}px; height: {round(h)}px; }}\n" for i, (l, t, w, h) in enumerate(areas()))
-    end = project(0, -384)[1]; ys = [540 + end * WIDE(f) for f in FITS]; mid = [min(1076, ys[0] * 1.5 - ys[1] * .5)] + [(a + b) / 2 for a, b in zip(ys, ys[1:])] + [ys[-1] * 1.5 - ys[-2] * .5]
-    hit += "".join(f".Ft{i} {{ margin-top: {mid[i + 1]:.1f}px; height: {mid[i] - mid[i + 1]:.1f}px; }}\n.F{i} {{ transform: scale3d({WIDE(f):.4f}, {WIDE(f):.4f}, 1); }}\n" for i, f in enumerate(FITS))
+    pos = "".join(f".X{i} {{ transform: translateX({i * SQ}px); }}\n.Y{i} {{ transform: translateY({i * SQ}px); }}\n" for i in range(8)) + "".join(f".CX{i} {{ margin-left: {i * SQ + SQ - 19}px; }}\n.CY{i} {{ margin-top: {i * SQ + 3}px; }}\n" for i in range(8))
     img = "".join(f'.i{k}{s} {{ background-image: url("file://{{images}}/custom_game/chess/{k}{s}.png"); }}\n' for k in "pnbrqkdeov" for s in "wb"); M = 8 * SQ
     themes = "".join(f".T{i} .Light {{ background-color: {a}; }}\n.T{i} .Dark {{ background-color: {b}; }}\n" for i, (a, b) in enumerate((("#ebecd0", "#739552"), ("#f0d9b5", "#b58863"), ("#e3edf7", "#6f9dc4"), ("#3b2a63", "#1a1033"), ("#f3dcd8", "#a8404a")))) + "".join(f".T{i}.Plain .Light {{ background-color: {c}; }}\n" for i, c in enumerate(("#7fa15d", "#bf946c", "#7ca8cc", "#221642", "#b24c56")))
-    p4 = [project((c - 3.5) * 84, 0, 560, CAM4) + project((c - 2.5) * 84, 0, 0, CAM4) for c in range(7)]; hit += "".join(f".FV{i} {{ margin-left: {round(half + a)}px; margin-top: {round(540 + b)}px; width: {round(c - a)}px; height: {round(min(d - b, 1000 - 540 - b))}px; }}\n" for i, (a, b, c, d) in enumerate(p4))
     return ui.style(f""".Table {{ width: 100%; height: 100%; opacity: 1; transition-property: opacity; transition-duration: 0.35s; }}
 .Table.Off {{ visibility: collapse; }}
 .Cols {{ width: 100%; height: 100%; flow-children: right; }}
 .Fill {{ width: fill-parent-flow(1.0); height: 100%; }}
 .Mid {{ width: {M}px; height: 100%; }}
-.Real {{ width: {2 * half}px; height: 100%; horizontal-align: center; }}
-.Real.Off {{ visibility: collapse; }}
 .PBar {{ width: 100%; height: 66px; margin-top: 14px; padding: 6px 8px; flow-children: right; background-color: #262421; border-radius: 8px; }}
 .PBar0 {{ margin-top: {TOP + M + 12}px; height: 64px; }}
 .Face {{ width: 52px; height: 52px; border-radius: 6px; background-color: #4b4847; }}
@@ -109,6 +87,8 @@ def style():
 .MX {{ width: {SQ}px; height: {M}px; }}
 .MY {{ width: {SQ}px; height: {SQ}px; }}
 .MX, .MY {{ transition-property: transform; transition-duration: 0.18s; transition-timing-function: ease-in-out; }}
+.Aim {{ width: 12px; height: 12px; horizontal-align: center; vertical-align: center; border-radius: 50%; background-color: #ffffff; border: 2px solid #000000c0; }}
+.Aim.Off {{ visibility: collapse; }}
 .MX.Gone {{ visibility: collapse; }}
 .MI {{ width: {SQ}px; height: {SQ}px; background-size: 100% 100%; background-repeat: no-repeat; }}
 .Co {{ font-size: 19px; font-weight: bold; margin-left: 5px; color: #4b4847; }}
@@ -120,23 +100,6 @@ def style():
 .Flat .Q.Sel {{ background-color: #e9ea3c; }}
 .Flat .Q.Check {{ background-color: #eb4a3f; }}
 .Q:hover {{ border: 5px solid #ffffffb0; }}
-.K {{ border-radius: 14px; }}
-.K:hover {{ background-color: #ffffff26; }}
-.K.Dot .D {{ background-color: #7dff7ab8; box-shadow: #5cff58a0 0px 0px 14px 3px; }}
-.K.Ring .D {{ width: 96%; height: 96%; border: 6px solid #ff5a45d0; box-shadow: #ff3a20a0 0px 0px 14px 2px; }}
-.K.Sel {{ background-color: #ffee5550; border: 3px solid #ffe95cd0; }}
-.FV {{ border-radius: 16px; }}
-.Arrow {{ width: 30px; height: 30px; margin-top: 10px; horizontal-align: center; border-radius: 50%; background-color: #00000000; }}
-.FV.Mine .Arrow {{ background-color: #7dff7ab8; box-shadow: #5cff58a0 0px 0px 14px 3px; }}
-.FV.Full .Arrow {{ background-color: #00000000; box-shadow: none; }}
-.FV.Mine:hover {{ background-color: #ffffff2a; }}
-.FitBox {{ width: 1000px; height: 100%; horizontal-align: center; }}
-.FitBox.Off {{ visibility: collapse; }}
-.FitText {{ horizontal-align: center; margin-top: 110px; padding: 16px 30px; flow-children: down; background-color: #262421; border-radius: 12px; border: 2px solid #81b64c; }}
-.Ft {{ width: 100%; }}
-.FtLine {{ width: 100%; height: 3px; vertical-align: center; background-color: #00000000; }}
-.Ft:hover .FtLine {{ background-color: #7dff7a; box-shadow: #5cff58a0 0px 0px 10px 2px; }}
-.Fit .Pop {{ visibility: collapse; }}
 .Pop {{ horizontal-align: center; vertical-align: center; width: 560px; padding: 24px 28px; flow-children: down; background-color: #262421f8; border-radius: 12px; border: 1px solid #ffffff20; box-shadow: #000000c0 0px 10px 50px 10px; opacity: 1; transform: translateY(0px); SOFT }}
 .Pop.Off {{ visibility: collapse; opacity: 0; transform: translateY(40px); }}
 .PopTitle {{ horizontal-align: center; font-size: 34px; font-weight: bold; color: #ffffff; }}
@@ -169,6 +132,4 @@ def style():
 .WName {{ font-size: 24px; font-weight: bold; width: 230px; text-align: center; }}
 .WClock {{ font-size: 28px; font-weight: bold; width: 90px; text-align: center; color: #a9d66c; }}
 .WMove {{ font-size: 28px; font-weight: bold; width: 150px; text-align: center; color: #ffd72e; }}
-{themes}{img}{pos}{hit}""")
-if __name__ == "__main__":
-    a = areas(); print("far line top", round(540 + a[0][1]), "near line bottom", round(540 + a[63][1] + a[63][3]), "near width", round(a[56][2] * 8), "far width", round(a[0][2] * 8), "row heights", [round(a[r * 8][3]) for r in range(8)], "top of a king in the back", round(540 + project(48, 336, 167)[1]), "own king base", round(540 + project(48, -384, 0)[1]))
+{themes}{img}{pos}""")

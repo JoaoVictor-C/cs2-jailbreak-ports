@@ -1,5 +1,5 @@
 // Arenas: ladder, cup, king of the hill, teams, all against all. Ten small arenas for the ladder and the cup, five big ones for one fight at a time while the others watch. Nobody dies in a fight: the last hit is a knockout. Places come from build_arenas.py and places.py.
-import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CSHitGroup, CustomCameraMode } from "cs_script/point_script";
+import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CSHitGroup, CustomCameraMode, CSMoveType } from "cs_script/point_script";
 
 const GAME = "arenas", MAP = /*MAPDATA*/{};
 const DEBUG = true;             // tab TEST, bots, dead players come back
@@ -9,7 +9,7 @@ const GUNS = {                  // name on the screen: what everybody gets
 }, NICE = { usp_silencer: "USP", m4a1_silencer: "M4A1-S", m4a1: "M4A4", ssg08: "SCOUT", galilar: "GALIL", cz75a: "CZ75", ak47: "AK-47", fiveseven: "FIVE-SEVEN", tec9: "TEC-9", xm1014: "XM1014", mag7: "MAG-7", ump45: "UMP-45", mac10: "MAC-10" };
 const LADDER = new Set(["1 against 1", "2 against 2"]), CUP = "knockout cup", KING = "king of the hill", TEAMS = "team against team", ALL = "all against all", NEW = "new every round";
 const PLAY = [["mode", "Mode", [...LADDER, CUP, KING, TEAMS, ALL]], ["place", "Big arena", [NEW, ...(MAP.big ?? []).map(b => b.name)]], ["guns", "Guns", [NEW, ...Object.keys(GUNS)]], ["rounds", "Rounds", ["3", "5", "7", "10", "until stop"], "5"], ["time", "Seconds per fight", ["20", "30", "45", "60"], "30"], ["safe", "Who is safe", ["first half", "all but the last", "first 5", "first 3", "only the winner"]], ["damage", "Damage for the others", ["none", "25", "50", "deadly"]]];
-const ADV = [["hp", "Health", ["35", "100", "200", "300"], "100"], ["best", "Best of", ["1", "3", "5"]], ["cover", "Cover", [NEW, "wall", "corners", "pillars", "long wall", "none"]], ["head", "Only heads count", ["off", "on"]], ["heal", "Even fights after time", ["more health wins", "both go down"]], ["zoom", "Knife too", ["on", "off"]], ["count", "Countdown", ["3", "5"], "3"]];
+const ADV = [["hp", "Health", ["35", "100", "200", "300"], "100"], ["best", "Best of", ["1", "3", "5"]], ["cover", "Cover", [NEW, "wall", "corners", "pillars", "long wall", "none"]], ["head", "Only heads count", ["off", "on"]], ["heal", "Even fights after time", ["more health wins", "both go down"]], ["zoom", "Knife too", ["on", "off"]], ["count", "Countdown", ["3", "5"], "3"], ["wait", "Who has to wait", ["trains his aim", "watches"]]];
 const MODS = [["moon", "MOON", "low gravity"], ["one", "ONE HIT", "every hit is enough"], ["vampire", "VAMPIRE", "your hits heal you"], ["camera", "FROM BEHIND", "you see yourself"]];
 /*INCLUDE ../core.js*/
 const COVERS = ["wall", "corners", "pillars", "long wall"], RISE = .7, SHOWN = 1.6;
@@ -56,6 +56,21 @@ function placeOf(f, side, i) {
     const n = f.sides[side].length, x = f.cells.reduce((s, c) => s + MAP.cells[c][0], 0) / f.cells.length + (n > 1 ? (i ? 80 : -80) : 0), y = MAP.cells[f.cells[0]][1]; return { at: [x, y + (side ? 1 : -1) * MAP.start, 4], yaw: side ? 270 : 90 };
 }
 const seat = i => { const list = game.big === undefined ? MAP.seats : MAP.big[game.big].seats; return list[((i % list.length) + list.length) % list.length]; };       // who watches a big fight stands on its gallery
+// the range in the north: who waits in this round shoots at targets, one lane for each. The script looks along his eyes, so no bullet has to hit a thing
+const lanes = [], trains = p => lanes.some(l => l?.p === p);
+function toRange(p) {
+    const r = MAP.range; if (!r || options.adv.wait !== "trains his aim" || trains(p)) return trains(p); let i = 0; while (lanes[i]) i++; if (i >= r.lanes.length) return false;
+    lanes[i] = { p, i, hits: 0, shots: 0, began: now }; toSeat(p, 0); move(p, r.lanes[i], 90); const gun = game.gun ?? "deagle"; p.pawn.GiveNamedItem("weapon_" + gun, true); show("aim_" + i); newTarget(lanes[i]); return true;
+}
+function newTarget(l) { const r = MAP.range, x = r.lanes[l.i][0], old = l.at; do l.at = [x + random(-r.wide, r.wide), r.y, random(r.z[0], r.z[1])]; while (old && Math.hypot(l.at[0] - old[0], l.at[2] - old[2]) < 60); l.since = now; put("aim_" + l.i, l.at); }
+function endLane(l) { if (!l || lanes[l.i] !== l) return; lanes[l.i] = undefined; show("aim_" + l.i, false); tell("aimtext_" + l.i, "SetMessage", ""); if (still(l.p)) { unarm(l.p); if (l.shots) hint(l.p, `Aim training: ${l.hits} of ${l.shots} shots hit`, 3); } }
+const closeRange = () => { for (const l of [...lanes]) endLane(l); };
+let rulesAt = 0; function runRange() { if (running() && now > rulesAt) { rulesAt = now + 1; rules(true); }        // in the hub Hide and run switches friendly fire off when it ends
+    for (const l of [...lanes]) if (l) { if (!still(l.p) || !near(l.p)) { endLane(l); continue; } const s = MAP.range.lanes[l.i]; if (Math.abs(l.p.at[0] - s[0]) > 70 || Math.abs(l.p.at[1] - s[1]) > 100) move(l.p, s, 90); if (now - l.since > 4) newTarget(l); } }
+Instance.OnGunFire(({ weapon }) => safely("range", () => {
+    const l = lanes.find(l => l && l.p.slot === weapon.GetOwner()?.GetPlayerController()?.GetPlayerSlot()); if (!l) return; weapon.SetClipAmmo(Math.max(2, weapon.GetData().GetMaxClipAmmo())); l.shots++; if (aimOff(l.p, l.at, 2000) > MAP.range.size + 1) { tell("aimtext_" + l.i, "SetMessage", `${l.hits} / ${l.shots}`); return; }
+    l.hits++; tell("aimtext_" + l.i, "SetMessage", `${l.hits} / ${l.shots}`); effect("spark", 6, l.at, .4); sound("click", l.p.at); newTarget(l);
+}));
 function unarm(p) { if (p.pawn.IsValid()) p.pawn.DestroyWeapons(); }
 function arm(p) { unarm(p); if (game.gun) p.pawn.GiveNamedItem("weapon_" + game.gun, true); if (!game.gun || options.adv.zoom === "on") p.pawn.GiveNamedItem("weapon_knife", !game.gun); }
 function toSeat(p, i, keep) { unarm(p); p.pawn.SetMaxHealth(100); p.pawn.SetHealth(keep ? 1 : 100); const s = seat(i); move(p, s.slice(0, 3), s[3]); css(p, "duel", "Off", !keep); css(p, "friendbox", "Off"); }       // keep = his team still fights, he goes on watching the bars
@@ -63,7 +78,7 @@ const rules = on => { for (const [k, v] of Object.entries({ mp_friendlyfire: on,
 
 function start(p) {
     if (running()) return hint(p, "Stop the game first"); const all = lobbyList(), t = all.filter(q => q.team === 2), list = t.length > 1 ? t : all;
-    if (list.length < 2) return hint(p, "Two players must stand in the waiting room", 4); game.order = mixed(list); game.out = []; game.round = 0; game.party = false; forget("party"); rules(true); game.order.forEach((q, i) => { q.wins = 0; q.group = i % 2; }); prepare();
+    if (list.length < 2) return hint(p, single() ? "A duel needs two players" : "Two players must stand in the waiting room", 4); game.order = mixed(list); game.out = []; game.round = 0; game.party = false; forget("party"); rules(true); game.order.forEach((q, i) => { q.wins = 0; q.group = i % 2; }); prepare();
 }
 /** a player to his start, without a gun, full health */
 function ready(f, p, side, i) { const q = placeOf(f, side, i); p.out = undefined; p.old = undefined; p.start = q.at; move(p, q.at, q.yaw); unarm(p); p.pawn.SetMaxHealth(Math.max(100, health())); p.pawn.SetHealth(health()); camera(p, options.mods.has("camera") ? 1 : 0); }
@@ -74,8 +89,8 @@ function prepare() {
     if (game.big !== undefined) game.want = -1; else { const c = options.adv.cover === NEW ? pick(COVERS.filter(k => k !== game.cover)) : options.adv.cover; game.cover = c; game.want = COVERS.indexOf(c); }
     fights.forEach((f, k) => { f.no = k + 1; f.points = f.sides.map(() => 0); f.sides.forEach((s, side) => s.forEach((p, i) => { ready(f, p, side, i);
         const foes = f.sides.flatMap((x, n) => n === side ? [] : x), against = f.sides.length > 2 ? "EVERYBODY" : foes.length > 2 ? `${foes.length} ENEMIES` : foes.map(x => x.name).join(" + "), mates = s.filter(x => x !== p); say(p, "foe", against); say(p, "mine", mates.length > 1 ? `you + ${mates.length}` : mates.length ? "you + " + mates[0].name : "you"); css(p, "duel", "Off", false); big(p, "VS " + against, `${whereName(f)}  -  ${gunName()}`, 2); })); });
-    bench.forEach((p, i) => { toSeat(p, i); hint(p, mode() === KING ? "Watch: the winner stays, then it is the next one's turn" : mode() === CUP ? game.big === undefined ? "Nobody left for you: you are in the next round" : "The final" : "You wait this round, the next one is yours", 4); });
-    if (game.big !== undefined) game.out.forEach((p, i) => { if (still(p)) toSeat(p, bench.length + i); });        // the final of the cup: everybody sees it
+    closeRange(); bench.forEach((p, i) => { const train = game.big === undefined && toRange(p) || mode() === KING && toRange(p); if (!train) toSeat(p, i); hint(p, train ? "Aim training until your next fight: hit the red targets" : mode() === KING ? "Watch: the winner stays, then it is the next one's turn" : mode() === CUP ? game.big === undefined ? "Nobody left for you: you are in the next round" : "The final" : "You wait this round, the next one is yours", 4); });
+    game.out.forEach((p, i) => { if (still(p) && (game.big !== undefined || !toRange(p))) toSeat(p, bench.length + i); });        // out of the cup: the range. The final: everybody sees it
     sound("round");
 }
 const gunName = () => game.gun ? NICE[game.gun] ?? game.gun.toUpperCase() : "KNIFE";
@@ -86,10 +101,10 @@ function decide(f, side, why, force) {
     f.over = true; f.hold = undefined; f.won = f.sides[side].filter(still); f.lost = f.sides.flatMap((s, k) => k === side ? [] : s).filter(still); const steps = LADDER.has(mode()), last = f.no === game.fights.length;
     for (const p of f.won) { p.wins = (p.wins ?? 0) + 1; result(p, true, steps && f.no === 1 ? "YOU HOLD THE TOP" : f.sides.length > 2 ? "LAST ONE STANDING" : "YOU WIN", steps && f.no > 1 ? `up to arena ${f.no - 1}` : why); unarm(p); effect("spark", 6, add(p.at, [0, 0, 60]), 1); }
     for (const p of f.lost) { if (f.sides.length < 3 || p.out !== f) result(p, false, "YOU LOSE", steps && !last ? `down to arena ${f.no + 1}` : mode() === CUP ? "out of the cup" : why); unarm(p); }
-    if (f.won.length) sound("win1", f.won[0].at); const round = game.round; later(1.4, () => { if (game.round === round && running()) for (const p of f.sides.flat()) if (still(p)) toSeat(p, game.order.indexOf(p)); });
+    if (f.won.length) sound("win1", f.won[0].at); const round = game.round; later(1.4, () => { if (game.round === round && running()) for (const p of f.sides.flat()) if (still(p) && !(game.big === undefined && game.fights.some(q => !q.over) && toRange(p))) toSeat(p, game.order.indexOf(p)); });
 }
 /** same health at the end and the menu says "both go down": two losers */
-function nobody(f) { f.over = true; f.won = []; f.lost = f.sides.flat().filter(still); for (const p of f.lost) { result(p, false, "NOBODY WINS", "same health"); unarm(p); } const round = game.round; later(1.4, () => { if (game.round === round && running()) for (const p of f.lost) if (still(p)) toSeat(p, game.order.indexOf(p)); }); }
+function nobody(f) { f.over = true; f.won = []; f.lost = f.sides.flat().filter(still); for (const p of f.lost) { result(p, false, "NOBODY WINS", "same health"); unarm(p); } const round = game.round; later(1.4, () => { if (game.round === round && running()) for (const p of f.lost) if (still(p) && !(game.big === undefined && game.fights.some(q => !q.over) && toRange(p))) toSeat(p, game.order.indexOf(p)); }); }
 /** best of 3 or 5: a point, then the same two sides once more */
 function again(f, side, why) {
     f.hold = "break"; f.sides.forEach((s, k) => s.forEach(p => { if (still(p)) { result(p, k === side, `${f.points[k]} : ${f.points[1 - k]}`, why); unarm(p); } })); for (const p of f.sides[side]) if (still(p)) { sound("win1", p.at); break; }
@@ -121,13 +136,13 @@ function finish() {
     list.forEach((p, i) => { if (i) result(p, i < safe, `PLACE ${i + 1}`, i < safe ? "safe" : d ? "not safe" : "", 4); }); if (d) later(4.6, () => { for (const p of list.slice(safe)) if (alive(p)) hurt(p, d); }, "party"); later(5, () => { game.party = false; lights([255, 236, 200], 1); }, "party");
 }
 function close() {        // everything back, from every phase
-    forget("game"); game.big = undefined; for (const p of people.values()) { p.out = p.start = p.old = undefined; css(p, "duel", "Off"); css(p, "friendbox", "Off"); } if (running()) [...game.order, ...game.out].forEach((p, i) => { if (still(p)) { toSeat(p, i); camera(p, 0); } }); game.phase = "off"; game.fights = []; game.bench = []; game.want = -1; rules(false);
+    forget("game"); closeRange(); game.big = undefined; for (const p of people.values()) { p.out = p.start = p.old = undefined; css(p, "duel", "Off"); css(p, "friendbox", "Off"); } if (running()) [...game.order, ...game.out].forEach((p, i) => { if (still(p)) { toSeat(p, i); camera(p, 0); } }); game.phase = "off"; game.fights = []; game.bench = []; game.want = -1; rules(false);
 }
 function stop() { if (running()) { close(); big(undefined, "STOPPED", "", 1.2); } }
 
 // who may hurt whom. A fighter only hits his own enemy, prisoners never hit each other outside. Guards keep their normal rights
 Instance.OnModifyPlayerDamage(e => {
-    if (!running()) return; const slot = x => x?.GetPlayerController?.()?.GetPlayerSlot?.(), v = people.get(slot(e.player)), a = people.get(slot(e.attacker)); if (!v || !a || v === a) return; const f = fightOf(a), g = fightOf(v);
+    if (!running()) return; const slot = x => x?.GetPlayerController?.()?.GetPlayerSlot?.(), v = people.get(slot(e.player)), a = people.get(slot(e.attacker)); if (!v || !a || v === a) return; if (trains(a) || trains(v)) return { abort: true }; const f = fightOf(a), g = fightOf(v);
     if (!f && !g) return v.team === a.team ? { abort: true } : undefined; if (!f && a.team === 3 && v.team === 2) return;
     if (game.phase !== "fight" || f !== g || f.hold || a.out === f || v.out === f || sideOf(f, a) === sideOf(f, v)) return { abort: true }; if (options.adv.head === "on" && e.hitGroup !== CSHitGroup.HEAD && game.gun) return { abort: true };
     const hp = v.pawn.GetHealth(), d = Math.min(hp, e.damage); if (options.mods.has("vampire")) a.pawn.SetHealth(Math.min(health(), a.pawn.GetHealth() + Math.ceil(d / 2)));
@@ -164,10 +179,10 @@ function runPlayers(dt) {
 }
 const game_ = {
     near: p => p.at[0] > -3750 && p.at[0] < 1300 && Math.abs(p.at[1]) < 1890 && p.at[2] > -2600 && p.at[2] < 900,
-    help: ["Stand in the waiting room, then somebody starts the game at the desk.", "Nobody dies: the last hit is a knockout. Everybody has the same gun.", "Ladder: win and go one arena up, lose and go one down.", "Cup: lose and you are out. King of the hill: the winner stays.", "Big arenas: falling down is a knockout too. The others watch.", "The best three stand on the podium. All other guns are taken away."],
+    help: ["Stand in the waiting room, then somebody starts the game at the desk.", "Nobody dies: the last hit is a knockout. Everybody has the same gun.", "Ladder: win and go one arena up, lose and go one down.", "Cup: lose and you are out. King of the hill: the winner stays.", "Big arenas: falling down is a knockout too. The others watch.", "Nobody to fight in this round? Shoot at the targets of the range until it is your turn."],
     about: () => lobbyNames() + (LADDER.has(mode()) ? "Up to 20 fight at the same time." : mode() === CUP ? "Lose once and you are out. The final is in a big arena." : mode() === KING ? "The winner stays. Rounds = so many wins end the game." : "Everybody fights in one big arena. Most wins is the best."), locked: key => running() && ["mode", "safe", "best"].includes(key), changed: () => {}, start, stop,
-    abort: () => { game.phase = "off"; game.party = false; game.big = undefined; game.out = []; game.fights = []; game.bench = []; game.want = -1; for (const p of people.values()) p.out = p.start = p.old = undefined; rules(false); }, tick: { game: runGame, floor: runFloor, players: runPlayers, screens: runScreens },
-    reset: () => { for (const k of Object.keys(sent)) delete sent[k]; if (!game.party) lights([255, 236, 200], 1); }, spawned: p => { p.out = p.start = p.old = undefined; game.order = game.order.filter(q => q !== p); game.out = game.out.filter(q => q !== p); }, left: p => { p.gone = true; game.order = game.order.filter(q => q !== p); game.out = game.out.filter(q => q !== p); },
+    abort: () => { lanes.fill(undefined); game.phase = "off"; game.party = false; game.big = undefined; game.out = []; game.fights = []; game.bench = []; game.want = -1; for (const p of people.values()) p.out = p.start = p.old = undefined; rules(false); }, tick: { game: runGame, floor: runFloor, players: runPlayers, screens: runScreens, range: runRange },
+    reset: () => { for (let i = 0; i < (MAP.range?.lanes.length ?? 0); i++) show("aim_" + i, !!lanes[i]); for (const k of Object.keys(sent)) delete sent[k]; if (!game.party) lights([255, 236, 200], 1); }, spawned: p => { p.out = p.start = p.old = undefined; game.order = game.order.filter(q => q !== p); game.out = game.out.filter(q => q !== p); }, left: p => { endLane(lanes.find(l => l?.p === p)); p.gone = true; game.order = game.order.filter(q => q !== p); game.out = game.out.filter(q => q !== p); },
     tests: { win: p => { const f = fightOf(p); if (f && game.phase === "fight") decide(f, sideOf(f, p), "test", true); else hint(p, "Only in a fight"); }, all: () => { if (game.phase === "fight") for (const f of game.fights) decide(f, random(0, f.sides.length - 1), "test", true); }, cover: () => { if (running()) game.want = ((game.want ?? -1) + 1) % MAP.covers.length; else game.show = (game.show ?? 0) + 1; }, seat: p => toSeat(p, random(0, 40)), room: p => toLobby(p, random(0, 31)), walk: p => { if (running()) return hint(p, "Stop the game first"); const b = MAP.big[game.walk = ((game.walk ?? -1) + 1) % MAP.big.length], q = b.starts[0][0]; move(p, [q[0] + b.at[0], q[1] + b.at[1], 4], 90); big(p, b.name, "", 2); } },
 };
 run();

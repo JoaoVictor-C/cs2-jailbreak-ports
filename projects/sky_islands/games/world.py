@@ -23,9 +23,9 @@ for n, q in GAMES.items(): q.setdefault("at", ring_(q["angle"], dx=q.get("dx", 0
 WHOLE = {"info_map_parameters", "env_sky", "light_environment", "post_processing_volume", "info_player_start", "team_select", "end_of_match", "info_player_terrorist", "info_player_counterterrorist", "env_gradient_fog"}       # once in the whole map, the hub has them
 content = lambda addon: os.path.join(CS2, "content", "csgo_addons", addon)
 
-def place(g, n):
-    """the finished map of a game into the map of the hub"""
-    q = GAMES[n]; O = q["at"]; S = vm.load(os.path.join(content(q.get("addon", ADDON)), "maps", n + ".vmap"))["E"]; E = g.E; kids = vm.world(S)["a"]["children"][1]; x0, y0, x1, y1 = q["box"]; keep = []; lost = collections.Counter(); classes = collections.Counter()
+def place(g, n, q=None, file=None):
+    """the finished map of a game into the map of the hub. q, file: another place and another map (district1/fit.py)"""
+    q = q or GAMES[n]; O = q["at"]; S = vm.load(file or os.path.join(content(q.get("addon", ADDON)), "maps", n + ".vmap"))["E"]; E = g.E; kids = vm.world(S)["a"]["children"][1]; x0, y0, x1, y1 = q["box"]; keep = []; lost = collections.Counter(); classes = collections.Counter()
     def middle(i):
         e = S[i]; ms = [k for k in ([i] if e["t"] == "CMapMesh" else e["a"]["children"][1]) if S[k]["t"] == "CMapMesh"]
         if not ms: return vm.origin(e)
@@ -44,7 +44,7 @@ def place(g, n):
         assert not e["a"]["connectionsData"][1], "connections are not renamed yet"
         for k, v in vm.props(S, e).items():
             if v[1] in names and k in ("targetname", "target", "filtername", "soundscape", "MainSoundscapeName", "parentname"): v[1] = n + "_" + v[1]
-            elif k == "cs_script": v[1] = f"maps/scripts/world_{n}.vjs"; scripts += 1
+            elif k == "cs_script": v[1] = f"maps/scripts/{q.get('script', 'world_')}{n}.vjs"; scripts += 1
     assert scripts == 1
     # everything below the kept nodes moves over, with new numbers
     new = {}; todo = list(keep)
@@ -65,23 +65,26 @@ def place(g, n):
         if e["t"] in ("CMapMesh", "CMapEntity") and "origin" in a: a["origin"][1] = vm.pvec(*(p + o for p, o in zip(vm.vec(a["origin"][1]), O)))
         if "materials" in a and swap: a["materials"][1] = [swap.get(m, m) for m in a["materials"][1]]
     g.b.kids += [new[i] for i in keep]; at = lambda x, y, z: (x + O[0], y + O[1], z + O[2])
-    if not classes["env_combined_light_probe_volume"]: g.b.probe(at(max(x0, -1300), max(y0, -2400), -200), at(min(x1, 1300), min(y1, 2400), 900), 128)
-    if not classes["env_cubemap_box"]: g.b.cubemap(at(0, 0, 260), at(x0, y0, -600), at(x1, y1, 1400), 1)
+    if q.get("probes", True) and not classes["env_combined_light_probe_volume"]: g.b.probe(at(max(x0, -1300), max(y0, -2400), -200), at(min(x1, 1300), min(y1, 2400), 900), 128)
+    if q.get("probes", True) and not classes["env_cubemap_box"]: g.b.cubemap(at(0, 0, 260), at(x0, y0, -600), at(x1, y1, 1400), 1)
     print(f"{n}: {len(keep)} parts at {O}, {sum(v for k, v in classes.items() if k)} entities, left out {dict(lost)}")
 
 WRAP = """
 // ---- the world (games/world.py): only who stands on this island exists for this game, and it sleeps while nobody is here
-const AREA = /*AREA*/, ARRIVE = /*ARRIVE*/, world_ = { arrive: 0, awake: true,
+const AREA = /*AREA*/, ARRIVE = /*ARRIVE*/, HUB = /*HUB*/, world_ = { arrive: 0, awake: true, round: true, due: 0,
     here(pawn) { const q = pawn.GetAbsOrigin(), x = q.x - O[0], y = q.y - O[1], z = q.z - O[2]; return x > AREA[0] && y > AREA[1] && z > AREA[2] && x < AREA[3] && y < AREA[4] && z < AREA[5]; },
     member(controller) { return people.has(controller?.GetPlayerSlot() ?? -1); },
     back(pawn) { if (!pawn?.IsValid() || !world_.member(pawn.GetPlayerController())) return false; const a = ARRIVE[world_.arrive++ % ARRIVE.length]; if (!world_.here(pawn)) people.get(pawn.GetPlayerController().GetPlayerSlot()).earOf = undefined, pawn.Teleport({ position: V(a[0] + O[0], a[1] + O[1], a[2] + O[2]), angles: { pitch: 0, yaw: a[3], roll: 0 }, velocity: V(0, 0, 0) }); return true; },      // a new life begins at the spawn in the hub: he goes back to his game
     leave(p) {
-        safely("leave", () => { p.menu = p.menu || false; menu(p, false); card(p, false); camera(p, 0); }); safely("left", () => { if (typeof game_ !== "undefined") game_.left?.(p); else game.inside.delete(p.slot); });
+        safely("leave", () => { p.menu = p.menu || false; menu(p, false); card(p, false); p.view = undefined; camera(p, 0); }); safely("left", () => { if (typeof game_ !== "undefined") game_.left?.(p); else game.inside.delete(p.slot); });
         const h = hud(); h?.SetInputCaptureEnabled(p.slot, false); h?.ResetForPlayer(p.slot); p.alive = false; people.delete(p.slot);
     },
+    home(p) { world_.leave(p); if (!p.pawn?.IsValid()) return; const a = HUB[world_.arrive++ % HUB.length]; p.pawn.Teleport({ position: V(a[0], a[1], a[2]), angles: { pitch: 0, yaw: a[3], roll: 0 }, velocity: V(0, 0, 0) }); },      // help card, then R
+    later() { if (people.size) { world_.awake = world_.round = true; return false; } now = Instance.GetGameTime(); world_.due = now + .5 + /*TURN*/ * .5; return true; },      // a new round: eight games that all put back everything in the same moment were a lag spike. An empty island waits for its turn
     sleeps() {
         for (const p of [...people.values()]) if (!players.includes(p)) world_.leave(p);
-        if (players.length) { world_.awake = true; return false; } if (world_.awake) { world_.awake = false; safely("empty", clean); world_.until = now + 4; }        // the last one left: everything back to the beginning
+        if (world_.due && (players.length || now >= world_.due)) { world_.due = 0; world_.awake = false; world_.round = true; safely("round", clean); world_.round = false; world_.until = now + 4; }
+        if (players.length) { world_.awake = true; return false; } if (world_.due) { Instance.SetNextThink(now + .05); return true; } if (world_.awake) { world_.awake = false; safely("empty", clean); world_.until = now + 4; }        // the last one left: everything back to the beginning
         if (now < world_.until) return false; Instance.SetNextThink(now + .2); return true;
     } };
 """
@@ -90,11 +93,12 @@ def script(n):
     q = GAMES[n]; js = open(os.path.join(content(q.get("addon", ADDON)), "maps", "scripts", n + ".js"), encoding="utf8").read(); x0, y0, x1, y1 = q["box"]
     def swap(old, new, most=1):       # chess has its own copy of the start beside the one of core.js
         nonlocal js; assert 1 <= js.count(old) <= most, f"{n}: {js.count(old)} x {old[:60]}"; js = js.replace(old, new)
-    line = next(l for l in js.split("\n") if l.startswith("const O = [0, 0, 0];")); swap(line, f"const O = {json.dumps(q['at'])};" + WRAP.replace("/*AREA*/", json.dumps([x0, y0, q["low"], x1, y1, q["high"]])).replace("/*ARRIVE*/", json.dumps(q["arrive"])))
-    swap("Entities.FindByName(name)", f'Entities.FindByName("{n}_" + name)'); swap("p.team = pawn.GetTeamNumber()", "p.team = 2")
+    line = next(l for l in js.split("\n") if l.startswith("const O = [0, 0, 0];")); swap(line, f"const O = {json.dumps(q['at'])};" + WRAP.replace("/*AREA*/", json.dumps([x0, y0, q["low"], x1, y1, q["high"]])).replace("/*ARRIVE*/", json.dumps(q["arrive"])).replace("/*HUB*/", json.dumps([[round(r * math.cos(math.radians(a))), round(r * math.sin(math.radians(a))), 8, 90] for r in (330, 390) for a in range(218, 323, 26)])).replace("/*TURN*/", str(list(GAMES).index(n))))
+    swap("Entities.FindByName(name)", f'Entities.FindByName("{n}_" + name)'); swap("p.team = pawn.GetTeamNumber()", "p.team = 2; p.real = pawn.GetTeamNumber()")
     swap("if (pawn?.IsValid() && c.IsConnected()) players.push", "if (pawn?.IsValid() && c.IsConnected() && world_.here(pawn)) players.push"); swap('safely("waiting", runWaiting);', 'if (world_.sleeps()) return; safely("waiting", runWaiting);')
     swap("Instance.OnPlayerReset(({ player }) => { wake();", "Instance.OnPlayerReset(({ player }) => { wake(); world_.back(player);", 2); swap('safely("spawn", () => { if (!player.IsValid()) return;', 'safely("spawn", () => { if (!world_.back(player)) return;', 2)
-    swap("Instance.OnRoundStart(() => { wake();", "Instance.OnRoundStart(() => { wake(); world_.awake = true;", 2)        # a new round while it sleeps: stay awake until everything is in its place
+    swap("Instance.OnRoundStart(() => { wake();", "Instance.OnRoundStart(() => { wake(); if (world_.later()) return;", 2)        # a new round while it sleeps: stay awake until everything is in its place
+    swap('const WAY = "NOW PRESS R: leave the game, back to the start";', 'const WAY = "NOW PRESS R: back to the hub";'); swap("function goOut(p) {", "function goOut(p) { return world_.home(p);"); swap("found.clear();", "if (world_.round) found.clear(); world_.round = false;")        # looking for thousands of names again is slow, only a new round makes new things
     # strangers play this map: no tab TEST (win, bots), no test commands in the chat. The dead still come back after 3 seconds, that hung on DEBUG too
     if "const DEBUG = true;" in js: swap("const DEBUG = true;", "const DEBUG = false;"); swap("wake(); if (DEBUG) later(3, ", "wake(); later(3, ")
     if "OnPlayerChat" in js: swap("const pawn = player?.GetPlayerPawn(); if (!pawn) return;", "const pawn = player?.GetPlayerPawn(); if (!pawn || !world_.member(player)) return;")

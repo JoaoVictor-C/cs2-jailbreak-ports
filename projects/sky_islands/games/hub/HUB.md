@@ -4,8 +4,8 @@
 
 - Middle: plaza with the angel fountain, eight portals in a ring, stairs to a terrace, open feather wings. A sign over each portal shows how many are playing.
 - Every game stands on its own island, in the direction of its portal, 7200 away. The board games are 10300 **over** the hub: their night sky is a ball of radius 6000, their pieces float 3700 out.
-- Each game has a portal BACK TO THE HUB. Who dies or falls in a game comes back in that game, who falls from the hub comes back to the hub.
-- No guards: for the games everybody is a prisoner, so everybody can use the desks and play. Hide and run: the angel is the sniper. The cannon of the guards in Wipeout has nobody.
+- Each game has a portal BACK TO THE HUB, and Walk + E, then R brings back from everywhere. Who dies or falls in a game comes back in that game, who falls from the hub comes back to the hub.
+- For the games everybody is a prisoner, so everybody can use the desks and play. Only Hide and run asks for the real team (`p.real`): guards are the snipers, the angel only if there is no guard. The cannon of the guards in Wipeout has nobody.
 - Bots of a test follow the first player.
 
 ## How it is made (`../world.py`)

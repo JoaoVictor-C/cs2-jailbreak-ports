@@ -1,5 +1,5 @@
 // Jump rope: everybody stands on a narrow bridge, one giant rope turns around it. It gets faster and does tricks: back, stop, two ropes, high (duck), and the bridge falls apart. Places come from build_rope.py.
-import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CustomCameraMode } from "cs_script/point_script";
+import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CustomCameraMode, CSMoveType } from "cs_script/point_script";
 
 const GAME = "rope", MAP = /*MAPDATA*/{};
 const DEBUG = true;             // tab TEST, bots, dead players come back

@@ -27,6 +27,8 @@ Prisoners run through five zones to the angel, snipers stand on the balcony unde
 | there and back | touch the angel, then back to the start, double time |
 | red light | snipers can hurt only while the light is red (halo, strip, lamps, screen) |
 
+- **Who shoots (2026-12-28):** in the hub everybody was a prisoner, so the angel always shot. Now the hub knows the real team: guards shoot. SNIPERS "who starts": the one who presses START. Nobody of team CT: the angel. Sniper and runner of the same team: friendly fire is on while the game runs.
+
 ## How it works
 - All solid boxes stay straight (never turned), so `COVER` is a list of boxes: `sees`, `blocked`, bullets, bots and the simulator use the same list.
 - What you see and what is solid are two entities (`NAME`, `solid_NAME`). `solid_NAME` is two func_brushes with one name, player clip and block bullets: both in one gives "solids and clip brush contents ... not well supported". Thin turning pictures (gears) need `physics="none"` in every part, or the build stops. "Away" = 3000 below, nothing is switched.

@@ -1,5 +1,5 @@
 // Timer deathrace. Two tracks: CLASSIC (5 lanes over a pit) and SKY CLIMB (7 stages up into the air and down again). Every stage has several parts, every race mixes a new course. Places come from build_deathrace.py.
-import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CustomCameraMode } from "cs_script/point_script";
+import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CustomCameraMode, CSMoveType } from "cs_script/point_script";
 
 const GAME = "deathrace", MAP = /*MAPDATA*/{};
 const DEBUG = true;             // tab TEST, bots that play, dead players come back
@@ -40,30 +40,31 @@ function newStops(q) { let free = 1; const c = q.cable[0]; stops[q.id] = Array.f
 function lifted(p, r, z) {       // nobody gets stuck in a block that appears: a little too low = lifted, else he falls on
     const d = p.at[2] - z; if (!p.alive || d >= 0 || d < -88 || p.at[0] < r[0] - 16 || p.at[0] > r[2] + 16 || p.at[1] < r[1] - 16 || p.at[1] > r[3] + 16) return; const v = p.pawn.GetAbsVelocity(), to = z + (d > -24 ? 1 : -90); p.pawn.Teleport({ position: V(O[0] + p.at[0], O[1] + p.at[1], O[2] + to), velocity: V(v.x, v.y, Math.min(0, v.z)) }); p.at[2] = to;
 }
-function setSolid(key, blocks, on) { if (state.solid[key] === on) return; const was = state.solid[key]; state.solid[key] = on; show("b_" + key, on); if (on && was !== undefined) for (const p of players) for (const q of blocks) lifted(p, q.r, q.z); }
+function setSolid(key, blocks, on) { if (state.solid[key] === on) return; const was = state.solid[key]; state.solid[key] = on; flip("b_" + key, on); if (on && was !== undefined) for (const p of players) for (const q of blocks) lifted(p, q.r, q.z); }
+const known = new Map(), flip = (name, on = true) => { if (known.get(name) === !!on) return; known.set(name, !!on); show(name, on); };        // only what really changes goes to the game: a new course sent 1000 orders in one tick
 const PIECE = Object.fromEntries(MAP.pieces.map(q => [q.id, q])), SETS = MAP.sets.map(([id, size, beat, color]) => ({ q: PIECE[id], size, beat, color, key: `${id}${size}_${beat}_${color}`, blocks: PIECE[id].blocks[size].filter(q => q.beat === beat && q.color === color) }));
 const LIKE = { pads: "pad", arms: "arm", fists: "fist", barrels: "barrel", beams: "beam", curtains: "posts" }, tileColor = t => t.glass ? [150, 225, 255] : [255, 140, 40];
 function setUp(s, ghosts, clock) {       // shows the parts of this course, hides the others
     state.size = s; state.solid = {}; state.plates = {}; state.tone = {}; state.curtain = {}; state.ghosts = ghosts; state.sets = SETS.filter(q => q.size === s && active(q.q)); const on = new Set(state.sets);
-    for (const q of SETS) { if (!on.has(q)) { show("b_" + q.key, false); for (let k = 0; k < 4; k++) show(`q_${q.key}_${k}`, false); } show("g_" + q.key, on.has(q) && ghosts); }
+    for (const q of SETS) { if (!on.has(q)) { flip("b_" + q.key, false); for (let k = 0; k < 4; k++) flip(`q_${q.key}_${k}`, false); } flip("g_" + q.key, on.has(q) && ghosts); }
     for (const q of MAP.pieces) {
-        const yes = active(q); if (q.solid.length) show("solid_" + q.id, yes); for (const [kind, name] of Object.entries(LIKE)) q[kind].forEach((_, i) => show(`${name}_${q.id}_${i}`, yes)); if (q.ramp.length) show("ramp_" + q.id, yes); if (q.fists.length) show("rails_" + q.id, yes);
-        q.tiles.forEach((t, i) => { show(`tile_${q.id}_${i}`, yes); tint(`tile_${q.id}_${i}`, tileColor(t)); }); if (q.box.length) show("box_" + q.id, yes && options.adv.boxes === "on"); q.curtains.forEach((_, i) => show(`curtain_${q.id}_${i}`, false)); q.ladders.forEach((_, i) => { show(`ladder_${q.id}_${i}`, false); show(`ladghost_${q.id}_${i}`, yes); });
-        if (q.cable.length) { show("cable_" + q.id, yes); stops[q.id].forEach((row, r) => row.forEach((b, k) => show(`stop_${q.id}_${r}_${k}`, yes && b))); } if (q.surf.length) for (const z of [0, 1]) show(`surf_${q.id}${z}`, yes && z === s);
+        const yes = active(q); if (q.solid.length) flip("solid_" + q.id, yes); for (const [kind, name] of Object.entries(LIKE)) q[kind].forEach((_, i) => flip(`${name}_${q.id}_${i}`, yes)); if (q.ramp.length) flip("ramp_" + q.id, yes); if (q.fists.length) flip("rails_" + q.id, yes);
+        q.tiles.forEach((t, i) => { flip(`tile_${q.id}_${i}`, yes); tint(`tile_${q.id}_${i}`, tileColor(t)); }); if (q.box.length) flip("box_" + q.id, yes && options.adv.boxes === "on"); q.curtains.forEach((_, i) => flip(`curtain_${q.id}_${i}`, false)); q.ladders.forEach((_, i) => { flip(`ladder_${q.id}_${i}`, false); flip(`ladghost_${q.id}_${i}`, yes); });
+        if (q.cable.length) { flip("cable_" + q.id, yes); stops[q.id].forEach((row, r) => row.forEach((b, k) => flip(`stop_${q.id}_${r}_${k}`, yes && b))); } if (q.surf.length) for (const z of [0, 1]) flip(`surf_${q.id}${z}`, yes && z === s);
     }
     tiles.clear(); boxes.clear();
 }
 function runBeat() {
     const s = size(), ghosts = !options.mods.has("hidden"), clock = !options.mods.has("dark"); if (state.size !== s) setUp(s, ghosts, clock);
-    if (state.ghosts !== ghosts) { state.ghosts = ghosts; for (const q of state.sets) show("g_" + q.key, ghosts); }
+    if (state.ghosts !== ghosts) { state.ghosts = ghosts; for (const q of state.sets) flip("g_" + q.key, ghosts); }
     for (const { key, beat, color, blocks } of state.sets) {
         const q = beatNow(beat), mine = q.color === color, on = mine || q.both && q.next === color; setSolid(key, blocks, on);
-        const plates = !on || !clock ? 0 : mine ? 4 - Math.floor(q.part * 4) : 4; if (state.plates[key] !== plates) { const was = state.plates[key]; state.plates[key] = plates; for (let k = 0; k < 4; k++) if (was === undefined || (k >= 4 - was) !== (k >= 4 - plates)) show(`q_${key}_${k}`, k >= 4 - plates); }
+        const plates = !on || !clock ? 0 : mine ? 4 - Math.floor(q.part * 4) : 4; if (state.plates[key] !== plates) { const was = state.plates[key]; state.plates[key] = plates; for (let k = 0; k < 4; k++) if (was === undefined || (k >= 4 - was) !== (k >= 4 - plates)) flip(`q_${key}_${k}`, k >= 4 - plates); }
         const blink = mine && q.both && Math.floor(q.left * 8) % 2 === 0; if (state.tone[key] !== blink) { state.tone[key] = blink; tint("b_" + key, blink ? [255, 255, 255] : COLOR[color]); }        // it blinks white before it goes
     }
     const q = beatNow(0); for (const m of all()) {
-        m.ladders.forEach((l, i) => { const key = `ladder_${m.id}_${i}`, mine = q.color === l.color, on = mine || q.both, blink = mine && q.both && Math.floor(q.left * 8) % 2 === 0; if (state.solid[key] !== on) { state.solid[key] = on; show(key, on); } if (state.tone[key] !== blink) { state.tone[key] = blink; tint(key, blink ? [255, 255, 255] : COLOR[l.color]); } });
-        m.curtains.forEach((l, i) => { const key = `curtain_${m.id}_${i}`, on = q.color === l.color, soon = !on && q.both && Math.floor(q.left * 8) % 2 === 0; if (state.curtain[key]?.on !== on) { state.curtain[key] = { on, since: now }; show(key, on); } if (state.tone[key] !== soon) { state.tone[key] = soon; tint(`posts_${m.id}_${i}`, soon ? [255, 60, 60] : [190, 80, 255]); } });
+        m.ladders.forEach((l, i) => { const key = `ladder_${m.id}_${i}`, mine = q.color === l.color, on = mine || q.both, blink = mine && q.both && Math.floor(q.left * 8) % 2 === 0; if (state.solid[key] !== on) { state.solid[key] = on; flip(key, on); } if (state.tone[key] !== blink) { state.tone[key] = blink; tint(key, blink ? [255, 255, 255] : COLOR[l.color]); } });
+        m.curtains.forEach((l, i) => { const key = `curtain_${m.id}_${i}`, on = q.color === l.color, soon = !on && q.both && Math.floor(q.left * 8) % 2 === 0; if (state.curtain[key]?.on !== on) { state.curtain[key] = { on, since: now }; flip(key, on); } if (state.tone[key] !== soon) { state.tone[key] = soon; tint(`posts_${m.id}_${i}`, soon ? [255, 60, 60] : [190, 80, 255]); } });
     }
     if (state.color !== q.color) { const first = state.color === undefined; state.color = q.color; if (!game.party) lights(COLOR[q.color], 1.5); if (!first) music(); }
     if (options.adv.ticks !== "off") for (const b of [1, 2, 3]) { const t = beatNow(b); if ((state.heard ??= {})[b] === t.color) continue; const first = state.heard[b] === undefined; state.heard[b] = t.color; const p = players.find(p => p.alive && !p.bot && p.beat === b); if (p && !first) sound(t.color ? "wood" : "wood2", p.at); }       // the sprint has its own quick beat
@@ -94,8 +95,8 @@ function runTiles() {
         else q.tiles.forEach((t, i) => { const key = q.id + "_" + i, me = pairOf(q, i), hot = hotAt(q, t.row, now) === me, soon = !hot && beatTime(0) - turn < WARN && hotAt(q, t.row, now + WARN) === me, half = Math.floor(now * 10) % 2, look = hot ? 1 : soon ? 2 + half : tiles.has(key) ? 4 + half : 0; if (state.tone[key] !== look) { state.tone[key] = look; tint("tile_" + key, look === 1 || look === 3 ? RED : look === 5 ? [255, 255, 255] : ORANGE); } });       // red = breaks at once, orange and red = will be red, orange and white = is breaking
     }
     for (const [key, t] of tiles) {
-        const name = "tile_" + key, me = t.t; if (!t.gone && now >= t.fall) { t.gone = true; show(name, false); if (me.glass) sound("glass", [(me.r[0] + me.r[2]) / 2, (me.r[1] + me.r[3]) / 2, me.z]); }
-        if (now >= t.back || t.back > 1e8 && !game.on) { tiles.delete(key); if (me.glass) tint(name, tileColor(me)); show(name); for (const p of players) lifted(p, me.r, me.z); }
+        const name = "tile_" + key, me = t.t; if (!t.gone && now >= t.fall) { t.gone = true; flip(name, false); if (me.glass) sound("glass", [(me.r[0] + me.r[2]) / 2, (me.r[1] + me.r[3]) / 2, me.z]); }
+        if (now >= t.back || t.back > 1e8 && !game.on) { tiles.delete(key); if (me.glass) tint(name, tileColor(me)); flip(name); for (const p of players) lifted(p, me.r, me.z); }
     }
 }
 
@@ -152,8 +153,8 @@ function power(p, kind) { p.power = kind; p.uses = kind ? POWERS[kind][1] : 0; i
 function usePower(p) { if (--p.uses > 0) say(p, "power", `${POWERS[p.power][0]}, ${p.uses} left`); else power(p); }
 function runPowers() {
     if (options.adv.boxes === "on") for (const q of all()) if (q.box.length) {
-        const at = q.box[0], gone = boxes.get(q.id); if (gone) { if (now < gone) continue; boxes.delete(q.id); show("box_" + q.id); } glide("box_" + q.id, add(at, [0, 0, 5 * Math.sin(now * 3)]), { yaw: now * 90 % 360 });
-        for (const p of players) if (p.alive && !p.power && Math.hypot(p.at[0] - at[0], p.at[1] - at[1]) < 40 && Math.abs(p.at[2] + 36 - at[2]) < 56) { boxes.set(q.id, now + 7); show("box_" + q.id, false); power(p, pick(Object.keys(POWERS))); sound("box", p.at); break; }
+        const at = q.box[0], gone = boxes.get(q.id); if (gone) { if (now < gone) continue; boxes.delete(q.id); flip("box_" + q.id); } glide("box_" + q.id, add(at, [0, 0, 5 * Math.sin(now * 3)]), { yaw: now * 90 % 360 });
+        for (const p of players) if (p.alive && !p.power && Math.hypot(p.at[0] - at[0], p.at[1] - at[1]) < 40 && Math.abs(p.at[2] + 36 - at[2]) < 56) { boxes.set(q.id, now + 7); flip("box_" + q.id, false); power(p, pick(Object.keys(POWERS))); sound("box", p.at); break; }
     }
     for (const p of players) { if (!p.power || !p.alive || !near(p)) continue; const v = p.pawn.GetAbsVelocity(); if (p.power === "jump" && !grounded(p) && !p.ride && p.at[2] > lowOf(p) + 90 && v.z < 150 && p.pawn.WasInputJustPressed(CSInputs.JUMP)) { p.pawn.Teleport({ velocity: V(v.x, v.y, 302) }); usePower(p); sound("launch", p.at); } if (p.power === "save" && p.at[2] < lowOf(p) + 60 && p.at[2] > MAP.pit + 20) { p.pawn.Teleport({ velocity: V(v.x * .5, v.y * .5, 640) }); usePower(p); sound("launch", p.at); } }
 }
@@ -178,10 +179,10 @@ const far = p => { const k = p.cp ?? 0, l = stagesOf(p); return p.done ? 99 : k 
 const safeCount = n => n < 2 ? 1 : clamp({ "first half": Math.ceil(n / 2), "all but one": n - 1, "first 5": 5, "first 3": 3, "only the first": 1 }[options.play.safe], 1, n - 1);
 const candidates = () => { const list = players.filter(p => p.alive && near(p)), t = list.filter(p => p.team === 2); return t.length ? t : DEBUG ? list : []; };       // guards do not race. Only when João tests alone
 function start(by) {
-    if (game.on || game.count) return; const list = candidates(); if (!list.length) { if (by) hint(by, "Nobody is here"); return; } if (game.party) endParty(); const T = game.track = current(), track = MAP.tracks[T]; mixCourse(T); game.count = true; game.runners.clear(); game.done = []; show("gate"); for (const p of players) if (p.alive && p.team === 3 && !list.includes(p) && trackOf(p) !== T) move(p, T ? [...pick(track.ready)] : [-300 + 60 * random(0, 10), -720, 104], T ? 0 : 90);
+    if (game.on || game.count) return; const list = candidates(); if (!list.length) { if (by) hint(by, "Nobody is here"); return; } if (game.party) endParty(); const T = game.track = current(), track = MAP.tracks[T]; mixCourse(T); game.count = true; game.runners.clear(); game.done = []; flip("gate"); for (const p of players) if (p.alive && p.team === 3 && !list.includes(p) && trackOf(p) !== T) move(p, T ? [...pick(track.ready)] : [-300 + 60 * random(0, 10), -720, 104], T ? 0 : 90);
     mixed(list).forEach((p, i) => { p.cp = 0; p.done = false; p.falls = 0; p.place = 0; p.row = -1; p.ride = p.steer = undefined; power(p); game.runners.set(p.slot, p); move(p, track.start[i % track.start.length], 0); css(p, "race", "Off", false); });
     for (const [i, n] of [3, 2, 1].entries()) later(i + .5, () => { big(undefined, String(n), i ? namesOf(T) : `${game.runners.size} players, ${options.play.safe} ${options.play.safe === "all but one" ? "are" : "is"} safe`, .8); sound("beep"); });
-    later(3.5, () => { game.count = false; refresh(); game.on = true; game.began = now; game.end = now + seconds(); game.need = safeCount(game.runners.size); show("gate", false); sound("go"); big(undefined, "GO", options.play.level, .8); board(); }); refreshMenus();
+    later(3.5, () => { game.count = false; refresh(); game.on = true; game.began = now; game.end = now + seconds(); game.need = safeCount(game.runners.size); flip("gate", false); sound("go"); big(undefined, "GO", options.play.level, .8); board(); }); refreshMenus();
 }
 function checkpoint(p, k) {
     if (p.done || k !== (p.cp ?? 0) + 1) return; const track = trackOf(p), stages = MAP.tracks[track].stages, t = now - game.began; p.row = -1; p.ride = undefined;
@@ -197,7 +198,7 @@ function finish(why) {
     if (first) { celebrate(first, `wins in ${clockText(first.time)}`); if (options.adv.winner === "off") camera(first, 0); } else big(undefined, "NOBODY", "reached the end", 3); refreshMenus();
 }
 function endParty() { game.party = false; forget("party"); for (const p of people.values()) camera(p, 0); state.color = undefined; }
-function stop() { const was = game.on || game.count; forget("game"); game.on = game.count = false; if (game.party) endParty(); for (const p of game.runners.values()) { css(p, "race", "Off"); if (p.done) p.cp = 0; p.done = false; } game.runners.clear(); show("gate", false); if (was) big(undefined, "STOPPED", "", 1.2); board(); refreshMenus(); }
+function stop() { const was = game.on || game.count; forget("game"); game.on = game.count = false; if (game.party) endParty(); for (const p of game.runners.values()) { css(p, "race", "Off"); if (p.done) p.cp = 0; p.done = false; } game.runners.clear(); flip("gate", false); if (was) big(undefined, "STOPPED", "", 1.2); board(); refreshMenus(); }
 const running = () => [...game.runners.values()].filter(p => !p.done && alive(p));
 function runRace() {
     for (const [slot, p] of game.runners) if (!alive(p) && !p.done) { game.runners.delete(slot); css(p, "race", "Off"); }
@@ -253,7 +254,7 @@ const game_ = {
     about: () => `${current() ? "Seven parts up into the sky and down again." : "Five lanes over a pit."} One color lasts ${beatTime(0).toFixed(1)} seconds.`, locked: key => (game.on || game.count) && ["safe", "course", "level", "track"].includes(key), changed: key => { if (game.on || game.count) { state.size = -1; return; } refresh(); if (key === "track") goTrack(current()); }, start, stop,
     abort: () => { game.on = game.count = game.party = false; game.runners.clear(); game.done = []; for (const p of people.values()) { p.cp = 0; p.done = false; p.ride = p.steer = undefined; power(p); } },
     tick: { touch: runTouch, beat: runBeat, sliders: runSliders, tiles: runTiles, machines: runMachines, pads: runPads, cables: runCables, powers: runPowers, players: runPlayers, bots: runBots, race: runRace, screens: runScreens },
-    reset: () => { if (!state.mixed) { state.mixed = true; for (const k of [0, 1]) mixCourse(k); } if (!game.on && !game.count) { game.runners.clear(); show("gate", false); refresh(); } state.size = -1; state.color = undefined; state.board = []; game.boardAt = undefined; if (!game.party) lights([150, 170, 255], 1); for (const s of sliders) { s.wait = now + .1; tell(s.name, "Stop"); s.to = Math.abs(s.x - s.ends[0]) < Math.abs(s.x - s.ends[1]) ? 1 : 0; } },
+    reset: () => { known.clear(); if (!state.mixed) { state.mixed = true; for (const k of [0, 1]) mixCourse(k); } if (!game.on && !game.count) { game.runners.clear(); flip("gate", false); refresh(); } state.size = -1; state.color = undefined; state.board = []; game.boardAt = undefined; if (!game.party) lights([150, 170, 255], 1); for (const s of sliders) { s.wait = now + .1; tell(s.name, "Stop"); s.to = Math.abs(s.x - s.ends[0]) < Math.abs(s.x - s.ends[1]) ? 1 : 0; } },
     spawned: p => { p.cp = 0; p.done = false; p.ride = p.steer = undefined; power(p); game.runners.delete(p.slot); }, left: p => { game.runners.delete(p.slot); game.done = game.done.filter(q => q !== p); },
     tests: {
         next: p => { p.cp = Math.min(stagesOf(p).length - 1, (p.cp ?? 0) + 1); backTo(p); }, begin: p => { p.cp = 0; backTo(p); }, win: p => { if (!game.on) return hint(p, "Start a race first"); if (racing(p)) { p.cp = stagesOf(p).length - 1; checkpoint(p, p.cp + 1); } },

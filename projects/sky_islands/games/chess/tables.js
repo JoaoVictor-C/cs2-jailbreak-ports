@@ -55,7 +55,7 @@ class Four extends Table {       // columns 0-6, lines 0-5 from below
 }
 function* search(g, { nodes = 20000, depth = 30, slip = 0, random = Math.random } = {}) {       // looks deeper and deeper until the nodes are used up. slip = how wrong it may be. Gives the best move, works on its own copies
     let used = 0; const WIN = 100000, look = function* (g, d, a, b, far) {
-        if (++used % 40 === 0) yield; const moves = g.moves(), o = g.over(moves); if (o) return o.winner < 0 ? 0 : (o.winner === g.turn ? 1 : -1) * (WIN - far); if (d <= 0 && !(g.loud(moves) && far < 24) || used > nodes) return g.judge(moves);
+        if (++used % 10 === 0) yield; const moves = g.moves(), o = g.over(moves); if (o) return o.winner < 0 ? 0 : (o.winner === g.turn ? 1 : -1) * (WIN - far); if (d <= 0 && !(g.loud(moves) && far < 24) || used > nodes) return g.judge(moves);
         let best = -Infinity; for (const m of moves) { const c = g.child(m), same = c.turn === g.turn, v = same ? yield* look(c, d - 1, a, b, far + 1) : -(yield* look(c, d - 1, -b, -a, far + 1)); if (v > best) best = v; if (v > a) a = v; if (a >= b) break; } return best;
     };
     let list = mixedBy(g.moves(), random).map(m => ({ m, v: 0, n: random() * slip })); if (list.length < 2) return list[0]?.m;

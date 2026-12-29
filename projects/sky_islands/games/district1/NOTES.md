@@ -1,0 +1,79 @@
+# District 1: the sanctuary (block map to walk through)
+
+Started 2026-12-29. João's problem: the minigames only worked with a teleport and a small waiting room, there was no place for guards and prisoners to walk.
+His rules: natural, not symmetrical, inspired by JB Clouds (isles, flying things), **nothing human on this plane** (no houses, no city). Simple marble and gold first.
+Plan and drawings: `../../design/district1*` (the pictures there still show houses, they became the shrines and halls).
+
+    bash projects/sky_islands/games/build.sh district1          map_workshop jail_sky_games district1
+
+| File | What |
+|---|---|
+| `build_district1.py` | the land: isles from outlines (`slab`, `rock`), bridge of the guards, shrines, halls, chapel, garden, sky |
+| `hall.py` | the hall of the sleeping angels, armory |
+| `plaza_ground.py` | the plaza with the jails |
+| `fields.py` | where the four games are, their desks, where losers stand |
+| `fit.py` | takes only the FIELD of a finished game (its own builder runs without terrace, sky and rock) and wraps its script as `d1_GAME.js`. The games are not changed |
+| `district1.js` | who falls between the isles comes back, the dead come back after 3 s (test map) |
+| `district1.sim.mjs` | all scripts together on a fake server |
+
+## How a game works here
+- The field is part of the street. Without a game everybody walks over it.
+- **Who stands on the field when a guard presses START plays.** Prisoners play, guards only if no prisoner stands there. Everybody else stays where he is.
+- Who walks into a running game is put beside it. Losers go back to the street beside the field.
+- The desk only works for guards, if there is one anywhere on the map. Every game has one on the street, Colors, Lasers and Dodge also one on the guard bridge.
+- Walk + E, then R: out of the game.
+
+## Armory of the guards: the hall where the angels sleep
+João, 2026-12-29: "a proper armory, a really big one, it is where the angels sleep". `hall.py`, 936 x 1500 and 630 high, on its own rock north west of the guard bridge. Models: `../models/set_sleep.py` (bed, three sleepers, the fallen one's things, sword).
+- **Twelve angels sleep here, one for each stone in the hall of names (I to XII).** Halo on the hook above the bed, the weapon on the stone beside it. **The thirteenth bed is empty**: black feathers and a broken halo. The thirteenth stone outside is empty too. A place for a later secret.
+- Guards spawn in the middle aisle. The gate goes up for guards only (nobody plays guard: for everybody, for tests). E takes the gun: M4A4, M4A1-S, AK-47, AWP, Scout, AUG, MP9, Deagle below, P90, XM1014, FAMAS, USP-S on the gallery.
+- Balcony over Colors through the door in the east wall, stairs to the gallery in the south west.
+- **One secret way for prisoners** (rule of `../../PLAN.md`): ring of feathers, two stones, the broken window in the north, onto the gallery. All prisoners together take at most 2 guns per round (`GUNS_FOR_T`).
+Guns on the wall need `g.prop(...)`: a plain `prop_dynamic` with a weapon model is deleted by the game ("has propdata").
+Rule of `design/DESIGN.md`, not settled here: the first gun for prisoners at least 25 s from the docks. It depends on where the monster jails land.
+
+### The weapons: twelve floating shrines (João, 2026-12-29: "the weapons look kinda ugly, make it really mesmerizing")
+- Every gun floats, bigger than real, in front of a window with a rising sun. Two golden wheels turn in the window, a ring of feathers turns around the foot, golden dust falls. All of it are `func_rotating`, no script per frame.
+- Somebody comes near (150): the wheels turn faster, the gun slows down so that it can be looked at, a soft sound. Taken with E: a burst of light, the gun grows back in 1.2 s.
+- E works from 180 units, aimed at the gun or at the stone below it (130 was too short: a player in front of the stone is about 136 away. Found in CS2, the simulator did not show it).
+- Sizes of the guns are measured (`SHAPE` in `hall.py`). The thirteenth shrine is dark and empty.
+
+## The plaza, west of District 1: the heart of the map
+`plaza_ground.py`, outline and check of all sizes in `../../design/plaza.py` (`plaza.png`). Made while João was away ("continue building the map"), **not judged by him**.
+- **Twelve docks with the real jails** (finished models of `../jails`, only read). Eight on the ground, four big ones 450 higher with their own stairs. Same order as `design/layout.py`, turned so that the wide gap looks to District 1, then moved by hand: nothing is on a circle. Gates carry I to XII, like the hall of names and the beds.
+- **The well of the thirteenth:** the monster that was never caught. An eye looks up from the bottom (1000 deep), four golden rings turn over it, five chains, one is broken. Broken bridge over it, the gap is a jump of about 105. Who falls in comes back to the plaza.
+- The great angel floats over it with the halo. Round steps to the upper part (+96), a sun in the floor where everybody has to stand, a fountain, lawns, a ruined row of columns.
+- **Guards:** terrace with OPEN ALL JAILS, telescope and throne, own bridge from the armory. Without the button the jails open after 45 s (`CELLS_WAIT`).
+- Prisoners wake up in the jails (28 places), guards in the hall. From the nearest dock (Whale) it is about 27 s on foot to the first gun (measured on the plan), the rule says at least 25.
+- The gate in the north leads to the arena.
+
+## The arena of the angels, north of the plaza (2026-12-29)
+João: "I'm not at home to test, build other district". Made alone, **not judged by João yet**. `arena_ground.py`, plan with check of all distances `../../design/arena.py` (`arena.png`), the games in `fields.py` and `fit.py`.
+- **Stadium** in a bowl 160 deep: nine marble rows of 16, so everybody can walk up and down everywhere and watch. A great seraph looks at the field, its left wing lies around the bowl, the right one broke off with a piece of the rock (north east). Football, volleyball and hockey, unchanged. Who stands on the field when a guard presses START plays. The two gates in the south are open while no game runs.
+- **Slither** on the hill in the west (+96), ring with three ways in. Who stands on the ring plays.
+- **Longjump** in the east (-96), two banks with doors in their backs, glass closes them during a game. Who falls is brought back.
+- **Loop:** forecourt, Longjump, far bank, fallen feather as a bridge, north rim, bowl. Nothing is a dead end except the hill.
+- **Guards:** bridge at 192 like everywhere: gallery over the south rows, lookout at Longjump, stair to the hill, pulpit at Slither. Each game has a desk up there and one on the ground.
+- On foot from the gate (from the plan): Stadium 3.5 s, Slither 11 s, Longjump 12 s.
+- Fitting a game of another addon: `make` in `fields.py` writes its materials, models and sound events into `jail_sky_games`, `common.sound_events` is made for that, `build.sh` compiles the ball. `classic.py` changes the addon when it is imported, `fit.field` puts it back.
+- Tests: `pictures/arena_play.py` (real: stands on 21 places, walks 8 ways, falls), `pictures/district_play.py OUT stadium slither longjump volleyball hockey` (real start), views in `pictures/district1_arena.txt` (own file: `pictures.sh` has no time for more than 54 views).
+
+**State of the arena, 2026-12-29:** last build ok, 120 checks of the simulator ok, 0 missing files, 67 small flickering places (mostly thin gold on marble). In CS2 with one player: all nine games of the map start (football, volleyball, hockey, Slither, Longjump and the four of District 1), 21 places stand at the planned height, 8 walks and the fall into the broken part work. The walk to Longjump ends on the foot of a column (17 high), that is right.
+Fps in five arena views, no vis: 66 to 72 on average, graphics card 8 to 11 ms, with the same 550 ms stalls of the unattended PC. **If CS2 is not in front it nearly stands still:** a player does not fall or walk. `tools/fps.py` brings it to the front, then test again.
+**Not tested:** more than one player, playing a game to its end here, guards against prisoners, the jump over the broken part, how it feels.
+
+## The desk of the guards and its menu (João, 2026-12-29: "Can you improve the config table? It looks kinda bad")
+- **Desk:** an open book held by two wings, with halo, quill and ribbon: `models/set_desk.py`, shape of the book in `models/desk_shape.py`, the painted pages in `heaven.desk_picture`, laid onto the book by `heaven.desk`. Every game that calls `h.desk` gets it with its next build. The middle is still at z + 42 (`MAP.desks`).
+- **Menu:** `ui.LOOK`, added by `ui.clean` to every game with a settings menu. Solid, because the bright pages shone through the old one. A line stays 58 high.
+- Seen in CS2: the desk in 5 places, E opens the menu at Stadium and Colors, page PLAY. **Not seen yet:** the halo at its new height (54, it covered the board at 64; CS2 keeps an old model until it is started again), the pages ADVANCED, MODIFIERS and COMMANDS in the new style.
+
+## Not in it yet
+The games of the jails and their dance through the sky (test map `jails`, the docks for `dance.js` are `DOCK` in `design/plaza.py`), secrets that give weapons, nav, vis.
+
+## State 2026-12-29
+Built (3 minutes, `pictures/pictures.sh district1 OUT`), 75 checks of the simulator ok, 0 missing files. In CS2 with one player: all four games start (`pictures/district_play.py OUT`), the gate of the hall opens, an AWP was taken from its stone. No script problem.
+Fps on joao-victor in runs without a stall: hall 108, gallery 156, square 143. Stalls of about 550 ms came in Colors just as often ("QueuePresentAndWait ... without a present event"): the screen of the PC nobody sits at, not this map.
+**João approved the look and the layout of the streets from pictures (2026-12-29). Not judged by him yet:** the hall of the sleeping angels, both secret ways.
+Not tested: real players walking, guards against prisoners, the jumps of both secret ways (only the gaps are measured: 26 to 50).
+Secret ways: 1. behind stone I of the hall of names, stones in the clouds below the rope, up to the garden. 2. ring of feathers to the broken window of the hall. Pictures: `pictures/4_secret_ways.jpg`, `pictures/5_hall_of_sleep.jpg`.
+**The plaza is the heaviest place:** 9 to 10 ms of the graphics card per view in the last build (13 to 15 in the view from the road before), without vis. Things in the hall and small things in the jails are not drawn from far away. `pictures/plaza_play.py OUT` tests it for real: wake up in a jail, button, fall into the well.

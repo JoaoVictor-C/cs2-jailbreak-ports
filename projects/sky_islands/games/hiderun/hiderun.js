@@ -1,10 +1,10 @@
 // Hide and run: prisoners run from cover to cover to the angel, snipers stand on the balcony over it. The lane has five zones with moving cover, a new order every round, and they fall into the clouds one after the other. Places come from build_hiderun.py.
-import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CSHitGroup, CSGearSlot, CustomCameraMode } from "cs_script/point_script";
+import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CSHitGroup, CSGearSlot, CustomCameraMode, CSMoveType } from "cs_script/point_script";
 
 const GAME = "hiderun", MAP = /*MAPDATA*/{};
 const DEBUG = true;             // tab TEST, bots, dead players come back
 const O = [0, 0, 0];            // middle of the lane. The final map moves it
-const PLAY = [["mode", "Mode", ["classic", "there and back", "red light"]], ["snipers", "Snipers", ["1", "2", "3", "4", "all guards", "the angel"], "2"], ["bullets", "Bullets", ["1 per runner", "2 per runner", "3 per runner", "unlimited"], "2 per runner"], ["damage", "A hit takes", ["25", "50", "deadly"], "50"], ["time", "Seconds", ["45", "60", "90", "120"], "60"], ["safe", "How many can be safe", ["everybody", "half", "5", "3", "1"]]];
+const PLAY = [["mode", "Mode", ["classic", "there and back", "red light"]], ["snipers", "Snipers", ["1", "2", "3", "4", "all guards", "who starts", "the angel"], "2"], ["bullets", "Bullets", ["1 per runner", "2 per runner", "3 per runner", "unlimited"], "2 per runner"], ["damage", "A hit takes", ["25", "50", "deadly"], "50"], ["time", "Seconds", ["45", "60", "90", "120"], "60"], ["safe", "How many can be safe", ["everybody", "half", "5", "3", "1"]]];
 const ADV = [["gun", "Gun", ["AWP", "SCOUT", "new every round"]], ["beam", "Light beam", ["on", "off"]], ["collapse", "Floor falls", ["on", "off"]], ["bank", "Cloud bank", ["sometimes", "often", "never"]], ["late", "Not safe: damage", ["none", "25", "50", "deadly"]], ["count", "Countdown", ["4", "6"], "4"]];
 const MODS = [["moon", "MOON", "low gravity"], ["heads", "HEADS", "only heads count"], ["camera", "FROM BEHIND", "runners see themselves"], ["fog", "FOG", "the cloud bank never leaves"]];
 /*INCLUDE ../core.js*/
@@ -162,10 +162,12 @@ function runBank(dt) {
 const guns = p => [CSGearSlot.RIFLE].map(s => p.pawn.FindWeaponBySlot(s)).filter(Boolean);
 function arm(p) { p.old = guns(p).map(w => { const n = gunOf(w); p.pawn.DestroyWeapon(w); return n.startsWith("weapon_") ? n : "weapon_" + n; }).filter(n => n.length > 7); p.pawn.GiveNamedItem("weapon_" + game.gun, true); p.shots = 0; }
 function disarm(p) { if (!p.armed) return; p.armed = false; if (!still(p)) return; for (const w of guns(p)) p.pawn.DestroyWeapon(w); for (const n of p.old ?? []) p.pawn.GiveNamedItem(n, true); p.old = undefined; }       // he gets back what he had
+const isGuard = p => (p.real ?? p.team) === 3;        // in the hub everybody counts as a prisoner, p.real is his true team (João, 2026-12-28: no guard could ever shoot there)
+let fireAt = 0; function friendlyFire(on) { if (on && now < fireAt) return; fireAt = now + 1; for (const [k, v] of Object.entries({ mp_friendlyfire: on, ff_damage_reduction_bullets: on ? 1 : .1, ff_damage_reduction_other: on ? 1 : .25 })) safely("rule " + k, () => Console.SetConvar(k, v)); }        // sniper and runner of the same team. Again every second: Arenas next door switches it off when a game ends there
 const seat = i => MAP.seats[i % MAP.seats.length], place = (list, i) => [...list[i % list.length], 4];
 function start(p) {
-    if (running()) return hint(p, "Stop the game first"); const all = players.filter(q => q.alive && near(q)), guards = all.filter(q => q.team === 3); let list = all.filter(q => q.team === 2); if (!list.length) return hint(p, "It needs a prisoner");
-    const want = options.play.snipers, n = want === "the angel" ? 0 : want === "all guards" ? 99 : +want; game.snipers = [...guards.filter(q => q === p), ...mixed(guards.filter(q => q !== p))].filter(q => !q.bot).slice(0, Math.min(n, MAP.stands.length)); game.angel = !game.snipers.length;
+    if (running()) return hint(p, "Stop the game first"); const all = players.filter(q => q.alive && near(q)), one = single() && !all.some(q => !isGuard(q)), want = options.play.snipers, me = want === "who starts" && all.length > 1 && all.includes(p); let guards = one ? [] : me ? [p] : all.filter(isGuard), list = one ? all.filter(q => !q.bot) : all.filter(q => !guards.includes(q)); if (!one && !list.length && guards.length > 1) { list = guards.filter(q => q !== p); guards = [p]; } if (!list.length) return hint(p, "It needs a prisoner");        // only guards here: who starts shoots, the others run
+    const n = want === "the angel" ? 0 : want === "all guards" ? 99 : me ? 1 : +want; game.snipers = [...guards.filter(q => q === p), ...mixed(guards.filter(q => q !== p))].filter(q => !q.bot).slice(0, Math.min(n, MAP.stands.length)); game.angel = !game.snipers.length; if (p.real !== undefined && !one) list = all.filter(q => !game.snipers.includes(q));        // the hub: every guard who does not shoot runs too
     forget("party"); game.list = mixed(list); game.runners = game.list.length; game.safe = []; game.dead = 0; game.shots = game.hits = 0; game.gun = GUNS[options.adv.gun] ?? pick(Object.values(GUNS)); game.phase = "count"; game.at = now + +options.adv.count; game.said = undefined; game.red = !light(); game.bank = undefined; game.bankAt = options.mods.has("fog") ? 0 : options.adv.bank === "never" ? Infinity : now + +options.adv.count + random(4, 12);
     const per = parseInt(options.play.bullets) || 0; game.bullets = per ? Math.max(3, Math.ceil(per * list.length / Math.max(1, game.snipers.length))) : Infinity; const lim = options.play.safe; game.limit = lim === "everybody" ? 999 : lim === "half" ? Math.ceil(list.length / 2) : +lim;
     for (const q of game.marks) { q.t = undefined; q.ready = 0; } newLane();
@@ -180,6 +182,7 @@ function askBullets() {
 }
 function begin() { later(.5, askBullets, "game"); game.phase = "run"; game.began = now; game.ends = now + seconds(); planFall(); for (const p of game.snipers) if (still(p)) arm(p); big(undefined, "RUN", "", .8); sound("go"); if (light()) { game.red = false; game.turn = now + random(25, 40) / 10; } }
 function runGame() {
+    const mixedTeams = running() && game.snipers.some(q => game.list.some(r => (r.real ?? r.team) === (q.real ?? q.team))); if (mixedTeams) { game.fire = true; friendlyFire(true); } else if (game.fire) { game.fire = false; friendlyFire(false); }
     if (game.phase === "count") {
         const left = Math.ceil(game.at - now); for (const p of game.list) if (still(p) && Math.hypot(p.at[0] - p.start[0], p.at[1] - p.start[1]) > 3) p.pawn.Teleport({ position: V(...add(O, p.start)), velocity: V(0, 0, 0) });
         if (left !== game.said) { game.said = left; if (left > 0 && left < 4) { big(undefined, String(left), "", .7); sound("beep"); } } if (now >= game.at) begin();
@@ -222,7 +225,7 @@ function behind(a, v) {
     const e = a.pawn.GetEyePosition(), q = a.pawn.GetEyeAngles(), eye = [e.x - O[0], e.y - O[1], e.z - O[2]], P = q.pitch * Math.PI / 180, Y = q.yaw * Math.PI / 180, far = Math.max(1, dist - 10) / Math.max(.05, Math.cos(P)); return blocked(eye, [eye[0] + Math.cos(P) * Math.cos(Y) * far, eye[1] + Math.cos(P) * Math.sin(Y) * far, eye[2] - Math.sin(P) * far], true) || bodyOf(v.at, v.pawn.IsDucked()).every(b => blocked(eye, b, true));
 }
 Instance.OnModifyPlayerDamage(e => {
-    if (!running()) return; const v = people.get(slotOf(e.player)), a = people.get(slotOf(e.attacker)); if (!v || !a || v === a || !playing(v) && !playing(a)) return;
+    const v = people.get(slotOf(e.player)), a = people.get(slotOf(e.attacker)); if (!running()) return v && a && v !== a && (v.real ?? v.team) === (a.real ?? a.team) ? { abort: true } : undefined; if (!v || !a || v === a || !playing(v) && !playing(a)) return;
     if (playing(a) || game.phase !== "run" || v.safe || !game.snipers.includes(a) || e.weapon && !gunOf(e.weapon).includes(game.gun) || light() && !game.red || options.mods.has("heads") && e.hitGroup !== CSHitGroup.HEAD) return { abort: true };
     if (behind(a, v)) return { abort: true };
     game.hits++; result(a, true, "HIT", v.name, 1); return { damage: damage(), damageFlags: e.damageFlags | CSDamageFlags.IGNORE_ARMOR | CSDamageFlags.SUPPRESS_DAMAGE_MODIFICATION };
@@ -274,15 +277,15 @@ function runPlayers(dt) {
     if (game.phase === "run" && options.mods.has("moon")) for (const p of active()) moon(p, dt);
     for (const p of players) if (p.alive && near(p)) {
         if (p.at[2] < MAP.low && game.phase === "run" && playing(p) && !p.safe) { if (p.at[2] < -500 && !p.fallen) { p.fallen = true; result(p, false, "INTO THE CLOUDS", "the floor falls, zone after zone", 2); hurt(p, 1000); } continue; }        // he falls, and that was it
-        if (p.at[2] < MAP.low) { move(p, p.team === 3 ? [0, -1870, MAP.balcony + 4] : place(MAP.starts, p.slot), p.team === 3 ? 90 : 270); continue; }
+        if (p.at[2] < MAP.low) { move(p, isGuard(p) ? [0, -1870, MAP.balcony + 4] : place(MAP.starts, p.slot), isGuard(p) ? 90 : 270); continue; }
         if ((game.phase === "count" || game.phase === "run") && !playing(p) && !p.pawn.IsNoclipping() && Math.abs(p.at[0]) < MAP.w && Math.abs(p.at[1]) < MAP.l + 34 && p.at[2] < 150) { const s = seat(p.slot); move(p, s.slice(0, 3), s[3]); hint(p, "A game is running, you can watch from here"); }
     }
     if (!running() && now >= (game.showAt ?? 0)) { game.showAt = now + 25; if (!players.some(p => p.alive && Math.abs(p.at[0]) < MAP.w && Math.abs(p.at[1]) < MAP.l + 20)) newLane(); }       // nobody plays, nobody is there: a little show
 }
 const game_ = {
     near: p => Math.abs(p.at[0]) < 1000 && Math.abs(p.at[1]) < 2200 && Math.abs(p.at[2]) < 1000,
-    help: ["Run from cover to cover to the angel. There you are safe.", "The snipers stand on the balcony. No bullet goes through marble.", "The light of the angel makes you shine. The floor falls behind you.", "Cover moves: walk with it. Columns shake before they fall, lightning shows a circle.", "Red light: they can only hurt you while the light is red.", "Guards: press E at the golden desk. You get your own gun back after it."],
-    about: () => `${options.play.mode === "classic" ? "One run to the angel." : both() ? "Touch the angel, then back to the start. The floor stays." : "Snipers can hurt only while the light is red."} ${options.play.snipers === "the angel" ? "The angel shoots by itself." : "No guard there: the angel shoots by itself."}`,
+    help: ["Run from cover to cover to the angel. There you are safe.", "The snipers stand on the balcony. No bullet goes through marble.", "The light of the angel makes you shine. The floor falls behind you.", "Cover moves: walk with it. Columns shake before they fall, lightning shows a circle.", "Red light: they can only hurt you while the light is red.", "Guards shoot, prisoners run. Or let the one who presses START shoot. You get your own gun back after it."],
+    about: () => `${options.play.mode === "classic" ? "One run to the angel." : both() ? "Touch the angel, then back to the start. The floor stays." : "Snipers can hurt only while the light is red."} ${options.play.snipers === "the angel" ? "The angel shoots by itself." : options.play.snipers === "who starts" ? "Who presses START shoots." : "No guard there: the angel shoots by itself."}`,
     locked: key => running() && ["mode", "snipers", "bullets", "safe", "time", "gun", "collapse"].includes(key), changed: key => { if (key === "fog" && game.phase === "run") game.bankAt = 0; }, start, stop,
     abort: () => { for (const p of people.values()) { p.armed = p.safe = p.touched = p.out = false; p.ai = p.old = undefined; } game.phase = "off"; game.list = []; game.snipers = []; game.bank = undefined; game.red = true; game.yellow = false; for (const p of people.values()) dark(p); game.gateUp = 0; game.showAt = now + 25; },
     tick: { game: runGame, bots: runBots, lane: runLane, bank: runBank, beam: runBeam, angel: runAngel, players: runPlayers, look: runLook, screens: runScreens }, reset: () => { for (const k of Object.keys(sent)) delete sent[k]; game.lane && game.phase !== "off" ? game.jump = true : newLane(); },

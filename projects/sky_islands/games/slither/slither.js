@@ -22,14 +22,17 @@ const SPEED = () => ({ slow: 130, normal: 165, fast: 215 })[options.adv.speed], 
 // ---------------------------------------------------------------- things on the field. A thing out of use lies under the floor and is switched off
 const at = (name, x, y, z, yaw = 0, jump = true) => { const o = { position: V(O[0] + x * K, O[1] + y * K, O[2] + z * K), angles: { pitch: 0, yaw, roll: 0 } }; for (const e of named(name)) jump ? e.Teleport(o) : e.Move(o); };
 const size = (name, k) => { for (const e of named(name)) e.SetModelScale(k * K); };
-let freeParts = [], freeFood = [], food = [];
+let freeParts = [], freeFood = [], food = [], sweep = []; const lit = new Set();        // lit = the parts and the food that are on. sweep = what still has to go off: only 60 in one tick, 1400 at once was a lag spike for the whole server
+const light = (name, on) => { if (on) lit.add(name); else lit.delete(name); show(name, on); };
+function sweepAll() { sweep = []; for (let i = 0; i < MAP.parts; i++) sweep.push("part_" + i); for (let i = 0; i < MAP.food; i++) sweep.push("food_" + i); }        // after a new round nobody knows what is on
+function runSweep() { for (let i = 0; i < 60 && sweep.length; i++) { const n = sweep.pop(); if (!lit.has(n)) show(n, false); } }
 function clearField() {
-    for (let i = 0; i < MAP.parts; i++) show("part_" + i, false); for (let i = 0; i < MAP.food; i++) show("food_" + i, false); for (let i = 0; i < MAP.snakes; i++) hideHead(i); show("crown", false);
+    sweep.push(...lit); lit.clear(); for (let i = 0; i < MAP.snakes; i++) hideHead(i); show("crown", false);
     freeParts = Array.from({ length: MAP.parts }, (_, i) => MAP.parts - 1 - i); freeFood = Array.from({ length: MAP.food }, (_, i) => MAP.food - 1 - i); food = []; game.crown = undefined;
 }
 function hideHead(i) { show("head_" + i, false); show("eyes_" + i, false); tell("name_" + i, "SetMessage", ""); }
-function addFood(x, y, value, color = pick(FOOD)) { if (!freeFood.length) return; const i = freeFood.pop(), f = { x, y, v: value, i }; food.push(f); at("food_" + i, x, y, 0); size("food_" + i, clamp(.55 + value / 34, .6, 1.7)); tint("food_" + i, color); show("food_" + i); return f; }
-function eatFood(f) { food.splice(food.indexOf(f), 1); freeFood.push(f.i); show("food_" + f.i, false); }
+function addFood(x, y, value, color = pick(FOOD)) { if (!freeFood.length) return; const i = freeFood.pop(), f = { x, y, v: value, i }; food.push(f); at("food_" + i, x, y, 0); size("food_" + i, clamp(.55 + value / 34, .6, 1.7)); tint("food_" + i, color); light("food_" + i, true); return f; }
+function eatFood(f) { food.splice(food.indexOf(f), 1); freeFood.push(f.i); light("food_" + f.i, false); }
 function somewhere(room = 40) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * Math.max(60, game.edge - room); return [r * Math.cos(a), r * Math.sin(a)]; }
 const wanted = () => Math.min(MAP.food - 140, Math.round(({ little: 60, normal: 120, much: 200 })[options.adv.food] * Math.max(.4, (game.edge / 1067) ** 2)));
 let edgeSent = 0; function showEdge(force) { if (!force && Math.abs(game.edge - edgeSent) < 1) return; edgeSent = game.edge; for (let i = 0; i < MAP.edge; i++) { const a = 360 * i / MAP.edge; at("edge_" + i, game.edge * Math.cos(a * RAD), game.edge * Math.sin(a * RAD), 0, a, !!force); } }
@@ -43,9 +46,9 @@ function born(s, x, y, a) {
 }
 function dropPart(s, x, y, r) {
     let i, fresh = true; if (freeParts.length) i = freeParts.pop(); else if (s.parts.length > 4) { i = s.parts.shift().i; fresh = false; } else return;        // nothing left: the snake uses its own end again and does not get longer
-    s.parts.push({ x, y, r, i }); const n = "part_" + i; at(n, x, y, 0); size(n, r / 10); if (fresh) { tint(n, s.color); show(n); }
+    s.parts.push({ x, y, r, i }); const n = "part_" + i; at(n, x, y, 0); size(n, r / 10); if (fresh) { tint(n, s.color); light(n, true); }
 }
-function freePart(q) { freeParts.push(q.i); show("part_" + q.i, false); }
+function freePart(q) { freeParts.push(q.i); light("part_" + q.i, false); }
 // The mouse. In the camera mode CONTROLLED the script never sees it: the angles belong to the camera. In CONTROLLED_POSITION the player looks around freely, so the snake goes to the point of the field in the middle of his screen
 // "follow": the camera hangs on the own snake (locked), the mouse turns the view and the snake goes up the screen. Mouse up and down: the angle, from FLAT to straight from above. Straight from above made Joao dizzy, PITCH is the start. "look around" and "behind": the snake goes to the point in the middle of the screen, the player can look away from it. "straight down": a still picture, only for the keys
 const PITCH = 52, FLAT = 45, EDGE_CAM = 790, locked = () => options.adv.view === "follow", BACK = { "follow": 1 / Math.tan(PITCH * RAD), "look around": .35, behind: .78, "straight down": 0 }, back = s => s.high * BACK[options.adv.view], lookDown = () => Math.atan2(1, BACK[options.adv.view]) / RAD, fixed = () => options.adv.view === "straight down", camMode = () => fixed() ? CustomCameraMode.CONTROLLED : CustomCameraMode.CONTROLLED_POSITION;
@@ -159,9 +162,9 @@ const game_ = {
     help: ["You are a snake and see the field from above.", "Turn with the mouse, your snake follows. W A S D works too.", "SPACE or left button: fast, but you get shorter.", "Your head must not touch another snake or the edge. Your own body is fine. Head against head: both die.", "Cut the others off: a dead snake becomes food.", "Guards: E at the golden desk."],
     about: () => ({ [LAST]: "One life. The field gets smaller until few are left.", [LONG]: "Who is dead comes back after 3 seconds, short again. The longest at the end wins.", [TEAMS]: "Red against blue. All lengths of a team count together. Friends can not crash." })[options.play.mode], locked: key => running() && ["mode", "safe", "pcs", "field", "view"].includes(key), changed: () => {}, start, stop,
     abort: () => { game.party = false; close(); },
-    tick: { game: runGame, cameras: runCameras, guard: () => { for (const p of players) if (p.alive && !p.held && p.pawn.GetMoveType() === CSMoveType.NONE) { p.pawn.SetMoveType(CSMoveType.WALK); move(p, p.at, p.pawn.GetEyeAngles().yaw); if (!p.bot) p.pawn.GetCustomCamera().SetMode(CustomCameraMode.DISABLED); }        // frozen by a script that was loaded anew in the middle of a game: it does not remember him
+    tick: { sweep: runSweep, game: runGame, cameras: runCameras, guard: () => { for (const p of players) if (p.alive && !p.held && p.pawn.GetMoveType() === CSMoveType.NONE) { p.pawn.SetMoveType(CSMoveType.WALK); move(p, p.at, p.pawn.GetEyeAngles().yaw); if (!p.bot) p.pawn.GetCustomCamera().SetMode(CustomCameraMode.DISABLED); }        // frozen by a script that was loaded anew in the middle of a game: it does not remember him
         for (const p of players) if (p.alive && !p.held && near(p) && Math.hypot(p.at[0], p.at[1]) < MAP.wall - 20) { const a = Math.atan2(p.at[1], p.at[0]) || 0, r = MAP.wall + 90; move(p, [r * Math.cos(a), r * Math.sin(a), MAP.top + 3]); } }, screens: runScreens },
-    reset: () => { for (const k of Object.keys(sent)) delete sent[k]; if (!running()) { clearField(); showEdge(true); } }, spawned: p => { p.home = undefined; if (mine(p)) drops(p); else release(p); }, left: p => { p.gone = true; if (mine(p)) drops(p); },
+    reset: () => { for (const k of Object.keys(sent)) delete sent[k]; sweepAll(); if (!running()) { clearField(); showEdge(true); } }, spawned: p => { p.home = undefined; if (mine(p)) drops(p); else release(p); }, left: p => { p.gone = true; if (mine(p)) drops(p); },
     tests: { full: p => { if (running()) return hint(p, "Stop the game first"); const old = { ...options.play }; options.play.pcs = "30"; options.play.mode = LONG; options.play.time = "5 min"; options.mods.add("long"); start(p); later(20, () => hint(p, `${MAP.parts - freeParts.length} body pieces, ${food.length} dots. How many frames per second?`, 8)); options.mods.delete("long"); options.play.pcs = old.pcs; }, grow: p => { const s = mine(p); if (s?.alive) s.len = Math.min(LONGEST, s.len + 500); else hint(p, "Only in a game"); }, shrink: () => { if (game.on) game.began -= 40; }, win: () => { if (game.on) for (const s of living()) if (!s.p) die(s, { name: "the test" }); } },
 };
 run();

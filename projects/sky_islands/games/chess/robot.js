@@ -3,8 +3,8 @@
 const wrong = t => { if (!R.bad.has(t)) { R.bad.add(t); log("PROBLEM " + t); } };
 function places() { for (const a of actors.values()) { if (!a.on) continue; const e = named(a.name)[0]; if (!e) { wrong("no entity " + a.name); continue; } if (a.name.startsWith("rock") || a.name.startsWith("hand") || a.name.startsWith("shard")) continue; const q = e.GetAbsOrigin(), d = Math.hypot(q.x - O[0] - a.at[0], q.y - O[1] - a.at[1], q.z - O[2] - a.at[2]); if (d > 3) wrong(`${a.name} is ${d.toFixed(1)} units off`); } R.checks++; }
 function move1(p, m) {
-    const n = game.sans.length, side = p.side, k = s => press(p, "k" + buttonOf(side, s)); R.clicks++; if (isChess()) { if (p.sel !== (m & 127)) k(m & 127); k(m >> 7 & 127); if (m >> 14 & 7) press(p, "pr" + [5, 2, 4, 3].indexOf(m >> 14 & 7)); }
-    else if (m.col !== undefined) press(p, "fv" + (side ? 6 - m.col : m.col)); else if (m.from < 0) k(m.to); else { if (p.sel !== m.from) k(m.from); for (const s of m.path) if (game.sans.length === n) k(s); } if (game.sans.length === n) wrong(`${game.what}: a click did nothing`);
+    const n = game.sans.length, side = p.side, k = s => press(p, "q" + buttonOf(side, s)); R.clicks++; if (isChess()) { if (p.sel !== (m & 127)) k(m & 127); k(m >> 7 & 127); if (m >> 14 & 7) press(p, "pr" + [5, 2, 4, 3].indexOf(m >> 14 & 7)); }
+    else if (m.col !== undefined) tapTable(p, -1, m.col); else if (m.from < 0) k(m.to); else { if (p.sel !== m.from) k(m.from); for (const s of m.path) if (game.sans.length === n) k(s); } if (game.sans.length === n) wrong(`${game.what}: a click did nothing`);
 }
 game_.tick.robot = () => {
     const p = me(); if (!p || now < R.at) return;

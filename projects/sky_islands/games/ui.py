@@ -28,7 +28,7 @@ def layout(name, title, play, adv, mods, extra="", tests=(), room=False):
 		<Panel id="result" class="Result Off" hittest="false">{T("resulttext", "ResultText")}{T("why", "Why")}</Panel>
 		<Panel id="hint" class="Hint Off" hittest="false">{T("hinttext", "HintText")}</Panel>
 		<Panel id="edge" class="Edge Off" hittest="false" />
-		<Panel id="card" class="Card Off" hittest="false"><Label class="Title" text="{title}" />{"".join(T(f"help{i}", "Help") for i in range(6))}</Panel>
+		<Panel id="card" class="Card Off" hittest="false"><Label class="Title" text="{title}" />{"".join(T(f"help{i}", "Help") for i in range(6))}<Label class="Help Switch" text="NOW PRESS E: see yourself from behind, or with your own eyes" />{T("way", "Help Switch")}</Panel>
 		<Panel id="menu" class="Menu Off"><Panel class="Row Top"><Label class="Title" text="{title}" />{"".join(f'<Button id="tab_{i}" class="Tab">{W(t)}</Button>' for i, t in (("play", "PLAY"), ("adv", "ADVANCED"), ("mods", "MODIFIERS"), ("test", "TEST")))}</Panel>
 			{"".join(f'<Panel id="page_{i}" class="Page{" Off" if i != "play" else ""}">{q}</Panel>' for i, q in pages.items())}
 			<Panel class="Row Bottom"><Button id="start" class="Go">{W("START")}</Button><Button id="end" class="Go Stop">{W("STOP")}</Button>{lock}<Button id="close" class="Go Close">{W("CLOSE")}</Button></Panel>
@@ -40,14 +40,14 @@ SOFT = "transition-property: opacity, transform; transition-duration: 0.18s; tra
 BASE = """.Root { width: 100%; height: 100%; }
 Label { font-family: Stratum2, 'Arial Unicode MS'; color: white; }
 .Row { flow-children: right; margin-top: 8px; }
-.Big { horizontal-align: center; margin-top: 330px; flow-children: down; opacity: 1; transform: scale3d(1, 1, 1); SOFT }
+.Big { horizontal-align: center; margin-top: 330px; padding: 4px 36px 12px 36px; border-radius: 12px; background-color: #0b0d16b8; flow-children: down; opacity: 1; transform: scale3d(1, 1, 1); SOFT }
 .Big.Off { opacity: 0; transform: scale3d(1.8, 1.8, 1); }
-.BigText { horizontal-align: center; font-size: 110px; font-weight: bold; text-shadow: 0px 0px 14px 4.0 #000000; }
-.BigSmall { horizontal-align: center; font-size: 30px; text-shadow: 0px 0px 8px 4.0 #000000; }
-.Result { horizontal-align: center; vertical-align: center; margin-top: 260px; flow-children: down; opacity: 1; transform: translateY(0px); SOFT }
+.BigText { horizontal-align: center; font-size: 110px; font-weight: bold; }
+.BigSmall { horizontal-align: center; font-size: 30px; }
+.Result { horizontal-align: center; vertical-align: center; margin-top: 260px; padding: 4px 26px 10px 26px; border-radius: 12px; background-color: #0b0d16b8; flow-children: down; opacity: 1; transform: translateY(0px); SOFT }
 .Result.Off { opacity: 0; transform: translateY(30px); }
-.ResultText { horizontal-align: center; font-size: 54px; font-weight: bold; color: #4dff76; text-shadow: 0px 0px 10px 4.0 #000000; }
-.Why { horizontal-align: center; font-size: 26px; text-shadow: 0px 0px 8px 4.0 #000000; }
+.ResultText { horizontal-align: center; font-size: 54px; font-weight: bold; color: #4dff76; }
+.Why { horizontal-align: center; font-size: 26px; }
 .Bad .ResultText { color: #ff4055; }
 .Hint { horizontal-align: center; vertical-align: bottom; margin-bottom: 170px; padding: 8px 20px; BOX opacity: 1; SOFT }
 .Hint.Off { opacity: 0; }
@@ -56,6 +56,7 @@ Label { font-family: Stratum2, 'Arial Unicode MS'; color: white; }
 .Edge.Off { opacity: 0; }
 .Card { horizontal-align: left; vertical-align: center; margin-left: 30px; width: 500px; padding: 20px 24px; flow-children: down; BOX opacity: 1; transform: translateX(0px); SOFT }
 .Card.Off { opacity: 0; transform: translateX(-90px); }
+.Card .Switch { color: #ffd65a; margin-top: 10px; }
 .Title { font-size: 32px; font-weight: bold; color: #ffd72e; margin-right: 26px; vertical-align: center; }
 .Help { font-size: 21px; width: 100%; margin-top: 6px; }
 .Menu { horizontal-align: center; vertical-align: center; width: 1160px; height: 690px; padding: 24px 32px; BOX opacity: 1; }
@@ -93,6 +94,35 @@ Label { font-family: Stratum2, 'Arial Unicode MS'; color: white; }
 .Go.Lock:hover { background-color: #d99a2b; }
 .Go.Close { background-color: #2a3150; }
 .Go.Close:hover { background-color: #4a5690; }
+"""
+def clean(css):
+    """no text-shadow: CS2 draws the blur of animated text cut off and too low, a grey box under the letters (João, 2026-12-28). A dark plate behind the text does the same job"""
+    css = re.sub(r"\s*text-shadow:[^;}]*;", "", css); return css + LOOK if ".Turn {" in css and LOOK not in css else css
+# the settings menu in the style of the book on the desk (João, 2026-12-29). The same for every game, so it comes last and wins. Solid: the bright pages must not shine through. A line stays 58 high, climb and stadium have no room for more
+LOOK = """.Menu { background-color: gradient(linear, 0% 0%, 0% 100%, from(#232c5cff), to(#0f1433ff)); border: 4px solid #d9a441; border-radius: 6px; }
+.Menu .Title { font-size: 36px; letter-spacing: 2px; color: #ffdf94; }
+.Menu .Tab { border-radius: 4px; background-color: #ffffff12; border: 1px solid #d9a44160; }
+.Menu .Tab:hover { background-color: #ffffff2a; }
+.Menu .Tab.On { background-color: gradient(linear, 0% 0%, 0% 100%, from(#ffdc8c), to(#d79a35)); border: 1px solid #fff0c0; }
+.Menu .Tab.On .BtnText { color: #1c2350; }
+#page_play .Row, .Col .Row { width: 100%; margin-top: 4px; padding-bottom: 3px; border-bottom: 1px solid #d9a44138; }
+#page_play .OptName { width: fill-parent-flow(1); }
+.Col .OptName, .Col .AdvName { width: fill-parent-flow(1); }
+#page_play .OptValue { width: 380px; }
+.Menu .OptName, .Menu .AdvName { color: #f3ead6; }
+.Menu .OptValue { color: #ffdf94; }
+.Menu .Turn { height: 50px; border-radius: 25px; background-color: gradient(linear, 0% 0%, 0% 100%, from(#ffdc8c), to(#c98a2b)); }
+.Menu .Turn:hover { background-color: #fff0c0; }
+.Menu .TurnText { color: #1c2350; }
+.Menu .About, .Menu .ModInfo { color: #c9c4d6; }
+.Menu .Small { border-radius: 4px; background-color: #ffffff12; border: 1px solid #d9a44180; }
+.Menu .Small:hover { background-color: #ffffff2a; }
+.Menu .Mod { border-radius: 4px; background-color: #ffffff0c; border: 2px solid #d9a44150; }
+.Menu .Mod.On { background-color: #1c5a35; border: 2px solid #7fe39a; }
+.Menu .Mod:hover { border: 2px solid #ffdf94; }
+.Menu .Go { border-radius: 4px; }
+.Menu .Go.Close { background-color: #ffffff1c; border: 1px solid #d9a44180; }
+.Menu .Go.Close:hover { background-color: #ffffff38; }
 """
 def style(extra=""): return (BASE + extra).replace("SOFT", SOFT).replace("BOX", BOX)
 def survive(unit):

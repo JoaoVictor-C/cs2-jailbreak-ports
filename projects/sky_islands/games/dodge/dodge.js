@@ -1,5 +1,5 @@
 // Dodge course: a flight through the sky. The platform stands still and the world comes to it: walls, logs, presses, blades, stones. A new order on every flight, who is still on board at the end has won. Places come from build_dodge.py.
-import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CustomCameraMode } from "cs_script/point_script";
+import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CustomCameraMode, CSMoveType } from "cs_script/point_script";
 
 const GAME = "dodge", MAP = /*MAPDATA*/{};
 const DEBUG = true;             // tab TEST, bots, dead players come back

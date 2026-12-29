@@ -1,5 +1,5 @@
 // Puzzle tower: two towers with the same puzzles, the first team at the top wins. Buttons move blocks for some time, plates only while somebody (or a ball) is on them, levers, a code, lifts. Places come from build_tower.py. The blocks are engine trains: they carry people.
-import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CustomCameraMode } from "cs_script/point_script";
+import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CustomCameraMode, CSMoveType } from "cs_script/point_script";
 
 const GAME = "tower", MAP = /*MAPDATA*/{};
 const DEBUG = true;             // tab TEST, bots, dead players come back
@@ -60,7 +60,7 @@ const flash = s => { s.flash = now + .35; };
 function ground(at) { let z; for (const q of MAP.solid) if (at[0] > q[0] && at[1] > q[1] && at[0] < q[3] && at[1] < q[4] && q[5] <= at[2] + 24 && q[5] > at[2] - 90 && (z === undefined || q[5] > z)) z = q[5]; return z; }
 function putDown(p, b, plate) { const a = p.pawn.GetEyeAngles().yaw * Math.PI / 180, front = add(p.at, [44 * Math.cos(a), 44 * Math.sin(a), 0]), q = plate ? [plate.x, plate.y, plate.z] : ground(front) !== undefined ? [front[0], front[1], ground(front)] : ground(p.at) !== undefined ? [p.at[0], p.at[1], ground(p.at)] : undefined; if (!q) return hint(p, "Not here: find a floor that does not move", 1.5); b.by = undefined; b.at = q; sound("put", p.at); }
 const drop = p => { if (p.side === undefined) return; const b = game.sides[p.side]?.balls.find(b => b.by === p); if (b) { b.by = undefined; b.at = [...b.home]; } };
-function runHands() { for (const p of active()) { const d = game.phase === "run" && !p.menu ? deed(p, aimed(p)) : undefined; p.act = d ? (d[1] ? "E: " : "") + d[0] : ""; if (d?.[1] && !p.bot && p.pawn.WasInputJustPressed(CSInputs.USE)) d[1](); } }
+function runHands() { for (const p of active()) { const d = game.phase === "run" && !p.menu ? deed(p, aimed(p)) : undefined; p.act = d ? (d[1] ? "E: " : "") + d[0] : ""; if (d?.[1] && !p.bot && useKey(p)) d[1](); } }
 
 // ---------------------------------------------------------------- the way up
 /** on which floor does he stand now? undefined = in the air, on a block, on a side rock */
