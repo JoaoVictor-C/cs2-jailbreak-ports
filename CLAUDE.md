@@ -17,7 +17,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | **Own models with Blender by script** (scale, axes, normals, collision, all measured) | `docs/11-blender-models.md` |
 | **Our own map: islands in the sky** (started 2026-12-26, felipe only) | `projects/sky_islands/TODO.md` (one step at a time), then `PLAN.md` and `map/NOTES.md` |
 | **Games of our own map, one by one** (test maps, addon `jail_sky_games`, both PCs: everything is made by the scripts in the repo) | **`projects/sky_islands/games/README.md`: where every game stands**, then `projects/sky_islands/games/GAME/NOTES.md`, ideas and new CS2 features: `projects/sky_islands/CS2_FEATURES.md` |
-| **The Deep, the lost city below our map** (three layouts with 3D models, 2026-12-29, João has not chosen yet) | `projects/sky_islands/deep/README.md` |
+| **The Deep, the lost city below our map** (João chose the layout Under Feathers on 2026-12-29, he may still change it) | `projects/sky_islands/deep/README.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
 | Arcade (finished 2026-12-26, PC joao-victor, upload by João) | `projects/arcade/NOTES.md`, from "START HERE" |
 | Changing Undertale again (finished 2026-12-26 with build 19, friends-only on the Workshop, PC felipe). New minigame modes for a future map: `projects/undertale/extras/README.md` | `projects/undertale/NOTES.md`, then `MINIGAMES.md`. Older test maps in `tests/` |

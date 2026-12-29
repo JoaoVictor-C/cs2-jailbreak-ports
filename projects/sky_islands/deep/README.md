@@ -1,6 +1,6 @@
-# The Deep: three layouts for the lost human city (2026-12-29)
+# The Deep: the lost human city, layout "Under Feathers" (2026-12-29)
 
-**João has not chosen yet.** Suggested: Low Tide. The brief is João's `BRIEF.md`. Comparison with all numbers: the doc "The Deep: three layouts compared" (https://claude.ai/artifact/B27rYCz1P9ZeJR2GMbtdbF, only João can open it).
+**João chose Under Feathers on 2026-12-29 ("I think i want this", so he may still change it).** Its numbers for the build are in `deep.json`, a copy of `out/under_feathers_deep.json`: copy it again after every change. Low Tide and The Cut stay here as the other two ideas. The brief is João's `BRIEF.md`. Comparison with all numbers: the doc "The Deep: three layouts compared" (https://claude.ai/artifact/B27rYCz1P9ZeJR2GMbtdbF, only João can open it).
 
 | Layout | 3D model, open in a browser | Plan | Cut | Numbers | Every block |
 |---|---|---|---|---|---|
