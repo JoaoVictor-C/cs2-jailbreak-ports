@@ -1,0 +1,14 @@
+// deep.json (what the brief asks for) and blocks.json (every single block, to rebuild it exactly)
+import fs from 'fs'; import { topAt } from './core.js'; import { BASE } from './looks.js';
+const r = v => Array.isArray(v) ? v.map(r) : typeof v === 'number' ? Math.round(v) : v;
+export function exportJson(id, D, C) {
+  const J = { name: D.title, idea: D.idea, units: 'x = east, y = north, z = up, 1 unit = 1 inch. Main square floor at z = 0. Turn = degrees counterclockwise, 0 = the length of the game points east.', size: C.info.size,
+    areas: D.areas.map(a => ({ name: a.name, outline: r(a.outline), z: r(a.z) })), games: D.games.map(g => ({ name: g.name, middle: r(g.middle), turn: g.turn, size: g.size, place: g.place })),
+    paths: D.paths.map(p => ({ name: p.name, kind: p.kind, points: r(p.points), width: r(p.width) })), stairs: D.stairs.map(s => ({ kind: s.kind, start: r(s.start), end: r(s.end), width: r(s.width) })),
+    guard_doors: D.solids.filter(s => s.gate).map(s => { const p = s.r[0], m = [0, 1].map(k => p.reduce((q, v) => q + v[k], 0) / p.length); return { position: r([...m, s.z0]), width: 104 }; }),
+    landmarks: D.landmarks.map(l => ({ ...l, position: r(l.position), size: r(l.size) })), connections: D.connections.map(c => ({ name: c.name, kind: c.kind, position: r(c.position), top: r(c.top), size: r(c.size || []), note: c.note })), secrets: D.secrets,
+    starts: { prisoner: r(D.starts.prisoner), guard: r(D.starts.guard) }, lamps: r(D.lamps.map(l => l.slice(0, 3))), measured: { seconds_on_foot: C.times, ways_into_games: C.ways, seconds_guard_to_guard: C.guardTimes, guards_see_percent: Object.fromEntries(Object.entries(C.guards).map(([k, v]) => [k, v.blind ? { ...v, blind: undefined } : v])), problems: C.problems }, notes: D.notes };
+  const line = o => '{\n' + Object.entries(o).map(([k, v]) => ` ${JSON.stringify(k)}: ` + (Array.isArray(v) && v.length && typeof v[0] === 'object' ? '[\n' + v.map(q => '  ' + JSON.stringify(q)).join(',\n') + '\n ]' : JSON.stringify(v))).join(',\n') + '\n}\n';
+  fs.writeFileSync(new URL(`./out/${id}_deep.json`, import.meta.url), line(J)); const pal = { ...BASE, ...D.colors };
+  fs.writeFileSync(new URL(`./out/${id}_blocks.json`, import.meta.url), line({ about: 'Every block of the 3D model. rings = outline, then holes. A block goes from bottom to top. With "tops" the top is a slope: one height for each point of the first ring. With "thick" the bottom follows that slope.', colors: Object.fromEntries([...new Set(D.solids.map(s => s.m))].map(m => [m, pal[m]])), blocks: D.solids.map(s => ({ kind: s.t || 'thing', material: s.m, rings: r(s.r), ...(s.th ? { thick: s.th } : { bottom: r(s.z0) }), ...(s.s ? { tops: r(s.r[0].map(p => topAt(s, ...p))) } : { top: r(s.z1) }), ...(s.gate ? { guards_only: true } : {}), ...(s.rise ? { rises: true } : {}) })) }));
+}

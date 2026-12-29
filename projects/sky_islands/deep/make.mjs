@@ -1,0 +1,12 @@
+// node make.mjs LAYOUT [shots]: 3D page, plan and cut into out/
+import fs from 'fs'; import { createRequire } from 'module'; import { fileURLToPath } from 'url'; import { plan, section, box } from './draw.js';
+const req = createRequire(import.meta.url), es = req('esbuild'), id = process.argv[2], D = (await import(`./${id}.js`)).default(), O = fileURLToPath(new URL('./out/', import.meta.url)) + id; D.planBox = box(D);
+const js = es.buildSync({ entryPoints: [fileURLToPath(new URL('./viewer.js', import.meta.url))], bundle: true, minify: true, write: false, format: 'iife' }).outputFiles[0].text.replace(/<\/script/g, '<\\/script');
+const web = { ...D, solids: D.solids.map(({ out, ...s }) => s), paths: undefined, notes: undefined, keep: undefined };
+const html = fs.readFileSync(new URL('./page.html', import.meta.url), 'utf8').replace(/__TITLE__/g, D.title).replace('__IDEA__', () => D.idea).replace('__PLAN__', () => plan(D, null, { full: false })).replace('__DATA__', () => JSON.stringify(web)).replace('__JS__', () => js);
+fs.writeFileSync(O + '.html', html); fs.writeFileSync(O + '_plan.svg', plan(D)); fs.writeFileSync(O + '_cut.svg', section(D));
+const { chromium } = (() => { try { return req('playwright'); } catch { return createRequire('/opt/')('playwright'); } })(); const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const svg = async (f, w) => { const s = fs.readFileSync(f, 'utf8'), v = s.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number), p = await b.newPage({ viewport: { width: w, height: Math.round(w * v[3] / v[2]) } }); await p.setContent(`<body style="margin:0">${s}`); await p.screenshot({ path: f.replace('.svg', '.png') }); await p.close(); };
+const jobs = [svg(O + '_plan.svg', 2000), svg(O + '_cut.svg', 2800)];
+if (process.argv[3]) jobs.push((async () => { const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', e => console.log('ERR', e.message)); p.on('console', m => m.type() === 'error' && console.log('CON', m.text())); await p.goto('file://' + O + '.html'); const V = (D.views || []).filter(v => process.argv[3] === 'all' || v[0].match(process.argv[3])); for (const [n, ...a] of V) { await p.evaluate(a => SHOT(...a), a); await p.waitForTimeout(900); await p.screenshot({ path: `${O}_view_${n}.jpg`, quality: 88, type: 'jpeg', timeout: 90000 }); } console.log(V.length, 'views'); })());
+await Promise.all(jobs); await b.close(); console.log(O, (html.length / 1e6).toFixed(1), 'MB');
