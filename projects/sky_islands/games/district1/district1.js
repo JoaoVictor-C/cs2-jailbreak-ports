@@ -94,10 +94,12 @@ function jails(men, now) {
     for (const d of MAP.plaza.cells) for (const e of Entities.FindByName(d.name))
         e.Move({ position: { x:d.at[0], y:d.at[1], z:d.at[2] }, angles: { pitch:0, yaw:d.yaw+d.turn*k, roll:0 } });
 }
+/*INCLUDE meridian.js*/
 function fresh() {
     for (const {w} of riders.values()) release(w);
     riders.clear();
     start = Instance.GetGameTime();
+    resetMeridian(start);
     launch = landed = undefined;
     doorsOpen = false;
     rotation = (Math.random() < .5 ? -1 : 1) * (1.5 + Math.random() * 1.1);
@@ -113,7 +115,7 @@ function tick() {
             if (!w.IsAlive()) { riders.delete(s); if (!died.has(s)) died.set(s, now); else if (now - died.get(s) > 3) { died.delete(s); w.Reset(); } continue; } died.delete(s); const one = { w, slot: s, guard: nobody || w.GetTeamNumber() === 3 }; men.push(one); if (!c.IsBot()) wall(one, now);
             if (w.GetAbsOrigin().z < MAP.low) { const q = w.GetAbsOrigin(), back = q.y > MAP.arena.y ? MAP.arena.back : q.x < MAP.plaza.split ? MAP.plaza.back : MAP.back, [x, y, z, yaw] = back[turn++ % back.length]; w.SetMoveType(CSMoveType.WALK); w.Teleport({ position: { x, y, z }, angles: { pitch: 0, yaw, roll: 0 }, velocity: { x: 0, y: 0, z: 0 } }); }
         }
-        gates(men, now, dt); shrines(men, now); jails(men, now);
+        gates(men, now, dt); shrines(men, now); jails(men, now); meridian(men,now);
     } catch (e) { if (!told) Console.Log(`district1: tick problem: ${e}`); told = true; }
 }
 Instance.SetThink(tick); Instance.SetNextThink(Instance.GetGameTime());

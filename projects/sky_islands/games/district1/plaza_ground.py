@@ -9,7 +9,9 @@ import plaza as plan                # design/plaza.py
 from common import *
 import art, heaven as h
 from sanctuary import PAVE, border, grove
-from heaven import MARBLE, GOLD, IVORY, SHINE
+from heaven import GOLD, IVORY, SHINE
+import meridian
+MARBLE = meridian.STONE
 C, DOCK, SIZE, HIGH, spot = plan.C, plan.DOCK, plan.J, plan.HIGH, plan.spot
 WELL, UPPER, ROAD, TERRACE, WALK = plan.WELL, plan.UPPER, plan.ROAD, plan.TERRACE, plan.WALK; DECK = 192          # the bridges of the guards are all at 192
 E = WELL.centroid.coords[0]; at = lambda x, y: (C[0] + x, C[1] + y)
@@ -50,8 +52,8 @@ def build(g, K, src):
     p = LAND.buffer(12, join_style=2); A = sorted({round(math.degrees(math.atan2(y - E[1], x - E[0])) % 360, 1) for x, y in p.simplify(12).exterior.coords[:-1]} | {i * 5. for i in range(72)}); A = [a for a, b in zip(A, [-9] + A) if a - b > .8]
     def hit(poly, a, far):
         l = LineString([E, (E[0] + 9000 * math.cos(math.radians(a)), E[1] + 9000 * math.sin(math.radians(a)))]).intersection(poly); q = [w for s in getattr(l, "geoms", [l]) for w in s.coords if math.dist(w, E) > 5]; return max(q, key=lambda w: math.dist(w, E))
-    ro = [hit(p, a, 1) for a in A]; ri = [hit(WELL, a, 0) for a in A]; low, tip = art.under(ro, -61, 2500, 91, 8); sh = lambda k, z: [(E[0] + (x - E[0]) * k, E[1] + (y - E[1]) * k, z) for x, y in ri]
-    art.loft(g, (*E, -1000), [sh(.62, -1000), sh(.72, -700), sh(.9, -330), sh(1, -61), [(*q, -61) for q in ro], *low], tip, [DARK] + [IVORY] * (len(low) + 4))
+    ro = [hit(p, a, 1) for a in A]; ri = [hit(WELL, a, 0) for a in A]; low, tip = meridian.strata(ro,-61,2500,91); sh = lambda k, z: [(E[0] + (x - E[0]) * k, E[1] + (y - E[1]) * k, z) for x, y in ri]
+    art.loft(g, (*E, -1000), [sh(.62, -1000), sh(.72, -700), sh(.9, -330), sh(1, -61), [(*q, -61) for q in ro], *low], tip, [DARK] + [IVORY]*5 + [meridian.BASALT]*len(low))
     # ------------------------------------------------ the well: an eye looks up from its bottom. Four rings turn over it, great chains go down, one is broken
     n = 48; q = [(E[0] + 300 * math.cos(2 * math.pi * i / n), E[1] + 300 * math.sin(2 * math.pi * i / n)) for i in range(n)]; f = [((0, 0, 1), [(*w, -970) for w in q], 0, ((1, 0, 0, -E[0] + 300), (0, -1, 0, E[1] + 300), 600, 600)), ((0, 0, -1), [(*w, -985) for w in q[::-1]], 1)]
     for i in range(n): a, b = q[i], q[(i + 1) % n]; w = [(*a, -985), (*b, -985), (*b, -970), (*a, -970)]; f.append((normal(w), w, 1))
@@ -96,7 +98,7 @@ def build(g, K, src):
         l = flat([spot(a, r1), spot(a, r)], 420).difference(flat([spot(a, r1 - 5), spot(a, r1 + 90)], 900).difference(flat([spot(a, r1 - 9), spot(a, r1 + 95)], 260)))
         if n == "dragon":        # its jail has a round front
             o = spot(a, r + front); l = flat([spot(a, r1), spot(a, r + 60)], 520).difference(Point(o).buffer(front - 14, 24)); lip = Point(o).buffer(front - 14, 24).difference(Point(o).buffer(front - 41, 24)).intersection(flat([spot(a, r1), spot(a, r + 60)], 520)); slab(lip, z - 6, z, GOLD, GOLD)
-        l = max(getattr(l, "geoms", [l]), key=lambda q: q.area); slab(l, z - 50, z, PAVE); rk = [(x, y) for x, y in shapely.geometry.polygon.orient(l.convex_hull.buffer(-6).segmentize(70)).exterior.coords[:-1]]; art.island(g, rk, z - 51, 520, 60 + k, IVORY, rock=IVORY); gate(n, z, 108, wide=108)
+        l = max(getattr(l, "geoms", [l]), key=lambda q: q.area); slab(l, z - 50, z, PAVE); rk = [(x, y) for x, y in shapely.geometry.polygon.orient(l.convex_hull.buffer(-6).segmentize(70)).exterior.coords[:-1]]; meridian.island(g,rk,z-51,520,60+k); gate(n, z, 108, wide=108)
     # ------------------------------------------------ the twelve jails
     DOORS, cells, flights = [], 0, []
     for n in DOCK:
@@ -115,9 +117,9 @@ def build(g, K, src):
         for i, p in enumerate(q.get("fires", [])): parts.append([f"cell_{n}_fire_{i}", *w(p), 0, 0]); g.fx(f"cell_{n}_fire_{i}", "particles/burning_fx/env_fire_tiny.vpcf", w(p)); setp(g.E, g.E[g.b.kids[-1]], "start_active", 1)
         cells += 1
     # ------------------------------------------------ the terrace of the guards, with the button for all doors, and their bridge to the armory
-    deck = unary_union([TERRACE, WALK]).difference(rect(*at(900,196), *at(1150,358))).simplify(1); slab(deck, DECK - 24, DECK, PAVE); slab(deck.buffer(5, join_style=2).difference(deck.buffer(-1, join_style=2)).difference(K["WALK"].buffer(8)), DECK - 14, DECK - 5, GOLD, GOLD, physics="none"); sx, sy = at(1150, 212)
+    deck = unary_union([TERRACE, WALK]).difference(rect(*at(900,196), *at(1150,358))).simplify(1); slab(deck, DECK - 24, DECK, PAVE); slab(deck.buffer(5, join_style=2).difference(deck.buffer(-1, join_style=2)).difference(K["WALK"].buffer(8)), DECK - 14, DECK - 5, meridian.TRIM, meridian.TRIM, physics="none"); sx, sy = at(1150, 212)
     stair = rect(sx - 210, sy, sx, sy + 130); dock_ = unary_union([rect(sx - 30, sy - 2, sx + 70, sy + 132), K["WALK"].buffer(12), flat([(-1800, -130), (-1700, -110)], 118)]); base = rect(sx, sy, sx + 130, sy + 130); slab(base.difference(deck), DECK - 24, DECK, PAVE); deck = deck.union(base)
-    rail = deck.difference(deck.buffer(-10, join_style=2)).difference(dock_); slab(rail, DECK, DECK + 30, MARBLE); slab(rail.buffer(1.5, join_style=2), DECK + 30, DECK + 34, GOLD, GOLD, physics="none"); steps(sx - 210, sy, sx, sy + 130, "-x", DECK, 0, 12, flush=1)
+    rail = deck.difference(deck.buffer(-10, join_style=2)).difference(dock_); slab(rail, DECK, DECK + 30, MARBLE); slab(rail.buffer(1.5, join_style=2), DECK + 30, DECK + 34, meridian.TRIM, meridian.TRIM, physics="none"); steps(sx - 210, sy, sx, sy + 130, "-x", DECK, 0, 12, flush=1)
     for x, y in ((1500, 225), (1740, 265), (1500, 555), (1360, 500)):
         x, y = at(x, y)
         foot = Point(x, y).buffer(28)
@@ -130,7 +132,7 @@ def build(g, K, src):
     # ------------------------------------------------ things on the ground: the sun where everybody has to stand, water, lawns, statues, a ruined row of columns
     sun = at(770, -330); h.disc(g, sun, 285, -8, 1.4, h.PLAZA, GOLD, 48, True, "none"); h.torus(g, (*sun, 1), 296, 5, (0, 0, 1), GOLD, 64, 6)
     pool = at(520, 880); h.lathe(g, (*pool, 0), [(176, 26), (176, 0)], GOLD, 32, "default"); h.lathe(g, (*pool, 0), [(168, 30), (190, 30), (196, 24), (196, 0)], MARBLE, 32, "default"); h.disc(g, pool, 160, 30, 32, art.WATER, MARBLE, 24)
-    if "fish_fountain" in own_models(): g.model("fish_fountain", (*pool, 32), 250, .9, solid=True)
+    g.model("mer_basin", (*pool,32),250,1,probed=False)
     keep = unary_union([*TONGUE.values(), WELL.buffer(120), TOP.buffer(235), Point(sun).buffer(330), Point(pool).buffer(220), *[s.buffer(40) for s in plan.STAIRS.values()], TERRACE.buffer(-20), stair.buffer(60), flat([at(2150, -30), at(200, -20)], 260), flat([at(500, 560), at(80, 1500)], 170), ROAD])
     for k, (x, y, rx, ry, t) in enumerate(((330, 1310, 210, 330, -20), (960, 760, 170, 260, 30), (-560, -1190, 330, 150, -30), (560, -1130, 330, 170, 15), (-1250, -560, 190, 130, 10), (1250, -640, 200, 120, 40))):
         o = at(x, y); p = Polygon([(o[0] + (rx * math.cos(a) * w) * math.cos(math.radians(t)) - ry * math.sin(a) * w * math.sin(math.radians(t)), o[1] + (rx * math.cos(a) * w) * math.sin(math.radians(t)) + ry * math.sin(a) * w * math.cos(math.radians(t))) for a, w in ((2 * math.pi * i / 16, R.uniform(.82, 1.06)) for i in range(16))]).intersection(LAND.buffer(-60)).difference(keep).buffer(-45, join_style=1).buffer(45, join_style=1).simplify(4)

@@ -30,6 +30,16 @@ def materials():
     lit("d1_limestone", None, picture=Image.fromarray(color.astype("uint8")), normal=normal, rough=.78)
 
 
+    # Weathering is local to District 1 so standalone minigames keep their materials.
+    vein = np.exp(-abs(erosion-.51)*110)
+    pore = np.maximum(0,.35-grit)*40
+    for material,base,contrast in [("d1_travertine",(211,204,187),29),("d1_basalt",(98,108,124),49)]:
+        wear = contrast*(cloud-.48)+22*(grit-.5)-20*vein-pore
+        surface = np.clip(np.array(base)+wear[...,None],0,255).astype("uint8")
+        lit(material,None,picture=Image.fromarray(surface),normal=art.bumps(.12*grit-.06*vein,.8),rough=.74)
+    lit("d1_foam",(169,206,218),line=1,rough=.38)
+
+
 def grove(g, bed, z, seed, limit):
     """Leave grass between groups. Keep the tallest fronds in the interior."""
     rng = random.Random(seed)

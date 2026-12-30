@@ -6,7 +6,7 @@ let good = 0, bad = 0; const ok = (n, c) => { if (!c) { bad++; console.log("FAIL
 function world() {
     let time = 1; const logs = [], ents = new Map(), scripts = {}, missing = new Set(), calls = {}, convars = {}, men = [];
     const v = (x = 0, y = 0, z = 0) => ({ x, y, z });
-    const ent = name => { if (!names.has(name)) { missing.add(name); return; } if (!ents.has(name)) ents.set(name, new Proxy({ name, at: v(), text: undefined, screens: {}, IsValid: () => true, GetAbsOrigin() { return this.at; }, GetAbsVelocity: () => v(), GetAbsAngles: () => ({ pitch: 0, yaw: 0, roll: 0 }), Teleport(o) { if (o.position) { for (const k of "xyz") if (!Number.isFinite(o.position[k])) throw Error("bad place for " + name); this.at = o.position; } }, Move(o) { if (o.position) this.at = o.position; }, FireInput(o) { if (o.input === "SetMessage") this.text = o.value; if (/^(En|Dis)able$/.test(o.input)) this.on = o.input === "Enable"; },
+    const ent = name => { if (!names.has(name)) { missing.add(name); return; } if (!ents.has(name)) ents.set(name, new Proxy({ name, at: v(), text: undefined, screens: {}, IsValid: () => true, GetAbsOrigin() { return this.at; }, GetAbsVelocity: () => v(), GetAbsAngles: () => ({ pitch: 0, yaw: 0, roll: 0 }), Teleport(o) { if (o.position) { for (const k of "xyz") if (!Number.isFinite(o.position[k])) throw Error("bad place for " + name); this.at = o.position; } }, Move(o) { if (o.position) this.at = o.position; if (o.angles) this.angles = o.angles; }, FireInput(o) { if (o.input === "SetMessage") this.text = o.value; if (/^(En|Dis)able$/.test(o.input)) this.on = o.input === "Enable"; },
         SetHasClassForPlayer(s, id, c, on) { (this.screens[s] ??= {})[id + "." + c] = on; }, SetDialogVariableStringForPlayer(s, id) { (this.screens[s] ??= {})[id] = 1; }, ResetForPlayer(s) { delete this.screens[s]; }, Reset() { this.screens = {}; }, SetInputCaptureEnabled(s, on) { men[s].mouse = on ? name : undefined; }, GetClassName: () => "x", GetEntityName: () => name, GetOwner: () => undefined }, { get: (t, k) => k in t ? t[k] : typeof k === "string" && /^[A-Z]/.test(k) ? () => undefined : undefined })); return ents.get(name); };
     function join(bot = false, team = 2) {
         const m = { slot: men.length, bot, team, live: true, hp: 100, at: v(-1800, -470, 4), vel: v(), move: 2, keys: new Set(), camera: 0, jumps: 0 };
@@ -24,7 +24,9 @@ function world() {
         const give = { Instance, Console: { Log: t => { if (/problem/.test(t)) logs.push(n + " " + t); }, SetConvar: (k, x) => convars[k] = x, ServerCommand: c => (calls.server ??= []).push(c) }, Entities: new Proxy({ FindByName: name => { const e = ent(name); return e ? [e] : []; } }, { get: (t, k) => t[k] ?? (() => []) }) };
         new Function(...used, src.replace(/^import .*$/m, ""))(...used.map(u => give[u] ?? kinds));
     }
-    fire("OnActivate"); fire("OnRoundStart");
+    fire("OnActivate");
+    scripts.district1?.think();
+    fire("OnRoundStart");
     const w = { men, logs, ents, scripts, missing, convars, calls, join, spawn, kill, fire, now: () => time, tick(sec, each) { for (let i = 0; i < Math.round(sec * 64); i++) { time += 1 / 64; each?.(); for (const s of Object.values(scripts)) if (s.next <= time) { s.runs++; s.think(); } run_(); } },
         where(m) { for (const n of ALL) { const b = AREA[n], x = m.at.x - O[n][0], y = m.at.y - O[n][1], z = m.at.z - O[n][2]; if (x > b[0] && y > b[1] && z > b[2] && x < b[3] && y < b[4] && z < b[5]) return n; } return "street"; }, screens: (n, m) => ents.get(`${n}_${n}_hud`)?.screens[m.slot],
         walk(m, x, y, z) { m.at.z = z; for (let i = 0; i < 640; i++) { const d = Math.hypot(x - m.at.x, y - m.at.y), before = m.jumps; if (d < 3) break; m.at.x += (x - m.at.x) / d * Math.min(4, d); m.at.y += (y - m.at.y) / d * Math.min(4, d); w.tick(1 / 64); if (m.jumps !== before && Math.hypot(x - m.at.x, y - m.at.y) > 200) return true; } return false; } }; return w;
@@ -135,5 +137,35 @@ for (const n of GAMES) {   // a guard starts the game from the desk: the prisone
     }
     for (const sport of ["volleyball", "hockey"]) { const w = world(), T = [0, 1, 2, 3].map(() => w.join()), cop = w.join(false, 3); w.tick(9); T.forEach((m, i) => m.at = abs("stadium", place.stadium(i))); w.tick(.3); desk(w, "stadium", cop); for (let i = 0; i < (sport === "hockey" ? 2 : 1); i++) press(w, "stadium", cop, "p0_more"); ok(`${sport}: its floor lies there`, w.ents.get("stadium_floor_" + sport).on === true && w.ents.get("stadium_floor_football").on === false); press(w, "stadium", cop, "start"); w.tick(20); ok("  it runs, no errors " + w.logs.slice(0, 4).join(" | "), !w.logs.length && T.every(m => on("stadium", m, 130))); }
     const w = world(), t = w.join(); w.tick(3); t.at = { x: -3200, y: 4400, z: -900 }; w.tick(.5); ok("who falls at the arena comes back to its south", t.at.y > 2000 && t.at.y < 2400 && t.at.z === 4); ok("  no errors " + w.logs, !w.logs.length);
+}
+{
+    const w = world(), m = w.join();
+    const {scene,puzzle} = JSON.parse(fs.readFileSync(DIR+"district1.js","utf8").match(/^const MAP = (.*);$/m)[1]).meridian;
+    const use = i => {
+        const [x,y,z] = puzzle.keys[i];
+        m.at = {x:x-70,y,z:z-64};
+        m.yaw = 0;
+        tap(w,m,"USE");
+        w.tick(.38);
+    };
+    const open = i => Math.abs(w.ents.get(puzzle.doors[i][0]).at.y-puzzle.doors[i][2])>108;
+    const hand = () => w.ents.get(scene.find(e=>e[1]==="hand")[0]).angles.roll;
+    w.tick(.25);
+    ok("clock points at the missing hour before launch",hand()===180);
+    ok("all scenery has a matching entity",scene.every(([n])=>w.ents.has(n)));
+    use(4); use(0); use(1); use(2); w.tick(1);
+    ok("wrong sequence and bypass cannot release either seal",!open(0)&&!open(1));
+    use(1); use(0); use(2); w.tick(1);
+    ok("first seal opens independently",open(0)&&!open(1));
+    use(3); w.tick(1);
+    ok("wrong hour leaves the second chamber closed",!open(1));
+    use(4); w.tick(1);
+    ok("both chambers remain accessible",open(0)&&open(1));
+    w.tick(15);
+    ok("hand moves during descent",hand()<180&&hand()>-180);
+    w.tick(19);
+    ok("landing releases the hand",hand()<-270);
+    w.fire("OnRoundStart"); w.tick(.3);
+    ok("round reset restores seals and clock",!open(0)&&!open(1)&&hand()===180&&!w.logs.length);
 }
 console.log(`${good} ok, ${bad} failed`); process.exit(bad ? 1 : 0);

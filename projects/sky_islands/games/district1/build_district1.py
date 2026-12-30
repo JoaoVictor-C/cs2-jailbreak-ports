@@ -11,7 +11,8 @@ import plaza_ground as plaza, arena_ground as arena
 from fields import GAMES, AT, HIGH
 from sanctuary import PAVE, grove
 from heaven import MARBLE, GOLD, IVORY, SHINE, FEATHER, SOFT
-import sanctuary
+import sanctuary, meridian
+MARBLE = meridian.STONE
 g = Game("district1"); R = random.Random(129); DARK, GRASS = M("dark"), art.GRASS; PANES = [M("d1_rose"), M("d1_blue"), M("d1_amber")]
 def own(make): n = len(g.b.kids); make(); k = g.b.kids[n:]; del g.b.kids[n:]; return k
 def turning(name, meshes, at, axis, speed, back=False):
@@ -84,9 +85,9 @@ def rock(outline, top, deep, seed, hole=None, c=None, size=500, down=-420):
     def hit(a):
         l = LineString([(cx, cy), (cx + 9000 * math.cos(math.radians(a)), cy + 9000 * math.sin(math.radians(a)))]).intersection(p); return max((q for s in getattr(l, "geoms", [l]) for q in s.coords), key=lambda q: math.hypot(q[0] - cx, q[1] - cy))
     ro = [hit(a) for a in A]
-    if not hole: return art.island(g, ro, top, deep, seed, IVORY, rock=IVORY)
-    low, tip = art.under(ro, top, deep, seed, 7); sq = [(cx + size * math.cos(math.radians(a)) / max(abs(math.cos(math.radians(a))), abs(math.sin(math.radians(a)))), cy + size * math.sin(math.radians(a)) / max(abs(math.cos(math.radians(a))), abs(math.sin(math.radians(a))))) for a in A]
-    art.loft(g, (cx, cy, down), [[(*q, down) for q in sq], [(*q, top) for q in sq], [(*q, top) for q in ro], *low], tip, [IVORY] * (len(low) + 4))
+    if not hole: return meridian.island(g, ro, top, deep, seed)
+    low, tip = meridian.strata(ro,top,deep,seed); sq = [(cx + size * math.cos(math.radians(a)) / max(abs(math.cos(math.radians(a))), abs(math.sin(math.radians(a)))), cy + size * math.sin(math.radians(a)) / max(abs(math.cos(math.radians(a))), abs(math.sin(math.radians(a))))) for a in A]
+    art.loft(g, (cx, cy, down), [[(*q, down) for q in sq], [(*q, top) for q in sq], [(*q, top) for q in ro], *low], tip, [IVORY]*4 + [meridian.BASALT]*len(low))
 # ---------------------------------------------------------------- the plan
 TOWN = [(-1300, -650), (-1280, -50), (-1230, 900), (-1050, 1450), (-300, 1650), (250, 1520), (430, 1230), (470, 700), (440, 180), (560, -100), (520, -700), (520, -1150), (330, -1420), (-300, -1500), (-900, -1400), (-1200, -1100)]
 NAVE = [(700, 330), (690, 1300), (720, 1670), (1450, 1830), (2050, 1640), (2190, 900), (2130, 150), (1500, 180), (1280, -40), (825, -75), (695, 100)]
@@ -110,7 +111,7 @@ for n, q in GAMES.items():
 assert not BAD, BAD
 JOBS = {n: fit.job(n) for n in GAMES}        # the seven games at the same time, each in its own process
 # ---------------------------------------------------------------- the isles
-slab(town, -60, 0, PAVE); rock(TOWN, -61, 1500, 3, True, AT["colors"][:2]); slab(nave, 4, 64, PAVE); rock(NAVE, 3, 1100, 5); slab(Polygon(GARDEN), -60, 0, GRASS, IVORY, 256); rock(GARDEN, -61, 900, 8); slab(Polygon(RING), 260, 320, PAVE); rock(RING, 259, 700, 11)
+slab(town, -60, 0, PAVE); rock(TOWN, -61, 1500, 3, True, AT["colors"][:2]); slab(nave, 4, 64, PAVE); rock(NAVE, 3, 1100, 5); slab(Polygon(GARDEN).difference(rect(2180,-922,2780,-456)), -60, 0, GRASS, IVORY, 256); rock(GARDEN, -61, 900, 8); slab(Polygon(RING), 260, 320, PAVE); rock(RING, 259, 700, 11)
 for i, (x, y, r, z) in enumerate(STONES): p = [(x + r * R.uniform(.85, 1.05) * math.cos(a), y + r * R.uniform(.85, 1.05) * math.sin(a)) for a in (2 * math.pi * k / 9 for k in range(9))]; slab(Polygon(p).convex_hull, z - 24, z, PAVE); rock(p, z - 25, r * 2.4, 20 + i)
 # A broad, level gathering court inside the west gate. Keep the arch and
 # the junction with the plaza at their original widths.
@@ -148,7 +149,7 @@ openings = [rect(480,-1240,540,-1160), bridge, cause, NOTCH,
 openings.extend(flat([plaza.spot(a,1300),plaza.spot(a,1700)],240) for a in (47.6,-137.5,-46.5))
 curb(list(perimeter.simplify(1).exterior.coords)[:-1], 0, openings)
 curb(NAVE, 64, [cause, link, Polygon(CHAPEL)])
-curb(GARDEN, 0, [rect(1450,-1330,1560,-1230), bridge, link])
+curb(GARDEN, 0, [rect(2180,-922,2780,-456),rect(1450,-1330,1560,-1230), bridge, link])
 curb(RING, 320, [rect(-1250,1640,-1000,1800), rect(-1700,1720,-1500,1880)])
 # the gate in the west, to the plaza
 for y in (-590,-380):
@@ -159,7 +160,7 @@ g.model("d1_west", (-2120,-485,0), probed=False)
 SECRET = [(560, -1225, -45), (668, -1262, -90), (800, -1235, -130), (935, -1255, -140), (1070, -1230, -140), (1205, -1258, -130), (1335, -1235, -90), (1440, -1285, -45)]
 for i, (x, y, z) in enumerate(SECRET):
     p = [(x + R.uniform(44, 52) * math.cos(a), y + R.uniform(44, 52) * math.sin(a)) for a in (2 * math.pi * k / 9 for k in range(9))]; slab(Polygon(p).convex_hull, z - 20, z, PAVE); rock(p, z - 21, 110, 40 + i)
-for x, y, z in ((600, -1320, -60), (735, -1330, -90), (870, -1335, -100), (1000, -1330, -105), (1140, -1335, -100), (1270, -1330, -85), (1390, -1360, -60), (735, -1165, -150), (1000, -1160, -165), (1270, -1165, -150)): h.cloud(g, x, y, z, 105, R, balls=5)
+for x, y, z in ((600, -1320, -60), (735, -1330, -90), (870, -1335, -100), (1000, -1330, -105), (1140, -1335, -100), (1270, -1330, -85), (1390, -1360, -60), (735, -1165, -150), (1000, -1160, -165), (1270, -1165, -150)): h.cloud(g, x, y, z-86, 86, R, balls=5)
 # ---------------------------------------------------------------- the white bridge of the guards
 def arch(p0, p1, z, thick=30, foot=96):
     """bow between two columns"""
@@ -171,8 +172,8 @@ def arch(p0, p1, z, thick=30, foot=96):
         add([P(a, -1, low(a)), P(b, -1, low(b)), P(b, 1, low(b)), P(a, 1, low(a))], (0, 0, -1)); add([P(a, -1, z), P(b, -1, z), P(b, 1, z), P(a, 1, z)], (0, 0, 1))
     for t, w in ((0, -1), (1, 1)): add([P(t, -1, low(t)), P(t, 1, low(t)), P(t, 1, z), P(t, -1, z)], (w * u[0], w * u[1], 0))
     g.b.link(g.b.mesh(f, [MARBLE], "none"))
-slab(WALK, HIGH - 24, HIGH, PAVE); slab(WALK.buffer(5, join_style=2).difference(WALK.buffer(-1, join_style=2)), HIGH - 14, HIGH - 5, GOLD, GOLD, physics="none")
-rail = WALK.difference(WALK.buffer(-10, join_style=2)).difference(unary_union([rect(-1256, -290, -1114, -240), rect(1240, 364, 1300, 456), rect(-1830, -110, -1650, 20), plaza.WALK.buffer(-6, cap_style=2)])); slab(rail, HIGH, HIGH + 30, MARBLE); slab(rail.buffer(1.5, join_style=2), HIGH + 30, HIGH + 34, GOLD, GOLD, physics="none")
+slab(WALK, HIGH - 24, HIGH, PAVE); slab(WALK.buffer(5, join_style=2).difference(WALK.buffer(-1, join_style=2)), HIGH - 14, HIGH - 5, meridian.TRIM, meridian.TRIM, physics="none")
+rail = WALK.difference(WALK.buffer(-10, join_style=2)).difference(unary_union([rect(-1256, -290, -1114, -240), rect(1240, 364, 1300, 456), rect(-1830, -110, -1650, 20), plaza.WALK.buffer(-6, cap_style=2)])); slab(rail, HIGH, HIGH + 30, MARBLE); slab(rail.buffer(1.5, join_style=2), HIGH + 30, HIGH + 34, meridian.TRIM, meridian.TRIM, physics="none")
 steps(-1256, -260, -1114, 76, "+y", HIGH, 0, 12, flush=1); steps(1280, 368, 1504, 452, "+x", HIGH, 64, 8, flush=1)
 land = unary_union([town, nave, GLASS]); busy = unary_union([rect(-1310,-315,-1060,160), rect(1190,310,1590,510), rect(705,300,1120,525), rect(-202,-1130,145,-788), GLASS.buffer(40), NET.buffer(30), cause.buffer(20), Polygon(ROAD), *[Polygon(q) for q in HALLS.values()]])
 def carry(pts, w):
@@ -248,12 +249,12 @@ for a, b in zip(ch, ch[1:]):
 # ---------------------------------------------------------------- the garden of fallen feathers, with a broken statue
 c = Polygon(HALLS["fallen"]).centroid.coords[0]
 g.prop(h.ANGEL, (c[0]-58, c[1]-85, 4), 14, 1.28, (89, 6))
-g.prop(art.MODEL["tree"], (2140,-1175,-6), 142, .94, probed=True)
-for x, y, a, up, l in ((1660,-560,30,58,295),(1820,-400,140,70,190),(2180,-560,200,50,270),
+
+for x, y, a, up, l in ((1660,-560,30,58,295),(1820,-400,140,70,190),
                        (1690,-1330,70,62,215),(1900,-1330,110,74,166)):
     m, k = math.radians(a), math.radians(up); d = (math.cos(m) * math.cos(k), math.sin(m) * math.cos(k), math.sin(k)); h.blade(g, (x - d[0] * 24, y - d[1] * 24, -20), d, (-math.sin(m), math.cos(m), 0), l, l * .26, 40, 8, physics="default")
 path = flat([(1480, -950), (1700, -780), (1960, -640), (2010, -330), (1990, -110)], 170)
-green = Polygon(GARDEN).difference(path).difference(Point(c).buffer(150))
+green = Polygon(GARDEN).difference(rect(2110,-945,2780,-410)).difference(path).difference(Point(c).buffer(150))
 grove(g, green, 0, 931, 42)
 # ---------------------------------------------------------------- the ring of feathers, turns around a light. Only by jumping over the stones
 c = Polygon(RING).centroid.coords[0]; eye = (c[0], c[1], 620)
@@ -263,9 +264,15 @@ def wheel():
 turning("feather_ring", own(wheel), eye, "y", 9); h.lathe(g, (*eye[:2], eye[2] - 46), [(4, 92), (30, 78), (44, 58), (46, 46), (44, 34), (30, 14), (4, 0)], SHINE, 28); h.lathe(g, (c[0], c[1], 320), [(60, 30), (74, 24), (84, 0)], [GOLD, MARBLE], 28, "default")
 # ---------------------------------------------------------------- the four games
 for n in GAMES: fit.place(g, n, GAMES[n], JOBS[n])
-h.cloud(g, 1000, -590, -190, 260, R, balls=6); h.cloud(g, -450, -2420, -330, 260, R, balls=6)
+h.cloud(g, 1000, -590, -240, 240, R, balls=6); h.cloud(g, -450, -2420, -330, 260, R, balls=6)
 # ---------------------------------------------------------------- the sky: things that fly, only to look at
-art.sky(g, (-1300, 900), tint="230 237 249", haze="176 202 238", clouds=(8800, 10800))
+art.sky(g, (-1300, 900), tint="216 228 249", haze="156 184 224", clouds=(8800, 10800))
+for kid in g.b.kids:
+    ent = g.E[kid]
+    if ent["t"] == "CMapEntity" and name(g.E,ent) == "haze":
+        for key,val in dict(fogstart=2150,fogend=10200,fogmaxopacity=.66,fogfalloffexponent=1.18).items():
+            setp(g.E,ent,key,val)
+MERIDIAN = meridian.build(g,slab,rock)
 def boat(x, y, z):        # a boat made of feathers
     h.blade(g, (x - 260, y, z), (1, 0, .10), (0, 1, 0), 560, 190, 60, 16); h.blade(g, (x - 230, y, z + 20), (1, 0, .22), (0, .3, 1), 470, 120, 0, 9); h.blade(g, (x - 40, y, z + 20), (-.25, 0, 1), (1, 0, .25), 460, 200, 60, 9); h.torus(g, (x - 160, y, z + 520), 40, 5, (0, 0, 1), SHINE, 28, 8)
 for i, (r, a, z, v) in enumerate(((3900, 40, 1450, .4),)):
@@ -284,4 +291,4 @@ g.sound("click", "ui/menu_accept", 500, .6); g.sound("no", "ui/armsrace_level_do
 if __name__ == "__main__":
     if "--script" not in sys.argv: lit("dark", (30, 38, 56), line=1); lit("d1_bronze", (67,83,83), line=1, rough=.48); glow("d1_rose", (1., .5, .62), alpha=.42); glow("d1_blue", (.45, .7, 1.), alpha=.42); glow("d1_amber", (1., .8, .4), alpha=.42); art.materials(); h.materials(); sanctuary.materials(); hall.materials(); plaza.materials()
     if "--script" not in sys.argv: put("maps/scripts/district1_names.json", json.dumps(sorted({name(g.E, g.E[i]) for i in g.b.kids if g.E[i]["t"] == "CMapEntity"} - {""})))        # for the test
-    g.finish(dict(back=[list(p) for p in T], low=-880, doors=GATES, guns=GUNS, plaza=PLAZA, arena=ARENA), CELLS, CT, moon=dict(brightness="1.42", color="255 229 196", skyintensity="1.06"), sun=(32, 128))
+    g.finish(dict(back=[list(p) for p in T], low=-880, doors=GATES, guns=GUNS, plaza=PLAZA, arena=ARENA,meridian=MERIDIAN), CELLS, CT, moon=dict(brightness="1.26", color="255 223 184", skyintensity=".96"), sun=(32, 128))

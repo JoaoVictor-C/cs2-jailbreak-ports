@@ -4,7 +4,7 @@ Started 2026-12-29. João's problem: the minigames only worked with a teleport a
 His rules: natural, not symmetrical, inspired by JB Clouds (isles, flying things), **nothing human on this plane** (no houses, no city). Simple marble and gold first.
 Plan and drawings: `../../design/district1*` (the pictures there still show houses, they became the shrines and halls).
 
-    bash projects/sky_islands/games/models/build_models.sh sanctuary   # first setup or kit change
+    bash projects/sky_islands/games/models/build_models.sh sanctuary meridian   # first setup or kit change
     bash projects/sky_islands/games/build.sh district1          map_workshop jail_sky_games district1
 
 | File | What |
@@ -103,7 +103,7 @@ The lit test build passed 133 simulator checks, the map round trip, 195 referenc
 
 ## Still separate
 
-The in-cell games and individual random flight paths are in the `jails` test map. The linked secret progression, navigation and final visibility build are still pending.
+The in-cell games and individual random flight paths are in the `jails` test map. The larger multi-island secret progression, navigation and final visibility build are still pending.
 
 ## State 2026-12-29
 Built (3 minutes, `pictures/pictures.sh district1 OUT`), 75 checks of the simulator ok, 0 missing files. In CS2 with one player: all four games start (`pictures/district_play.py OUT`), the gate of the hall opens, an AWP was taken from its stone. No script problem.
@@ -128,3 +128,19 @@ The source is `../models/set_sanctuary.py`. Generate the sanctuary group before 
 * Use `../pictures/district1_kit.txt` for the new views. In a running solo test after the jails land, use `python stairs_test.py` for stairs and `python stairs_test.py --gates` for archways. Each test walks both ways.
 
 Verified 22 compiled models (0.53 MB), 19 used in the map. Pictures 21 through 26 show this build. The simulator passed 133 checks, the map round trip passed and all 208 references and 19 lighting files checked out. The existing 58 potential surface overlaps remain. The compiler renamed duplicate bones in the static models. After a solo round restart the player walked both directions through 14 gates and along 13 stair routes without jumping. If the player stays at the starting coordinates even on open ground, restart the round and let the jails land before testing.
+
+## Meridian, 2026-12-30
+
+`../models/set_meridian.py` builds 14 objects, independent of the 22 sanctuary pieces. Recreate the packed Blender library using the command above with output `district1/Meridian.blend` and a final `--meridian` argument. The models exported for CS2 are built from Python. Editing a library does not change the game.
+
+`meridian.py` defines the two garden chambers, their clues, the southern clock, sky and waterfalls. The script is included in `district1.js` at generation time. The clock is a round indicator. Its hand waits at the missing hour, sweeps a turn as the jails descend, then advances a quarter turn on release and continues ticking. The rings move independently. The moving scenery is non-solid. Area sounds use short positional CS2 events. The darker foundation courses, limestone and aged stone materials are local to this district.
+
+### Observatory solution for testers
+
+Follow the stepping stones under Rope towards the garden. Their dot groups are repeated on the tablet by the landing. Face east at the garden wall and use the panels with E in order II, I, III. A wrong entry resets the sequence. In the first chamber compare the broken dial on the west wall with the choices opposite it. Select VI. The observatory overlooks the falls. XIII refers to the empty bed in the armory. No guns or team privileges are granted. Progress is shared and both sliding panels remain open until a new round.
+
+For a solo local session run `python flight_test.py` first, then `python observatory_test.py` on closed seals, then the stair, gate and regrouping checks. The new camera positions are in `../pictures/district1_meridian.txt`. Keep the old viewpoints available for comparisons.
+
+The final test build passed 142 simulator checks including the early update before round start. All 224 file references and 19 lighting files passed. There were 58 potential overlapping surfaces after separating the foam and water. The compiler reported missing shared detail_prop_types and no lightmap resolution volumes. This build excludes nav and visibility.
+
+The solo test followed Whale down to the assigned dock, verified both seals before and after solving, and walked 13 stairs both ways. All 150 standing positions were clear. The new `stones_test.py` landed all nine jumps individually with a reset at each starting point. A continuous run, group movement, subjective audio balance and a full multiplayer round still need a playtest. Pictures 27 through 36 show this version.

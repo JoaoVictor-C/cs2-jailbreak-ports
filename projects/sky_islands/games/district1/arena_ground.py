@@ -9,7 +9,9 @@ import arena as plan                # design/arena.py
 from common import *
 import art, heaven as h
 from sanctuary import PAVE, border, grove
-from heaven import MARBLE, GOLD, IVORY, SHINE
+from heaven import GOLD, IVORY, SHINE
+import meridian
+MARBLE = meridian.STONE
 S, Q, J, FLOOR, HILL_Z, LOW_Z, DECK = plan.S, plan.Q, plan.J, plan.FLOOR, plan.HILL_Z, plan.LOW_Z, plan.DECK
 MAIN, HILL, LOW, FAR, PIT, BROKEN, GALLERY, WATCH, PULPIT, FEATHER = (getattr(plan, k) for k in "MAIN HILL LOW FAR PIT BROKEN GALLERY WATCH PULPIT FEATHER".split())
 flat = plan.flat; ROWS, DEEP = plan.N_STEP, plan.STEP_D; RIM = PIT.buffer(DEEP * (ROWS - 1), join_style=1, quad_segs=4); at = lambda o, x, y: (o[0] + x, o[1] + y)
@@ -58,9 +60,12 @@ def build(g, K):
     way = unary_union([flat(plan.WEST, 120), flat(plan.EAST, 120)]); w0, e1 = plan.WEST[-1], WATCH.centroid.coords[0]
     landing = rect(e1[0]+110, e1[1]-65, e1[0]+160, e1[1]+65)
     deck = unary_union([way, GALLERY, WATCH, landing]).simplify(.25)
-    slab(deck, DECK - 24, DECK, PAVE); slab(deck.buffer(5, join_style=2).difference(deck.buffer(-1, join_style=2)), DECK - 14, DECK - 5, GOLD, GOLD, physics="none")
+    slab(deck, DECK - 24, DECK, PAVE); slab(deck.buffer(5, join_style=2).difference(deck.buffer(-1, join_style=2)), DECK - 14, DECK - 5, meridian.TRIM, meridian.TRIM, physics="none")
     stair_x, sy = S[0] + 140, S[1] - 1010; d = (plan.WEST[-1][0] - plan.WEST[-2][0], plan.WEST[-1][1] - plan.WEST[-2][1]); yaw = math.atan2(d[1], d[0]); u = (math.cos(yaw), math.sin(yaw)); out = lambda f, s=0: (w0[0] + u[0] * f - u[1] * s, w0[1] + u[1] * f + u[0] * s)
-    openings = unary_union([rect(stair_x, sy - 20, stair_x + 130, sy + 14), flat([out(-14), out(30)], 100), rect(e1[0] + 146, e1[1] - 57, e1[0] + 172, e1[1] + 57)]); rail = deck.difference(deck.buffer(-10, join_style=2)).difference(openings); slab(rail, DECK, DECK + 30, MARBLE); slab(rail.buffer(1.5, join_style=2), DECK + 30, DECK + 34, GOLD, GOLD, physics="none")
+    openings = unary_union([rect(stair_x, sy - 20, stair_x + 130, sy + 14), flat([out(-14), out(30)], 100), rect(e1[0] + 146, e1[1] - 57, e1[0] + 172, e1[1] + 57)]); # Replace the north arc of the lookout parapet with open stone balusters.
+    arc = Polygon([e1]+[(e1[0]+220*math.cos(t),e1[1]+220*math.sin(t)) for t in (math.radians(a) for a in (55,90,125))])
+    g.model("mer_rail",(*e1,DECK),90,probed=False)
+    rail = deck.difference(deck.buffer(-10, join_style=2)).difference(openings.union(arc)); slab(rail, DECK, DECK + 30, MARBLE); slab(rail.buffer(1.5, join_style=2), DECK + 30, DECK + 34, meridian.TRIM, meridian.TRIM, physics="none")
     steps(stair_x, sy - 288, stair_x + 130, sy, "+y", 0, DECK, 12, flush=1)
     for i in range(5):
         turned(*out(14.4 + 28.8*i), HILL_Z-8, DECK-16*(i+1), 28.8, 100, math.degrees(yaw), MARBLE)
@@ -94,7 +99,7 @@ def build(g, K):
         if RIM_LAND.contains(Point(c).buffer(32)) and not busy.intersects(Point(c).buffer(32)):
             g.model("d1_pier_146_19", (*c,0), probed=False)
             slab(rect(c[0]-31,c[1]-30,c[0]+31,c[1]+185),146,168,MARBLE)
-    pulpit = PULPIT.union(rect(-7330, 2495, -7226, 2595)); slab(pulpit, HILL_Z - 10, DECK, PAVE, MARBLE); slab(pulpit.buffer(5, join_style=2).difference(pulpit.buffer(-1, join_style=2)), DECK - 14, DECK - 5, GOLD, GOLD, physics="none"); r = pulpit.difference(pulpit.buffer(-10, join_style=2)).difference(rect(-7250, 2493, -7190, 2597)); slab(r, DECK, DECK + 30, MARBLE); slab(r.buffer(1.5, join_style=2), DECK + 30, DECK + 34, GOLD, GOLD, physics="none"); steps(-7226, 2495, -7058, 2595, "-x", HILL_Z, DECK, 6, flush=1)
+    pulpit = PULPIT.union(rect(-7330, 2495, -7226, 2595)); slab(pulpit, HILL_Z - 10, DECK, PAVE, MARBLE); slab(pulpit.buffer(5, join_style=2).difference(pulpit.buffer(-1, join_style=2)), DECK - 14, DECK - 5, meridian.TRIM, meridian.TRIM, physics="none"); r = pulpit.difference(pulpit.buffer(-10, join_style=2)).difference(rect(-7250, 2493, -7190, 2597)); slab(r, DECK, DECK + 30, MARBLE); slab(r.buffer(1.5, join_style=2), DECK + 30, DECK + 34, meridian.TRIM, meridian.TRIM, physics="none"); steps(-7226, 2495, -7058, 2595, "-x", HILL_Z, DECK, 6, flush=1)
     # ------------------------------------------------ the great seraph watches the game. Its wings lie around the bowl, the left one is whole, the right one broke off with the rock
     eye = at(S, -40, 1420); g.seraph("great", (*eye, 330), 270, 3.9); h.lathe(g, (*eye, 0), [(120, 40), (150, 34), (168, 0)], [GOLD, MARBLE], 40, "default"); h.torus(g, (*eye, 1560), 330, 16, (0, -.25, 1), SHINE, 64, 12); h.torus(g, (*eye, 1560), 390, 6, (0, -.25, 1), GOLD, 64, 8); g.lamp((eye[0], eye[1] - 330, 700), 900, 1500, "255 232 196")
     edge = MAIN.buffer(500, join_style=1).buffer(-425, join_style=1).exterior; e0 = edge.project(Point(eye[0], eye[1] + 400)); gone = HILL.buffer(70)
