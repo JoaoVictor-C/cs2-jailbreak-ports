@@ -147,7 +147,10 @@ sanctuary.border(g, slab, [(768,45),(853,-44),(1190,-20),(1040,18),(860,52)], 64
 sanctuary.border(g, slab, [(1225,28),(1270,2),(1440,195),(1236,268),(1180,168)], 64, 711, (1280,151,175,.69))
 ramp(((440, 590), (455, 860)), ((735, 620), (735, 900)), 0, 64); ramp(((1880, -110), (2110, -130)), ((1870, 180), (2100, 170)), 0, 64)
 steps(-560, -1650, -340, -1440, "-y", 0, -160, 10)
-slab(flat([(1480, -950), (1700, -780), (1960, -640), (2010, -330), (1990, -110)], 130).intersection(Polygon(GARDEN)), -8, 1.2, PAVE)        # the path in the garden
+# Rest the paving on the lawn. Extending it below zero duplicated the
+# exposed ivory face beside the east end of Jump Rope (x=1480).
+garden_path = flat([(1480,-950),(1700,-780),(1960,-640),(2010,-330),(1990,-110)],130)
+slab(garden_path.intersection(Polygon(GARDEN)),0,1.2,PAVE)
 def curb(outline, z, keep):
     """One continuous inward strip. Cut openings only at actual connections."""
     land = Polygon(outline).buffer(0)

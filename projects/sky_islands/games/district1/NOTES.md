@@ -162,3 +162,9 @@ Views 41-45 in pictures/ were captured with ../pictures/district1_gardens.txt. T
 The old gate test ended 35 units short of the dock. The fixed island can continue another 26 units beyond it. EXITS now cuts through the full wall and the gate tests extend 104 units onto the landed gangways. The gallery spans overlap the platform before its rail is generated. The armory and terrace share one guard walk. Keep the broken northeast rim clear of floating curb remnants.
 
 With the jails down, run python district1/stairs_test.py --gates from games. All 20 routes passed both ways in solo CS2, as did west, terrace, gallery and chapel stairs. Serpent spawn through landing passed. The first ten views in ../pictures/district1_rails.txt cover walkways. Repeat the jail views after landing. See pictures 46-53.
+
+## Surface audit
+
+The garden paving now begins at z=0. Its former side face at x=1480 occupied the same plane as the ivory island wall between y=-950 and -868, z=-8 to 0. A gray patch beside Jump Rope changed with viewing angle. See pictures 54 and 55 and the repeatable views in ../pictures/district1_surfaces.txt.
+
+The default scan fell from 58 to 57 face pairs. Of these, 53 face down (32 fountain base, 16 Longjump corner bases, four Stadium gate feet and one Rope edge). Two are inside the Hill stair/deck joint. Two Stadium row trim reports come from nearly parallel, separated faces grouped by rounded normals. No player-visible flicker reproduced for these in the tested views. Recheck if the surrounding geometry changes.
