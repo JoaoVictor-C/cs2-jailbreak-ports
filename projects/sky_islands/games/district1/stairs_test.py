@@ -1,5 +1,5 @@
 """Walk both ways across the stair landings in a solo local District 1 session.
-Pass --gates for the 14 archways or --courts for the new crossing routes. Run after the jails have landed, with CS2 in the foreground. No jumping.
+Pass --gates for the 20 gates and junctions or --courts for the court and north crossing routes. Run after the jails have landed, with CS2 in the foreground. No jumping.
 """
 import math
 import re
@@ -46,13 +46,21 @@ def crossing_spans():
     return {f"north{i+1}": pair for i,pair in enumerate(zip(points,points[1:]))}
 
 
-# Both endpoints are outside the arch. Stop short of the moving jail doors.
+# Cross the seam and finish on the landed gangway, short of its doors.
 GATES = {
     "west": ((-2230,-485,0),(-2010,-485,0)),
     "north": ((*plaza.at(20,1770),0),(*plaza.at(20,1970),0)),
 }
+GATES.update({
+    "gallery_west": ((-5300,2463,192),(-4960,2571,192)),
+    "gallery_east": ((-4070,2487,192),(-4410,2573,192)),
+    "armory_apron": ((-1910,-169,192),(-1570,-222,192)),
+    "armory_gate": ((-1740,-195,192),(-1740,-50,192)),
+    "terrace_bridge": ((-3240,-177,192),(-2820,-144,192)),
+    "colors_bend": ((490,205,192),(595,366,192)),
+})
 for name, (_, _, z) in plaza.DOCK.items():
-    GATES[name] = ((*plaza.out(name,-188),z),(*plaza.out(name,-35),z))
+    GATES[name] = ((*plaza.out(name,-188),z),(*plaza.out(name,104),z))
 
 
 def walk(game, a, b):

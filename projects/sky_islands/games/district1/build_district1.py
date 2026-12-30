@@ -104,7 +104,22 @@ CHAPEL = [(x+DX,y) for x,y in CHAPEL]
 GLASS = rect(-816, -216, 116, 716); NET = rect(904+DX,554,1756+DX,1406); NOTCH = rect(-560, -1700, -340, -1440); WATCHER = (330, -450)
 HALLS = dict(whole=[(-1180, 780), (-930, 820), (-930, 1220), (-1080, 1240)], cracked=[(-760, 1010), (-330, 1010), (-330, 1420), (-700, 1380)], open=[(-130, 1080), (330, 1000), (330, 1300), (-60, 1420)], chains=[(-1010, -1220), (-650, -1290), (-650, -880), (-1130, -880)], fallen=[(1740, -1220), (2060, -1160), (2060, -860), (1780, -900)])
 flat = lambda pts, w: LineString(pts).buffer(w / 2, cap_style=2, join_style=2)
-WALK = unary_union([flat([(-1180, -330), (-720, -540), (-150, -640), WATCHER], 140), flat([WATCHER, (480, -300), (500, 330)], 140), flat([(500, 320), (735, 410), (1280+DX, 410)], 100), rect(940+DX,410,1110+DX,543), flat([(-150, -640), (-330, -1360)], 120), rect(-1265, -400, -1105, -260), Point(WATCHER).buffer(170, 12), flat([(-1250, -330), (-1400, -312), (-1600, -225), (-1740, -120), (-1740, -40)], 116)])
+# Join all same-height guard routes before tracing the outside wall.
+# The armory apron ends flush with the south face of the hall island.
+sx, sy = plaza.at(1150,212)
+terrace = Polygon([(sx,sy-10),(-3620,-270),(-3360,-290),(-3100,-250),
+                   (-2960,-110),(-3220,70),(-3360,190),(-3530,120),(sx,sy+140)])
+armory = flat([(-3150,-170),(-2660,-130),(-2200,-160),(-1960,-170),
+               (-1740,-165),(-1600,-225),(-1400,-330),(-1185,-330)],140)
+WALK = unary_union([terrace,armory,rect(-1820,-185,-1660,-95),
+    rect(-1266,-400,-1104,-260),
+    flat([(-1185,-330),(-720,-540),(-150,-640),WATCHER,(480,-300),
+          (500,275),(560,350),(735,410),(1280+DX,410)],140),
+    rect(940+DX,410,1110+DX,543),flat([(-150,-640),(-330,-1360)],120),
+    Point(WATCHER).buffer(170,12)])
+# Chamfer reentrant corners and omit the part under the armory floor.
+WALK = WALK.buffer(42,join_style=2).buffer(-42,join_style=3).difference(Polygon(hall.ISLE))
+assert WALK.geom_type == "Polygon" and not WALK.interiors
 town = Polygon(TOWN).difference(GLASS).difference(NOTCH); nave = Polygon(NAVE).difference(NET)
 NAMES = LineString([(425, -1205), (370, -1270), (335, -1350), (205, -1405), (70, -1430), (-45, -1400), (-175, -1428)]); BAD = []
 SRC = os.path.join(CS2, "content", "csgo_addons", "jail_sky_games"); T = [(-2050 + 75 * i, y, 4, 5) for i in range(8) for y in (-440, -500)]; CELLS = plaza.jails(SRC); CT = hall.SPAWN
@@ -124,7 +139,7 @@ for i, (x, y, r, z) in enumerate(STONES): p = [(x + r * R.uniform(.85, 1.05) * m
 # Use the exact endpoints of the plaza bridge and the sloped west edge of town.
 join = sorted((x,y) for x,y in plaza.LAND.exterior.coords[:-1] if x == plaza.LAND.bounds[2])
 west = [join[0], (-2010,-798), (-1510,-798), (-1297,-560),
-        (-1282,-110), (-1990,-240), join[-1]]
+        (-1282,-46), (-1370,-118), (-1990,-240), join[-1]]
 slab(Polygon(west), -40, 0, PAVE)
 sanctuary.border(g, slab, [(-2010,-768),(-1530,-768),(-1460,-673),(-1740,-705),(-1920,-655)], 0, 706, (-1900,-720,32,.76))
 sanctuary.border(g, slab, [(-1770,-243),(-1450,-182),(-1380,-196),(-1460,-302),(-1610,-322)], 0, 702)
@@ -138,9 +153,13 @@ def curb(outline, z, keep):
     land = Polygon(outline).buffer(0)
     edge = land.difference(land.buffer(-16, join_style=2))
     edge = edge.difference(unary_union(keep).buffer(12, join_style=2))
+    for name,cut in plaza.EXITS.items():
+        if plaza.DOCK[name][2] == z:
+            assert edge.disjoint(cut), name
     for part in getattr(edge, "geoms", [edge]):
         if part.area >= 16 * 36:
-            slab(part, z, z+34, IVORY, MARBLE)
+            slab(part, z, z+30, MARBLE)
+            slab(part, z+30, z+34, PAVE, MARBLE)
 
 bridge = rect(480, -1022, 1520, -878); cause = Polygon([(440, 590), (735, 620), (735, 900), (455, 860)]); link = Polygon([(1880, -110), (2110, -130), (2100, 170), (1870, 180)])
 # Generate the waist-high wall once, after joining all ground-level land.
@@ -150,10 +169,10 @@ perimeter = perimeter.buffer(1,join_style=2).buffer(-1,join_style=2)
 assert perimeter.geom_type == "Polygon", "disconnected ground at a road junction"
 openings = [rect(480,-1240,540,-1160), bridge, cause, NOTCH,
             rect(-420,1560,-250,1700), flat([(440,-1190),(230,-1420),(-190,-1470)],40),
-            *plaza.TONGUE.values(), plaza.TOP.buffer(210),
+            *plaza.EXITS.values(), plaza.TOP.buffer(210),
             # The rim is 16 wide. Extend each stair cut through the full wall,
             # allowing for the simplified perimeter and diagonal corners.
-            arena.HILL.buffer(12), arena.LOW.buffer(12), flat(arena.plan.FEATHER,200), arena.BROKEN]
+            arena.HILL.buffer(12), arena.LOW.buffer(12), flat(arena.plan.FEATHER,200), arena.BROKEN.buffer(32), arena.RIM]
 openings.extend(flat([plaza.spot(a,1300),plaza.spot(a,1700)],240) for a in (47.6,-137.5,-46.5))
 curb(list(perimeter.simplify(1).exterior.coords)[:-1], 0, openings)
 curb(NAVE, 64, [cause, link, Polygon(CHAPEL)])
@@ -181,7 +200,16 @@ def arch(p0, p1, z, thick=30, foot=96):
     for t, w in ((0, -1), (1, 1)): add([P(t, -1, low(t)), P(t, 1, low(t)), P(t, 1, z), P(t, -1, z)], (w * u[0], w * u[1], 0))
     g.b.link(g.b.mesh(f, [MARBLE], "none"))
 slab(WALK, HIGH - 24, HIGH, PAVE); slab(WALK.buffer(5, join_style=2).difference(WALK.buffer(-1, join_style=2)), HIGH - 14, HIGH - 5, meridian.TRIM, meridian.TRIM, physics="none")
-rail = WALK.difference(WALK.buffer(-10, join_style=2)).difference(unary_union([rect(-1256, -290, -1114, -240), rect(1240+DX,364,1300+DX,456), rect(-1830, -110, -1650, 20), plaza.WALK.buffer(-6, cap_style=2)])); slab(rail, HIGH, HIGH + 30, MARBLE); slab(rail.buffer(1.5, join_style=2), HIGH + 30, HIGH + 34, meridian.TRIM, meridian.TRIM, physics="none")
+cuts = unary_union([rect(-1256,-280,-1114,-240),rect(1240+DX,368,1300+DX,452),
+                    rect(-1820,-112,-1660,-80),rect(sx-20,sy,sx+24,sy+130)])
+rail = WALK.difference(WALK.buffer(-10,join_style=2)).difference(cuts)
+for points in [[(sx-10,sy+65),(-3510,-163),(-3150,-170),(-2660,-130),
+                (-2200,-160),(-1960,-170),(-1740,-165),(-1600,-225),
+                (-1400,-312),(-1185,-330),(-1185,-240)],
+               [(-1740,-165),(-1740,-60)],[(480,-300),(500,275),(560,350),(735,410)]]:
+    assert rail.disjoint(flat(points,64)), points
+slab(rail,HIGH,HIGH+30,MARBLE)
+slab(rail.buffer(1.5,join_style=2),HIGH+30,HIGH+34,meridian.TRIM,meridian.TRIM,physics="none")
 steps(-1256, -260, -1114, 76, "+y", HIGH, 0, 12, flush=1); steps(1280+DX, 368, 1504+DX, 452, "+x", HIGH, 64, 8, flush=1)
 land = unary_union([town, nave, GLASS]); busy = unary_union([rect(-1310,-315,-1060,160), rect(1190+DX,310,1590+DX,510), rect(705+DX,300,1120+DX,525), rect(-202,-1130,145,-788), GLASS.buffer(40), NET.buffer(30), cause.buffer(20), Polygon(ROAD), *[Polygon(q) for q in HALLS.values()]])
 def carry(pts, w):

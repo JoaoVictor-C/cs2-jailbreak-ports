@@ -18,6 +18,9 @@ E = WELL.centroid.coords[0]; at = lambda x, y: (C[0] + x, C[1] + y)
 flat = lambda pts, w: LineString(pts).buffer(w / 2, cap_style=2, join_style=2)
 def out(n, r, side=0): return spot(DOCK[n][0], DOCK[n][1] + r, side)
 TONGUE = {n: flat([out(n, -190), out(n, 0)], 190) for n in DOCK if DOCK[n][2] < HIGH}
+# The moving gangways extend beyond the fixed tongue. Cut the wall all
+# the way through the dock, including the extra land beneath the posts.
+EXITS = {n: flat([out(n,-210),out(n,110)],190) for n in TONGUE}
 LAND = plan.LAND.difference(unary_union([plan.jail(n, 34) for n in DOCK])).union(unary_union(list(TONGUE.values()) + [ROAD.buffer(1)])); LAND = max(getattr(LAND, "geoms", [LAND]), key=lambda q: q.area).buffer(-6, join_style=2).buffer(6, join_style=2); LAND = Polygon(LAND.exterior).simplify(4)
 TOP = UPPER.union(unary_union([TONGUE[n] for n in ("serpent", "spider")])).intersection(LAND)
 ORDER = "eye mask dragon ram wolf kraken moth crown whale serpent spider hand".split(); ROMAN = "I II III IV V VI VII VIII IX X XI XII".split()
@@ -117,9 +120,11 @@ def build(g, K, src):
         for i, p in enumerate(q.get("fires", [])): parts.append([f"cell_{n}_fire_{i}", *w(p), 0, 0]); g.fx(f"cell_{n}_fire_{i}", "particles/burning_fx/env_fire_tiny.vpcf", w(p)); setp(g.E, g.E[g.b.kids[-1]], "start_active", 1)
         cells += 1
     # ------------------------------------------------ the terrace of the guards, with the button for all doors, and their bridge to the armory
-    deck = unary_union([TERRACE, WALK]).difference(rect(*at(900,196), *at(1150,358))).simplify(1); slab(deck, DECK - 24, DECK, PAVE); slab(deck.buffer(5, join_style=2).difference(deck.buffer(-1, join_style=2)).difference(K["WALK"].buffer(8)), DECK - 14, DECK - 5, meridian.TRIM, meridian.TRIM, physics="none"); sx, sy = at(1150, 212)
-    stair = rect(sx - 210, sy, sx, sy + 130); dock_ = unary_union([rect(sx - 30, sy - 2, sx + 70, sy + 132), K["WALK"].buffer(12), flat([(-1800, -130), (-1700, -110)], 118)]); base = rect(sx, sy, sx + 130, sy + 130); slab(base.difference(deck), DECK - 24, DECK, PAVE); deck = deck.union(base)
-    rail = deck.difference(deck.buffer(-10, join_style=2)).difference(dock_); slab(rail, DECK, DECK + 30, MARBLE); slab(rail.buffer(1.5, join_style=2), DECK + 30, DECK + 34, meridian.TRIM, meridian.TRIM, physics="none"); steps(sx - 210, sy, sx, sy + 130, "-x", DECK, 0, 12, flush=1)
+    # The common guard walk already includes the terrace and its rail.
+    deck = K["WALK"]
+    sx, sy = at(1150,212)
+    stair = rect(sx-210,sy,sx,sy+130)
+    steps(sx-210,sy,sx,sy+130,"-x",DECK,0,12,flush=1)
     for x, y in ((1500, 225), (1740, 265), (1500, 555), (1360, 500)):
         x, y = at(x, y)
         foot = Point(x, y).buffer(28)
@@ -152,7 +157,7 @@ def build(g, K, src):
            0, 619, (*at(1360,-415), 84, 1.12))
     # ------------------------------------------------ the edge, the gate in the north to the arena, clouds and light
     curb(list(TOP.exterior.coords)[:-1], 96, [ground.difference(TOP).buffer(20),
-        TONGUE["serpent"], TONGUE["spider"], flat([spot(138,1300),spot(138,1700)],260)])
+        EXITS["serpent"], EXITS["spider"], flat([spot(138,1300),spot(138,1700)],260)])
     nx, ny = at(20, 1870)
     g.model("d1_north", (nx,ny,0), 90, probed=False)
     e = LAND.buffer(26).exterior; box_ = unary_union([plan.jail(n, 20) for n in DOCK] + [s.buffer(60) for s in plan.STAIRS.values()] + [ROAD.buffer(60), NORTH.buffer(60)]); n = round(e.length / 380)

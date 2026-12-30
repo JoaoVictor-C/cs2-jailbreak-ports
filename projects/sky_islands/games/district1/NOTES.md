@@ -156,3 +156,9 @@ The compiled test build passed 142 simulator checks, 224 references and 19 light
 Hill has two planted edges and a bench. Bank keeps planting on the north edge only. East has a short colonnade, hanging light and bench. Each formation reserves 590 by 406 units, plus a 32-unit buffer to the garden footprints. The Stadium wing walls, giant seraph and loose feathers are gone. A loggia stands behind the scoreboard. The north crossing retains its 110-unit path with two additional basalt margins.
 
 Views 41-45 in pictures/ were captured with ../pictures/district1_gardens.txt. The test build passed 142 simulations, 224 references, 19 lighting checks and VMAP validation. 58 possible surface overlaps remain. Solo CS2 passed 117 standing samples and all 16 directions of stairs_test.py --courts, including the four spans tested individually. The first flight check ended at the plaza recovery point. The next flight reached Whale but the player moved after release, so exact landing remains unverified.
+
+## Dock and walkway repairs
+
+The old gate test ended 35 units short of the dock. The fixed island can continue another 26 units beyond it. EXITS now cuts through the full wall and the gate tests extend 104 units onto the landed gangways. The gallery spans overlap the platform before its rail is generated. The armory and terrace share one guard walk. Keep the broken northeast rim clear of floating curb remnants.
+
+With the jails down, run python district1/stairs_test.py --gates from games. All 20 routes passed both ways in solo CS2, as did west, terrace, gallery and chapel stairs. Serpent spawn through landing passed. The first ten views in ../pictures/district1_rails.txt cover walkways. Repeat the jail views after landing. See pictures 46-53.

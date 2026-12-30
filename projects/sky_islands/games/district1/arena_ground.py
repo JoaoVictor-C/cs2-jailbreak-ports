@@ -62,15 +62,22 @@ def build(g, K):
         for i in range(len(inner)-1):
             ramp((inner[i],outer[i]),(inner[i+1],outer[i+1]),zs[i]+2,zs[i+1]+2,meridian.BASALT)
     # ------------------------------------------------ the bridge of the guards, all of it at 192: gallery over the south rows, pulpit at Slither, lookout at Longjump
-    way = unary_union([flat(plan.WEST, 120), flat(plan.EAST, 120)]); w0, e1 = plan.WEST[-1], WATCH.centroid.coords[0]
+    # Square the final span at the gallery and continue well inside it.
+    west = [(-5030,2520),(-5120,2520),*plan.WEST[1:]]
+    east = [(-4370,2540),(-4280,2540),*plan.EAST[1:]]
+    way = unary_union([flat(west,120),flat(east,120)])
+    w0, e1 = plan.WEST[-1], WATCH.centroid.coords[0]
     landing = rect(e1[0]+110, e1[1]-65, e1[0]+160, e1[1]+65)
     deck = unary_union([way, GALLERY, WATCH, landing]).simplify(.25)
+    assert deck.geom_type == "Polygon" and not deck.interiors
     slab(deck, DECK - 24, DECK, PAVE); slab(deck.buffer(5, join_style=2).difference(deck.buffer(-1, join_style=2)), DECK - 14, DECK - 5, meridian.TRIM, meridian.TRIM, physics="none")
     stair_x, sy = S[0] + 140, S[1] - 1010; d = (plan.WEST[-1][0] - plan.WEST[-2][0], plan.WEST[-1][1] - plan.WEST[-2][1]); yaw = math.atan2(d[1], d[0]); u = (math.cos(yaw), math.sin(yaw)); out = lambda f, s=0: (w0[0] + u[0] * f - u[1] * s, w0[1] + u[1] * f + u[0] * s)
     openings = unary_union([rect(stair_x, sy - 20, stair_x + 130, sy + 14), flat([out(-14), out(30)], 100), rect(e1[0] + 146, e1[1] - 57, e1[0] + 172, e1[1] + 57)]); # Replace the north arc of the lookout parapet with open stone balusters.
     arc = Polygon([e1]+[(e1[0]+220*math.cos(t),e1[1]+220*math.sin(t)) for t in (math.radians(a) for a in (55,90,125))])
     g.model("mer_rail",(*e1,DECK),90,probed=False)
     rail = deck.difference(deck.buffer(-10, join_style=2)).difference(openings.union(arc)); slab(rail, DECK, DECK + 30, MARBLE); slab(rail.buffer(1.5, join_style=2), DECK + 30, DECK + 34, meridian.TRIM, meridian.TRIM, physics="none")
+    for path in (west,east):
+        assert rail.disjoint(flat(path,64)), "blocked gallery"
     steps(stair_x, sy - 288, stair_x + 130, sy, "+y", 0, DECK, 12, flush=1)
     for i in range(5):
         turned(*out(14.4 + 28.8*i), HILL_Z-8, DECK-16*(i+1), 28.8, 100, math.degrees(yaw), MARBLE)
@@ -102,8 +109,13 @@ def build(g, K):
     for side in (-1,1):
         c = at(S, side*350, -1150)
         if RIM_LAND.contains(Point(c).buffer(32)) and not busy.intersects(Point(c).buffer(32)):
-            g.model("d1_pier_146_19", (*c,0), probed=False)
-            slab(rect(c[0]-31,c[1]-30,c[0]+31,c[1]+185),146,168,MARBLE)
+            # Taper the supporting arm back to its pier below the deck.
+            x0,y0 = c
+            g.model("d1_pier_146_19",(*c,0),probed=False)
+            slab(rect(x0-33,y0-33,x0+33,y0+38),146,154,MARBLE)
+            slab(rect(x0-30,y0-30,x0+30,y0+165),154,168,MARBLE)
+            for i in range(4):
+                slab(rect(x0-21,y0+34+i*24,x0+21,y0+58+i*24),78+i*18,154,MARBLE)
     pulpit = PULPIT.union(rect(-8546, 2495, -8442, 2595)); slab(pulpit, HILL_Z - 10, DECK, PAVE, MARBLE); slab(pulpit.buffer(5, join_style=2).difference(pulpit.buffer(-1, join_style=2)), DECK - 14, DECK - 5, meridian.TRIM, meridian.TRIM, physics="none"); r = pulpit.difference(pulpit.buffer(-10, join_style=2)).difference(rect(-8466, 2493, -8406, 2597)); slab(r, DECK, DECK + 30, MARBLE); slab(r.buffer(1.5, join_style=2), DECK + 30, DECK + 34, meridian.TRIM, meridian.TRIM, physics="none"); steps(-8442, 2495, -8274, 2595, "-x", HILL_Z, DECK, 6, flush=1)
     # A three-bay loggia frames the sky above the north stands.
     eye = (-4820, 4880)
