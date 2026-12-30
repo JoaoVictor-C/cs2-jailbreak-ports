@@ -3,7 +3,8 @@ Twelve beds with sleepers, one for each stone in the hall of names, each with a 
 import math, random
 from common import *
 import heaven as h, art
-from heaven import MARBLE, GOLD, PAVE, SHINE, IVORY
+from sanctuary import PAVE
+from heaven import MARBLE, GOLD, SHINE, IVORY
 Z, X0, X1, Y0, Y1, W, NL, NR, UP, TOP = 192, -2340, -1404, 0, 1500, 24, -2090, -1660, 176, 400        # floor, outside, wall, the two rows of columns, gallery, ceiling of the aisles
 MID = (NL + NR) / 2; RAD = (NR - NL) / 2; COLS = [275, 525, 775, 1025, 1275]; GATE = (-1800, -1680, 150); WINDOW = (-1690, -1590)
 ISLE = [(-1950, -95), (-1560, -95), (-1385, -45), (-1366, 700), (-1380, 1535), (-1800, 1548), (-2370, 1530), (-2392, 800), (-2368, -45)]
@@ -73,7 +74,6 @@ def build(g, slab, rock, rect, poly, panes, dark, own, turning):
     for y in (120, 340, 560, 780, 1000, 1220, 1420): pillar((X0 - 9, y - 13), (X0, y + 13))
     for x in (-2160, -1905, -1560): pillar((x - 13, Y0 - 9), (x + 13, Y0))
     for x in (-2200, -1940, -1500): pillar((x - 13, Y1), (x + 13, Y1 + 9))
-    h.torus(g, (-1480, -4, Z + 220), 46, 5, (0, 1, 0), GOLD, 44, 8); h.torus(g, (-2245, -4, Z + 220), 46, 5, (0, 1, 0), GOLD, 44, 8); h.torus(g, (-1810, Y1 + 4, Z + 240), 70, 6, (0, 1, 0), GOLD, 44, 8)
     h.torus(g, (MID, -16, Z + TOP + 130), 84, 8, (0, 1, 0), SHINE, 56, 10); h.torus(g, (MID, -14, Z + TOP + 130), 104, 5, (0, 1, 0), GOLD, 56, 10)
     # the gate, it goes up into the wall
     a, b, high = GATE; c = ((a + b) / 2, 12, Z + high / 2); k = 9; g.brush("armory_door", [g.cubes([((a + 5 + (b - a - 15) / k * i, 9, Z + 1), (a + 10 + (b - a - 15) / k * i, 15, Z + high - 1)) for i in range(k + 1)] + [((a, 7.5, Z + q), (b, 16.5, Z + q + 6)) for q in (8, 72, 134)], GOLD), g.cube((a, 9, Z + 1), (b, 15, Z + high - 1), "materials/tools/toolsplayerclip.vmat")], at=c); gates = [dict(name="armory_door", at=list(c), to=[c[0], c[1], c[2] + high - 8])]
@@ -125,10 +125,10 @@ def build(g, slab, rock, rect, poly, panes, dark, own, turning):
     # in the middle: a sword nobody can lift, a carpet, sheep to count
     y = 1130; h.lathe(g, (MID, y, Z), [(30, 40), (52, 34), (60, 22), (78, 16), (84, 0)], [MARBLE, MARBLE, GOLD, MARBLE], 28, "default"); g.model("angel_sword", (MID, y, Z + 200), 270, 1.75, solid=False); h.torus(g, (MID, y, Z + 420), 70, 6, (0, 0, 1), SHINE, 48, 10)
     slab(rect(MID - 62, 90, MID + 62, 1030), Z - 4, Z + 1, carpet, GOLD, physics="none"); [slab(rect(MID + o - 3, 90, MID + o + 3, 1030), Z - 4, Z + 1.5, GOLD, GOLD, physics="none") for o in (-65, 65)]
-    for x, y, a in ((-1590, 262, 40), (-1945, 905, 200), (-2165, 1345, 300)): g.model("sheep", (x, y, Z), a, 1.0)
+    g.model("sheep", (-2165, 1345, Z), 135, .9)
     g.model("harp", (-2230, 1420, Z), 300, 1.2); g.model("armor", (-2060, 60, Z), 60, 1.0); g.model("armor", (-1470, 62, Z), 120, 1.0); g.model("candle_tree", (-2010, 1290, Z), 0, .9); g.model("candle_tree", (-1735, 1290, Z), 0, .9); g.model("telescope", (-1335, 730, Z), 0, 1.0)
     for i, (x, y, z, r) in enumerate(STONES): p = [(x + r * math.cos(2 * math.pi * k / 9 + .3 * i), y + r * math.sin(2 * math.pi * k / 9 + .3 * i)) for k in range(9)]; slab(poly(p), z - 22, z, PAVE); rock(p, z - 23, 100, 80 + i)
-    for y in (180, 520, 860, 1220): g.lamp((MID, y, Z + 350), 1150, 1200, "255 243 228"); g.lamp((NR + 130, y, Z + 250), 480, 760, "255 242 226")
+    for y in (180, 520, 860, 1220): g.lamp((MID, y, Z + 350), 730, 980, "220 231 255"); g.lamp((NR + 130, y, Z + 250), 350, 650, "255 225 187")
     for y in (420, 780, 1140): g.lamp((NL - 110, y, Z + 140), 230, 520, "255 234 208"); g.lamp((NL - 100, y, Z + 370), 420, 700, "255 242 226")
-    g.lamp((-1500, 1300, Z + 130), 40, 340, "150 170 255")        # the thirteenth bed: cold and nearly dark
+    g.lamp((-1500, 1300, Z + 130), 150, 365, "124 172 255")        # the thirteenth bed: cold and nearly dark
     g.b.probe((X0, Y0, Z - 6), (X1, Y1, Z + TOP + RAD + 20), 56); g.b.cubemap((MID, 640, Z + 150), (X0, Y0, Z - 10), (X1, Y1, Z + 640), 3); return gates, guns

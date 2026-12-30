@@ -52,8 +52,12 @@ for (const n of GAMES) {   // a guard starts the game from the desk: the prisone
 {   // the armory
     const w = world(), MAP = JSON.parse(fs.readFileSync(DIR + "district1.js", "utf8").match(/^const MAP = (\{.*\});/m)[1]), t = w.join(), cop = w.join(false, 3), d = MAP.doors[0], home = { x: -1800, y: -470, z: 4 }, front = { x: d.at[0], y: d.at[1] - 60, z: d.at[2] - 56 }, z = () => w.ents.get("armory_door")?.at.z ?? d.at[2]; w.tick(2); t.at = { ...front }; w.tick(2); ok("armory: the door stays closed for a prisoner", Math.abs(z() - d.at[2]) < 1 || z() === 0);
     t.at = { ...home }; cop.at = { ...front }; w.tick(1); ok("  it opens for a guard", z() > d.at[2] + 100); cop.at = { ...home }; w.tick(3); ok("  and closes behind him", Math.abs(z() - d.at[2]) < 1);
-    const take = (m, i) => { const g = MAP.guns[i], n = g.face === 0 ? [1, 0, 180] : [-1, 0, 0]; m.at = { x: g.at[0] + n[0] * 60, y: g.at[1] + n[1] * 60, z: g.at[2] - 62 }; m.yaw = n[2]; w.tick(.6); tap(w, m, "USE"); return m.given?.at(-1) === g.weapon; }; ok("  a guard gets every gun", MAP.guns.every((_, i) => take(cop, i))); ok("  a prisoner gets two, not three", take(t, 0) && take(t, 5) && !take(t, 2) && t.given.length === 2);
-    ok("  every shrine has its parts", ["_a", "_b", "_f", "_w", "_model"].every(q => MAP.guns.every(g => names.has(g.name + q)))); w.fire("OnRoundStart"); w.tick(1); ok("  in the next round again", take(t, 2)); ok("  no errors " + w.logs.slice(0, 4).join(" | "), !w.logs.length);
+    const take = (m, i) => { const g = MAP.guns[i], n = g.face === 0 ? [1, 0, 180] : [-1, 0, 0]; m.at = { x: g.at[0] + n[0] * 60, y: g.at[1] + n[1] * 60, z: g.at[2] - 62 }; m.yaw = n[2]; w.tick(.6); tap(w, m, "USE"); return m.given?.at(-1) === g.weapon; }; ok("  a guard gets every gun", MAP.guns.every((_, i) => take(cop, i))); ok("no theft during flight", !take(t, 0));
+    w.tick(41);
+    ok("no theft immediately after landing", !take(t, 0));
+    w.tick(7);
+    ok("  a prisoner gets two, not three", take(t, 0) && take(t, 5) && !take(t, 2) && t.given.length === 2);
+    ok("  every shrine has its parts", ["_a", "_b", "_f", "_w", "_model"].every(q => MAP.guns.every(g => names.has(g.name + q)))); w.fire("OnRoundStart"); w.tick(1); ok("new round resets the lock", !take(t, 2)); w.tick(63); ok("  in the next round again", take(t, 2)); ok("  no errors " + w.logs.slice(0, 4).join(" | "), !w.logs.length);
 }
 {   // all four at the same time, then a new round in the middle
     const w = world(), cop = w.join(false, 3), T = Array.from({ length: 16 }, () => w.join()); w.tick(9); T.forEach((m, i) => m.at = spot(GAMES[i % 4], i >> 2, 4)); w.tick(.5); for (const n of GAMES) { desk(w, n, cop); press(w, n, cop, "start"); } cop.at = { x: -1800, y: -470, z: 4 }; const lost = new Set(); w.tick(20, () => T.forEach((m, i) => { if (!m.live) m.fell = true; /* a penalty in Colors can kill: then the spawn is right */ if (!m.fell && w.where(m) !== GAMES[i % 4]) lost.add(GAMES[i % 4]); })); ok("four games side by side, nobody is pulled out of his place " + [...lost], !lost.size);
@@ -61,11 +65,58 @@ for (const n of GAMES) {   // a guard starts the game from the desk: the prisone
 }
 {
     console.log("the plaza"); const w = world(), P = JSON.parse(fs.readFileSync(DIR + "district1.js", "utf8").match(/^const MAP = (.*);$/m)[1]).plaza, c = w.join(false, 3), t = w.join(false, 2), yaw = {};
-    const ears = () => { for (const d of P.cells) { const e = w.ents.get(d.name); if (e) e.Move = o => { yaw[d.name] = o.angles.yaw - d.yaw; }; } }; w.fire("OnRoundStart"); ears(); w.fire("OnRoundStart"); w.tick(2); ok("  24 doors, all of them in the map and closed", P.cells.length === 24 && P.cells.every(d => names.has(d.name) && yaw[d.name] === 0));
+    const seat = (m, i, k = 0) => {
+        const [x,y,z] = P.flights[i].seats[k];
+        m.at = {x,y,z};
+    };
+    const passengers = P.flights.flatMap((j,i) => j.seats.map((seatAt,k) => {
+        const m = w.join();
+        seat(m,i,k);
+        return {m,seatAt};
+    }));
+    w.tick(2);
+    ok("all passengers are above the docks", passengers.length === 28 && passengers.every(({m}) => m.move === "NONE" && m.at.z > 1800));
+    ok("all moving jail parts exist", P.flights.every(j => j.parts.every(([n]) => names.has(n))));
+    ok("24 doors in the sky", P.cells.length === 24 && P.cells.every(d => w.ents.get(d.name)?.at.z > 1800));
+    for (const d of P.cells) {
+        const e = w.ents.get(d.name), move = e.Move.bind(e);
+        e.Move = o => { move(o); yaw[d.name] = o.angles.yaw - d.yaw; };
+    }
     const press = m => { m.at = { x: P.open[0] + 50, y: P.open[1], z: P.open[2] - 46 }; w.tick(.2); const old = m.pawn.WasInputJustPressed; let once = true; m.pawn.WasInputJustPressed = k => k === "USE" && once; w.tick(1 / 64); once = false; w.tick(2); m.pawn.WasInputJustPressed = old; };
-    press(t); ok("  a prisoner cannot open them", P.cells.every(d => yaw[d.name] === 0)); press(c); ok("  a guard opens all", P.cells.every(d => Math.abs(yaw[d.name] - d.turn) < .01));
+    press(t);
+    ok("a prisoner cannot launch", !Object.keys(yaw).length);
+    press(c);
+    ok("a guard launches the fleet", P.cells.every(d => Math.abs(yaw[d.name]) > 1));
+    const late = w.join();
+    seat(late, 3);
+    w.tick(.1);
+    ok("late spawn joins its moving jail", late.move === "NONE" && late.at.z > 1800);
+    w.tick(22);
+    ok("a guard opens all after landing", P.cells.every(d => Math.abs(yaw[d.name] - d.turn) < .01));
+    ok("passengers land on their own floor", passengers.every(({m,seatAt:[x,y,z]}) =>
+        m.move === "WALK" && Math.hypot(m.at.x-x,m.at.y-y,m.at.z-z)<.1));
+    ok("jail parts return to their exact docks", P.flights.every(j => j.parts.every(([n,x,y,z]) => {
+        const v = w.ents.get(n).at;
+        return Math.hypot(v.x-x,v.y-y,v.z-z)<.1;
+    })));
     t.at = { x: P.split - 1500, y: -400, z: -890 }; w.tick(.5); ok("  who falls in the west comes back to the plaza", t.at.x < P.split && t.at.z > 0); t.at = { x: 0, y: -3000, z: -890 }; w.tick(.5); ok("  who falls in the east comes back to the street", t.at.x > P.split && t.at.z > 0);
-    w.fire("OnRoundStart"); w.tick(2); ok("  a new round closes them", P.cells.every(d => yaw[d.name] === 0)); w.tick(46); ok("  without a guard they open by themselves", P.cells.every(d => Math.abs(yaw[d.name] - d.turn) < .01)); ok("  no errors " + w.logs.join(), !w.logs.length);
+    w.fire("OnRoundStart"); w.tick(2); ok("  a new round closes them", P.cells.every(d => w.ents.get(d.name).at.z > 1800)); w.tick(46); ok("  without a guard they open by themselves", P.cells.every(d => Math.abs(yaw[d.name] - d.turn) < .01)); ok("  no errors " + w.logs.join(), !w.logs.length);
+}
+{
+    const w = world(), p = w.join();
+    const P = JSON.parse(fs.readFileSync(DIR + "district1.js", "utf8").match(/^const MAP = (.*);$/m)[1]).plaza;
+    const [x,y,z] = P.flights[0].seats[0];
+    p.at = {x,y,z};
+    w.tick(21);
+    ok("mid-flight restart starts with a frozen passenger", p.move === "NONE");
+    w.fire("OnRoundStart");
+    ok("restart releases previous passenger", p.move === "WALK");
+    p.at = {x,y,z};
+    w.tick(1);
+    ok("reset passenger boards the new flight", p.move === "NONE" && p.at.z > 1800);
+    p.team = 3;
+    w.tick(.1);
+    ok("switching teams releases the passenger", p.move === "WALK");
 }
 {   // the arena: the same rules as in the street
     console.log("the arena"); const MAP = JSON.parse(fs.readFileSync(DIR + "district1.js", "utf8").match(/^const MAP = (.*);$/m)[1]), home = { x: -1800, y: -470, z: 4 };

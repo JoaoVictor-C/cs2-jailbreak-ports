@@ -8,7 +8,8 @@ from shapely.ops import unary_union
 import plaza as plan                # design/plaza.py
 from common import *
 import art, heaven as h
-from heaven import MARBLE, GOLD, PAVE, IVORY, SHINE
+from sanctuary import PAVE, border, grove
+from heaven import MARBLE, GOLD, IVORY, SHINE
 C, DOCK, SIZE, HIGH, spot = plan.C, plan.DOCK, plan.J, plan.HIGH, plan.spot
 WELL, UPPER, ROAD, TERRACE, WALK = plan.WELL, plan.UPPER, plan.ROAD, plan.TERRACE, plan.WALK; DECK = 192          # the bridges of the guards are all at 192
 E = WELL.centroid.coords[0]; at = lambda x, y: (C[0] + x, C[1] + y)
@@ -91,17 +92,21 @@ def build(g, K, src):
             o = spot(a, r + front); l = flat([spot(a, r1), spot(a, r + 60)], 520).difference(Point(o).buffer(front - 14, 24)); lip = Point(o).buffer(front - 14, 24).difference(Point(o).buffer(front - 41, 24)).intersection(flat([spot(a, r1), spot(a, r + 60)], 520)); slab(lip, z - 6, z, GOLD, GOLD)
         l = max(getattr(l, "geoms", [l]), key=lambda q: q.area); slab(l, z - 50, z, PAVE); rk = [(x, y) for x, y in shapely.geometry.polygon.orient(l.convex_hull.buffer(-6).segmentize(70)).exterior.coords[:-1]]; art.island(g, rk, z - 51, 520, 60 + k, IVORY, rock=IVORY); gate(n, z, 120 if n != "dragon" else 150)
     # ------------------------------------------------ the twelve jails
-    DOORS, cells = [], 0
+    DOORS, cells, flights = [], 0, []
     for n in DOCK:
         q = data(src, n); a, r, z = DOCK[n]; face = a + 180; c, s = math.cos(math.radians(face)), math.sin(math.radians(face)); o = out(n, q["front"]); w = lambda p: (o[0] + p[0] * c - p[1] * s, o[1] + p[0] * s + p[1] * c, z + p[2])
+        parts = []
+        flights.append(dict(name=n, dock=[*o, z], face=face, parts=parts,
+                            seats=[w([x, y, 5]) for x, y in q["spawn"][:SIZE[n][0]]]))
         def thing(tag, model, off, yaw=0, size=1, solid=6, pitch=0, far=0):
+            parts.append([f"cell_{n}_{tag}", *w(off), (yaw + face) % 360, pitch])
             k = g.b.point(dict(classname="prop_dynamic", targetname=f"cell_{n}_{tag}", model=model, solid=solid, disableshadows=0, StartDisabled=0, skin=0, fademindist=far * .85 if far else -1, fademaxdist=far, fadescale=1, rendercolor="255 255 255", renderamt=255), w(off), (pitch, (yaw + face) % 360, 0)); g.E[k]["a"]["scales"][1] = struct.pack("<3f", size, size, size)
         for i, p in enumerate(q["pieces"]): thing(f"p{i}", p["model"], p["off"], p["yaw"], p["size"], p["solid"] or 0, p.get("pitch", 0), 2600 if p["tag"] in ("dragon_things", "dragon_hoard", "things", "inside") else 0)
         for tag, places in q["more"]:
             for i, p in enumerate(places or ()): thing(f"{tag}_{i}", f"models/jails/{tag}.vmdl", p[:3], p[3] if len(p) > 3 else 0, 1, 0, 0, 1500)
         for i, t in enumerate((45, -45)): thing(f"door_{i}", "models/jails/dragon_door.vmdl", (q["door"], t, 0), 180 * i); DOORS.append(dict(name=f"cell_{n}_door_{i}", at=[round(v, 2) for v in w((q["door"], t, 0))], yaw=round((180 * i + face) % 360, 2), turn=100 if i == 0 else -100))
         for p in q["lamps"]: g.lamp(w(p), 200 if len(q["lamps"]) > 1 else 380, 460, "200 150 255" if q.get("purple") else "255 214 160")
-        for i, p in enumerate(q.get("fires", [])): g.fx(f"cell_{n}_fire_{i}", "particles/burning_fx/env_fire_tiny.vpcf", w(p)); setp(g.E, g.E[g.b.kids[-1]], "start_active", 1)
+        for i, p in enumerate(q.get("fires", [])): parts.append([f"cell_{n}_fire_{i}", *w(p), 0, 0]); g.fx(f"cell_{n}_fire_{i}", "particles/burning_fx/env_fire_tiny.vpcf", w(p)); setp(g.E, g.E[g.b.kids[-1]], "start_active", 1)
         cells += 1
     # ------------------------------------------------ the terrace of the guards, with the button for all doors, and their bridge to the armory
     deck = unary_union([TERRACE, WALK]).simplify(2); slab(deck, DECK - 24, DECK, PAVE); slab(deck.buffer(5, join_style=2).difference(deck.buffer(-1, join_style=2)).difference(K["WALK"].buffer(8)), DECK - 14, DECK - 5, GOLD, GOLD, physics="none"); sx, sy = at(1150, 212)
@@ -127,19 +132,28 @@ def build(g, K, src):
         o = at(x, y); p = Polygon([(o[0] + (rx * math.cos(a) * w) * math.cos(math.radians(t)) - ry * math.sin(a) * w * math.sin(math.radians(t)), o[1] + (rx * math.cos(a) * w) * math.sin(math.radians(t)) + ry * math.sin(a) * w * math.cos(math.radians(t))) for a, w in ((2 * math.pi * i / 16, R.uniform(.82, 1.06)) for i in range(16))]).intersection(LAND.buffer(-60)).difference(keep).buffer(-45, join_style=1).buffer(45, join_style=1).simplify(4)
         for q in getattr(p, "geoms", [p]):
             if q.area < 14000: continue
-            slab(q, -6, 5, art.GRASS, IVORY, 256); slab(q.buffer(8, join_style=2).difference(q), -6, 9, GOLD, GOLD); b = q.bounds; i = 0; tries = 0
-            while i < q.area / 5200 and tries < 400:
-                tries += 1; x_, y_ = R.uniform(b[0], b[2]), R.uniform(b[1], b[3])
-                if q.buffer(-26).contains(Point(x_, y_)): art.plant(g, R.choice(("fern", "leaf", "hosta", "fern")), (x_, y_, 5), R, (.8, 1.5)); i += 1
-            m = q.representative_point(); k % 2 == 0 and statue(m.x, m.y, 5, R.uniform(0, 360), R.uniform(.9, 1.2))
+            slab(q, -6, 5, art.GRASS, IVORY, 256)
+            if k in (0, 2) and q.area > 36000:
+                # Canopy is set back from the stair landings.
+                from shapely.ops import polylabel
+                root = polylabel(q, tolerance=4)
+                if root.distance(q.boundary) > 64:
+                    g.prop(art.MODEL["tree"], (root.x, root.y, 1), 32 + k * 55, .64, probed=True)
+                    q = q.difference(root.buffer(18))
+            grove(g, q, 5, 540 + k, math.ceil(q.area / 5600))
     for i in range(9):          # a row of columns that once was a hall, along the south
         a = -103 + 4.6 * i; x, y = spot(a, 1290 + 60 * math.sin(i * 1.3)); k = (1, 1, .55, 1, .3, 1, 1, .7, 1)[i]
         if keep.buffer(24).contains(Point(x, y)) or not LAND.buffer(-50).contains(Point(x, y)): continue
         if k == 1: h.column(g, x, y, 0, 290, 21)
         else: h.lathe(g, (x, y, 0), [(9, 290 * k + 9), (18, 290 * k), (21, 26), (24, 24), (24, 18), (29, 16), (29, 0)], [MARBLE, MARBLE, GOLD, GOLD, MARBLE, MARBLE], 14, "default")
     for x, y, yaw, l in ((-120, -1130, 20, 150), (60, -1225, 75, 100), (420, -980, 130, 120), (-1180, -330, 40, 110), (1180, 40, 15, 90)): turned(*at(x, y), 0, 42, l, 46, yaw, MARBLE)
-    for x, y, yaw in ((1870, 60, 200), (1880, -215, 150), (120, 1500, 250), (-40, 1690, 280)): statue(*at(x, y), 0, yaw, 1.1)
-    for x, y in ((1010, 130), (200, 480), (-1080, -760), (330, -820), (930, -900), (-120, 860)): g.model("brazier", (*at(x, y), 0), 0, 1.15); g.lamp((*at(x, y), 190), 160, 620, "255 206 140"); g.fx(f"plaza_fire_{x}", "particles/burning_fx/env_fire_small.vpcf", (*at(x, y), 104)); setp(g.E, g.E[g.b.kids[-1]], "start_active", 1)
+    statue(*at(120, 1500), 0, 250, .95)
+    # The tree and low wall frame the left of the entrance from the west arch.
+    border(g, slab, [at(x,y) for x,y in ((1170,-380),(1290,-540),(1470,-490),(1650,-376),(1380,-295))],
+           0, 619, (*at(1360,-415), 84, 1.12))
+    # Three braziers make a deliberate approach to the well; six scattered
+    # identical fires turned the plaza into an asset showroom.
+    for x, y in ((1010, 130), (-1080, -760), (-120, 860)): g.model("brazier", (*at(x, y), 0), 0, 1.05); g.lamp((*at(x, y), 190), 135, 520, "255 224 184"); g.fx(f"plaza_fire_{x}", "particles/burning_fx/env_fire_small.vpcf", (*at(x, y), 95)); setp(g.E, g.E[g.b.kids[-1]], "start_active", 1)
     # ------------------------------------------------ the edge, the gate in the north to the arena, clouds and light
     o = [(round(x, 1), round(y, 1)) for x, y in shapely.geometry.polygon.orient(LAND.difference(rect(-2705, -700, -2000, -200)).simplify(8)).exterior.coords[:-1]]; curb(o, 0, [*TONGUE.values(), NORTH.buffer(30), TOP.buffer(230), ROAD.buffer(30), rect(-2780, -760, -2600, -240), *[flat([spot(a, 1300), spot(a, 1700)], 260) for a in (47.6, -137.5, -46.5)]], 21, .3); o = [(round(x, 1), round(y, 1)) for x, y in shapely.geometry.polygon.orient(TOP.simplify(8)).exterior.coords[:-1]]; curb(o, 96, [ground.difference(TOP).buffer(20), *[TONGUE[n].buffer(20) for n in ("serpent", "spider")], flat([spot(138, 1300), spot(138, 1700)], 260)], 22, .3)
     nx, ny = at(20, 1870)
@@ -155,4 +169,4 @@ def build(g, K, src):
     q(-1720, -1720, -20, 2200, 1950, 560, 112); q(-500 + E[0] - C[0], -500 + E[1] - C[1], -1000, 500 + E[0] - C[0], 500 + E[1] - C[1], 0, 128); q(-3400, -3400, -300, 2400, 3400, 1500, 256); g.b.cubemap((*at(900, -250), 260), (C[0] - 3400, C[1] - 3400, -900), (C[0] + 2700, C[1] + 3400, 2200), 1)
     back = [[*at(x, y), 4, 180] for x, y in ((1900, -60), (1830, -60), (1760, -60), (1900, -130), (1830, -130), (1760, -130), (1690, -60), (1690, -130))]
     for x, y, *_ in back: assert ground.contains(Point(x, y).buffer(20))
-    return dict(cells=DOORS, open=[bx, by, DECK + 46], back=back, split=(C[0] + 2140 - 2150) / 2)
+    return dict(center=C, flights=flights, cells=DOORS, open=[bx, by, DECK + 46], back=back, split=(C[0] + 2140 - 2150) / 2)

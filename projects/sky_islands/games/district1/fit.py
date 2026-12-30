@@ -16,9 +16,19 @@ def field(n, q):
         return dict(room=room, desks=[(x, y, z + 42) for x, y, z, _ in q["desks"]], watch=street, spawn_t=[], spawn_ct=[])
     def board(gg, *a, **k):
         x, y, z, face = q["board"]; s = 1 if face == 90 else -1; gold = lambda lo, hi: gg.b.link(gg.cubes([(lo, hi)], GOLD_)); Y = lambda a, b: (y + min(a * s, b * s), y + max(a * s, b * s))
-        a, b = Y(-26, 0); gg.block((x - 300, a, z + 110), (x + 300, b, z + 420), M("dark")); a, b = Y(-31, 5); gold((x - 308, a, z + 420), (x + 308, b, z + 434)); gold((x - 308, a, z + 98), (x + 308, b, z + 110))
-        for e in (-1, 1): h.column(gg, x + e * 326, y - 13 * s, z - q.get("feet", 0), 450 + q.get("feet", 0), 24)
-        for i in range(7): gg.text("", (x, y + 1.5 * s, z + 376 - (0 if not i else 22 + 34 * i)), face, 1.0 if not i else .5, "255 205 100 255" if not i else "255 255 255 255", f"board_{i}", 64)
+        # Keep the seven live rows proportional to their stone frame.
+        a, b = Y(-22, 0)
+        gg.block((x - 240, a, z + 106), (x + 240, b, z + 354), M("dark"))
+        a, b = Y(-26, 4)
+        for level in (102, 354):
+            gold((x - 244, a, z + level), (x + 244, b, z + level + 4))
+        feet = q.get("feet", 0)
+        for e in (-1, 1):
+            h.column(gg, x + e * 258, y - 11 * s, z - feet, 366 + feet, 18)
+        for i in range(7):
+            height = 319 if not i else 301 - 27 * i
+            gg.text("", (x, y + 1.5 * s, z + height), face, .8 if not i else .4,
+                    "255 218 153 255" if not i else "255 255 255 255", f"board_{i}", 64)
         return 7
     def finish(gg, data, *a, **k): got.update(g=gg, data=data)
     def hud(gg, name, xml, css):

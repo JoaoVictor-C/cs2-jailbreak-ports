@@ -8,7 +8,8 @@ from shapely.ops import unary_union
 import arena as plan                # design/arena.py
 from common import *
 import art, heaven as h
-from heaven import MARBLE, GOLD, PAVE, IVORY, SHINE
+from sanctuary import PAVE, border, grove
+from heaven import MARBLE, GOLD, IVORY, SHINE
 S, Q, J, FLOOR, HILL_Z, LOW_Z, DECK = plan.S, plan.Q, plan.J, plan.FLOOR, plan.HILL_Z, plan.LOW_Z, plan.DECK
 MAIN, HILL, LOW, FAR, PIT, BROKEN, GALLERY, WATCH, PULPIT, FEATHER = (getattr(plan, k) for k in "MAIN HILL LOW FAR PIT BROKEN GALLERY WATCH PULPIT FEATHER".split())
 flat = plan.flat; ROWS, DEEP = plan.N_STEP, plan.STEP_D; RIM = PIT.buffer(DEEP * (ROWS - 1), join_style=1, quad_segs=4); at = lambda o, x, y: (o[0] + x, o[1] + y)
@@ -24,7 +25,9 @@ def height(x, y):
     if RIM.contains(p): return FLOOR + 16 * math.ceil(p.distance(PIT) / DEEP)
     return HILL_Z if HILL_UP.contains(p) else LOW_Z if LOW.contains(p) or FAR.contains(p) else 0
 def build(g, K):
-    slab, turned, statue, curb, arch, steps, ramp, rock, own, turning = (K[k] for k in "slab turned statue curb arch steps ramp rock own turning".split()); R = random.Random(311); DARK = M("dark"); road = plan.ROAD.difference(MAIN).difference(K["PLAZA"]); road = whole(road)
+    slab, turned, statue, curb, arch, steps, ramp, rock, own, turning = (K[k] for k in "slab turned statue curb arch steps ramp rock own turning".split()); R = random.Random(311); DARK = M("dark"); approach = Polygon([(-5010, 1440), (-4690, 1440), (-4470, 1580), (-4440, 2020),
+                        (-5150, 2040), (-5140, 1610)])
+    road = approach.difference(MAIN).difference(K["PLAZA"]); road = whole(road)
     # ------------------------------------------------ ground: the rim, nine rows down to the field, the hill and the low land with their round steps
     slab(PIT.difference(BROKEN), -221, FLOOR, PAVE); slab(RIM_LAND, -221, 0, PAVE); slab(road, -60, 0, PAVE); last = PIT
     for k in range(1, ROWS):
@@ -67,7 +70,7 @@ def build(g, K):
     for x, y in ((-396, -724), (-140, -724), (140, -724), (396, -724), (-396, -985), (-130, -985), (396, -985)): c = at(S, x, y); z = height(*c); h.column(g, *c, z - 2, DECK - 22 - z, 17)
     for a in (40, 150, 215, 320): c = h.P2(118, a, e1); LOW.contains(Point(c)) and h.column(g, *c, LOW_Z, DECK - 24 - LOW_Z, 18)
     pulpit = PULPIT.union(rect(-7330, 2495, -7226, 2595)); slab(pulpit, HILL_Z - 10, DECK, PAVE, MARBLE); slab(pulpit.buffer(5, join_style=2).difference(pulpit.buffer(-1, join_style=2)), DECK - 14, DECK - 5, GOLD, GOLD, physics="none"); r = pulpit.difference(pulpit.buffer(-10, join_style=2)).difference(rect(-7250, 2508, -7190, 2582)); slab(r, DECK, DECK + 30, MARBLE); slab(r.buffer(1.5, join_style=2), DECK + 30, DECK + 34, GOLD, GOLD, physics="none"); steps(-7226, 2495, -7058, 2595, "-x", HILL_Z, DECK, 6, flush=1)
-    g.model("telescope", (*at(S, 330, -760), DECK), 90, 1.0); g.model("throne_white", (*at(S, -330, -940), DECK), 90, .9, solid=True); g.model("candle_tree", (*at(S, -370, -760), DECK), 0, .9, solid=False)
+    g.model("telescope", (*at(S, 330, -760), DECK), 90, 1.0); g.model("throne_white", (*at(S, -330, -940), DECK), 90, .9, solid=True)
     # ------------------------------------------------ the great seraph watches the game. Its wings lie around the bowl, the left one is whole, the right one broke off with the rock
     eye = at(S, -40, 1420); g.seraph("great", (*eye, 330), 270, 3.9); h.lathe(g, (*eye, 0), [(120, 40), (150, 34), (168, 0)], [GOLD, MARBLE], 40, "default"); h.torus(g, (*eye, 1560), 330, 16, (0, -.25, 1), SHINE, 64, 12); h.torus(g, (*eye, 1560), 390, 6, (0, -.25, 1), GOLD, 64, 8); g.lamp((eye[0], eye[1] - 330, 700), 900, 1500, "255 232 196")
     edge = MAIN.buffer(500, join_style=1).buffer(-425, join_style=1).exterior; e0 = edge.project(Point(eye[0], eye[1] + 400)); gone = HILL.buffer(70)
@@ -75,12 +78,14 @@ def build(g, K):
         """t = way along the edge from the seraph, k = 0 (at the shoulder) to 1 (tip)"""
         p, r, q = (edge.interpolate((e0 + side * (t + w)) % edge.length) for w in (0, -170, 170)); a = math.atan2(q.y - r.y, q.x - r.x); o = a + (math.pi / 2 if side < 0 else -math.pi / 2); o = o if not MAIN.contains(Point(p.x + 60 * math.cos(o), p.y + 60 * math.sin(o))) else o + math.pi
         if gone.contains(p) or BROKEN.buffer(60).contains(p) or plan.ROAD.buffer(120).contains(p) or LOW.buffer(60).contains(p) or way.buffer(190).contains(p): return
-        long = 1500 - 1050 * k ** .8
-        for m, lift, back in ((1, -60, 0), (.62, -30, 34), (.36, -20, 60)): h.blade(g, (p.x - back * math.cos(o), p.y - back * math.sin(o), lift), (.30 * math.cos(o) + .42 * math.cos(a), .30 * math.sin(o) + .42 * math.sin(a), 1), (math.cos(a), math.sin(a), 0), long * m * R.uniform(.96, 1.04), 150 + 130 * m * (1 - .5 * k), long * m * .05 * (1 if side > 0 else -1), 12, n=12)
+        long = 370 + 1060 * (1 - k) ** 1.45 + 165 * math.sin(math.pi * k * 2)
+        for m, lift, back in ((1, -60, 0), (.62, -30, 34), (.36, -20, 60)): h.blade(g, (p.x - back * math.cos(o), p.y - back * math.sin(o), lift), (.30 * math.cos(o) + (.16 + .75*k) * math.cos(a), .30 * math.sin(o) + (.16 + .75*k) * math.sin(a), 1), (math.cos(a), math.sin(a), 0), long * m * R.uniform(.96, 1.04), 150 + 130 * m * (1 - .5 * k), long * m * .05 * (1 if side > 0 else -1), 12, n=12)
     whole_way = 4700
-    for i in range(38): k = i / 37; feather(210 + (whole_way - 210) * k, k, 1 if edge.is_ccw else -1)
-    for i in range(6): feather(230 + 118 * i, .12 + .1 * i, -1 if edge.is_ccw else 1)
-    for x, y, a, up, l in ((1330, 1010, 40, 58, 420), (1480, -520, 330, 64, 380), (1560, -330, 20, 50, 300), (420, 1330, 100, 66, 330)):          # what is left of the right wing sticks in the ground
+    for i in range(24): k = i / 23; feather(300 + (whole_way - 300) * k, k, 1 if edge.is_ccw else -1)
+    # A few broken feathers tell the story of the fallen seraph; avoid a
+    # continuous feather fence around the whole arena.
+    for i in range(3): feather(370 + 190 * i, .16 + .12 * i, -1 if edge.is_ccw else 1)
+    for x, y, a, up, l in ((1330, 1010, 40, 58, 420), (1560, -330, 20, 50, 300)):          # what is left of the right wing sticks in the ground
         c = at(S, x, y); m, k = math.radians(a), math.radians(up); d = (math.cos(m) * math.cos(k), math.sin(m) * math.cos(k), math.sin(k)); MAIN.contains(Point(c)) and h.blade(g, (*c, height(*c) - 26), d, (-math.sin(m), math.cos(m), 0), l, l * .26, 40, 9, physics="default")
     # ------------------------------------------------ the edge of the bowl: columns with bows in the south west, single ones and pieces in the south east
     line = PIT.buffer(DEEP * ROWS + 40, join_style=1, quad_segs=6).exterior; o0 = line.project(Point(S[0], S[1] - 1200)); old = None; keep = unary_union([way.buffer(70), GALLERY.buffer(60), rect(-5010, 1900, -4240, 2420), busy.buffer(30), BROKEN.buffer(70)])
@@ -90,9 +95,9 @@ def build(g, K):
         if k < 1: h.lathe(g, (*c, 0), [(10, 300 * k + 9), (19, 300 * k), (22, 26), (26, 24), (26, 18), (31, 16), (31, 0)], [MARBLE, MARBLE, GOLD, GOLD, MARBLE, MARBLE], 14, "default"); old = None; continue
         h.column(g, *c, 0, 300, 22); old and i < 6 and (arch(old, c, 352, thick=34, foot=70), slab(flat([old, c], 40), 340, 366, MARBLE), slab(flat([old, c], 48), 366, 374, GOLD, GOLD)); old = c
     # ------------------------------------------------ gate to the plaza, things that stand around, grass and trees
-    for s in (-1, 1): g.model("champion_cup", (*at(S, 120 + s * 640, -1240), 0), 270, 1.05, solid=False)
-    for x, y, yaw, s in ((-5120, 2140, 40, 1.15), (-4210, 2130, 130, 1.0), (-6480, 2700, 0, .9), (-3080, 2560, 200, 1.0), (-5420, 4800, 300, 1.1)): MAIN.buffer(-40).contains(Point(x, y)) and not RIM.buffer(50).contains(Point(x, y)) and not way.buffer(60).contains(Point(x, y)) and statue(x, y, 0, yaw, s)
-    for x, y in ((-5010, 2060), (-4390, 2070), (-6190, 2470), (-3130, 2420), (-5000, 4700), (-4300, 4600)):
+    border(g, slab, [(-5117,1620),(-5050,1650),(-5015,1820),(-5080,1975),(-5118,1970)], 0, 817)
+    border(g, slab, [(-4562,1620),(-4488,1610),(-4475,1990),(-4595,1888),(-4610,1720)], 0, 818, (-4540,1810,78,.68))
+    for x, y in ((-6190, 2470), (-3130, 2420)):
         z = height(x, y); g.model("brazier", (x, y, z), 0, 1.15); g.lamp((x, y, z + 190), 160, 640, "255 206 140"); g.fx(f"arena_fire_{x}", "particles/burning_fx/env_fire_small.vpcf", (x, y, z + 104)); setp(g.E, g.E[g.b.kids[-1]], "start_active", 1)
     blocked = unary_union([way.buffer(20), rect(-5030, 1900, -4350, 2300), busy.buffer(40), PULPIT.buffer(60), rect(-7330, 2470, -6990, 2620), Point(Q).buffer(870), Point(at(Q, -300, -850)).buffer(80), rect(-2700, 2640, -1450, 2790), Point(e1).buffer(210), rect(-2400, 3860, -1650, 4100), flat(plan.FEATHER, 170), Point(eye).buffer(260), rect(S[0] - 520, S[1] + 1100, S[0] + 520, S[1] + 1200)])
     lawns = 0
@@ -101,15 +106,16 @@ def build(g, K):
             t = math.radians(t); p = Polygon([(x + rx * w * math.cos(a) * math.cos(t) - ry * w * math.sin(a) * math.sin(t), y + rx * w * math.cos(a) * math.sin(t) + ry * w * math.sin(a) * math.cos(t)) for a, w in ((2 * math.pi * i / 16, R.uniform(.82, 1.06)) for i in range(16))]).intersection(land.buffer(-52)).difference(blocked).buffer(-30, join_style=1).buffer(30, join_style=1).simplify(4)
             for q in getattr(p, "geoms", [p]):
                 if q.area < 9000: continue
-                lawns += 1; slab(q, z - 6, z + 5, art.GRASS, IVORY, 256); slab(q.buffer(8, join_style=2).difference(q), z - 6, z + 9, GOLD, GOLD); b = q.bounds; i = tries = 0
-                while i < q.area / 5000 and tries < 300:
-                    tries += 1; c = (R.uniform(b[0], b[2]), R.uniform(b[1], b[3]))
-                    if q.buffer(-24).contains(Point(c)): art.plant(g, R.choice(("fern", "leaf", "hosta", "fern")), (*c, z + 5), R, (.8, 1.5)); i += 1
+                lawns += 1
+                slab(q, z - 6, z + 5, art.GRASS, IVORY, 256)
+                grove(g, q, z + 5, 800 + lawns, math.ceil(q.area / 5500))
     for x, y, yaw, l in ((-3420, 2260, 24, 140), (-5250, 4760, 70, 110), (-1700, 2560, 15, 120), (-8330, 3000, 120, 130), (-1900, 4160, 160, 130)): z = height(x, y); turned(x, y, z, z + 42, l, 46, yaw, MARBLE)
     # ------------------------------------------------ the edges, clouds, light
     attach = unary_union([road.buffer(40), HILL.buffer(20), LOW.buffer(20), flat(plan.FEATHER, 200)]); clean = lambda p: [(round(x, 1), round(y, 1)) for x, y in coords(p.simplify(8))]
     curb(clean(MAIN), 0, [attach, RIM.buffer(12), way.buffer(20)], 61, .3); curb(clean(HILL_UP), HILL_Z, [MAIN.buffer(230), PULPIT.buffer(10)], 62, .32); curb(clean(LOW_DOWN), LOW_Z, [MAIN.buffer(230), plan.JUMP[-1].buffer(30)], 63, .32); curb(clean(FAR), LOW_Z, [plan.JUMP[1].buffer(30), flat(plan.FEATHER, 200)], 64, .32)
-    for x, y in ((-5010, 1560), (-5006, 1720), (-4975, 1880), (-4672, 1560), (-4636, 1720), (-4614, 1880)): turned(x + (12 if x < -4800 else -12), y, 0, 34, 16, 126, -2 if x < -4800 else 10, MARBLE)
+    for y in (1650, 1780, 1910):
+        turned(-5130, y, 0, 34, 16, 125, 1, MARBLE)
+        turned(-4450 + (y - 1780) * .068, y, 0, 34, 16, 125, -4, MARBLE)
     solid = unary_union([MAIN, HILL, LOW, FAR, road, *plan.JUMP.values()])
     for land, z, w in ((MAIN, -330, 280), (HILL, -190, 260), (LOW, -260, 190), (FAR, -260, 190)):
         e = land.buffer(40).exterior; n = round(e.length / 430)

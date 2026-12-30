@@ -16,6 +16,14 @@ Plan and drawings: `../../design/district1*` (the pictures there still show hous
 | `district1.js` | who falls between the isles comes back, the dead come back after 3 s (test map) |
 | `district1.sim.mjs` | all scripts together on a fake server |
 
+## Art direction, 2026-12-30
+
+João's goal for the whole map and its games is to make them feel like a world of their own inside CS2. Judge the view from the street first. At each entrance, leave enough sky and open floor around the thing a player should notice. The well and its suspended angel own the plaza, the seraph owns the stadium, and the empty bed breaks the rhythm of the armory.
+
+- The sanctuary uses limestone underfoot, brighter marble for architecture and gold at points of interest. Keep the game colors legible. District materials and spaced groups of foliage live in `sanctuary.py`.
+- Keep the middle of each route open. Use planted edges and shade to frame a view. Avoid placing a copy of the same prop on every empty patch.
+- Review from the existing camera positions in `../pictures/district1.txt` and `../pictures/district1_arena.txt`. Images 1 through 10 document earlier builds. Images 11 through 14 show the December 30 build.
+
 ## How a game works here
 - The field is part of the street. Without a game everybody walks over it.
 - **Who stands on the field when a guard presses START plays.** Prisoners play, guards only if no prisoner stands there. Everybody else stays where he is.
@@ -43,7 +51,7 @@ Rule of `design/DESIGN.md`, not settled here: the first gun for prisoners at lea
 - **Twelve docks with the real jails** (finished models of `../jails`, only read). Eight on the ground, four big ones 450 higher with their own stairs. Same order as `design/layout.py`, turned so that the wide gap looks to District 1, then moved by hand: nothing is on a circle. Gates carry I to XII, like the hall of names and the beds.
 - **The well of the thirteenth:** the monster that was never caught. An eye looks up from the bottom (1000 deep), four golden rings turn over it, five chains, one is broken. Broken bridge over it, the gap is a jump of about 105. Who falls in comes back to the plaza.
 - The great angel floats over it with the halo. Round steps to the upper part (+96), a sun in the floor where everybody has to stand, a fountain, lawns, a ruined row of columns.
-- **Guards:** terrace with OPEN ALL JAILS, telescope and throne, own bridge from the armory. Without the button the jails open after 45 s (`CELLS_WAIT`).
+- **Guards:** terrace with OPEN ALL JAILS, telescope and throne, own bridge from the armory. The button starts the descent sequence early. Otherwise it starts after 15 seconds (`CELLS_WAIT`).
 - Prisoners wake up in the jails (28 places), guards in the hall. From the nearest dock (Whale) it is about 27 s on foot to the first gun (measured on the plan), the rule says at least 25.
 - The gate in the north leads to the arena.
 
@@ -67,8 +75,25 @@ Fps in five arena views, no vis: 66 to 72 on average, graphics card 8 to 11 ms, 
 - **Menu:** `ui.LOOK`, added by `ui.clean` to every game with a settings menu. Solid, because the bright pages shone through the old one. A line stays 58 high.
 - Seen in CS2: the desk in 5 places, E opens the menu at Stadium and Colors, page PLAY. **Not seen yet:** the halo at its new height (54, it covered the board at 64; CS2 keeps an old model until it is started again), the pages ADVANCED, MODIFIERS and COMMANDS in the new style.
 
-## Not in it yet
-The games of the jails and their dance through the sky (test map `jails`, the docks for `dance.js` are `DOCK` in `design/plaza.py`), secrets that give weapons, nav, vis.
+## Opening flight and assembly areas, 2026-12-30
+
+The 28 T spawns are still authored on the docks. On round start, `district1.js` moves each jail into the sky, picks up prisoners at its spawn points and lets them look around. Guards stay on the ground. The automatic launch delay is 15 seconds for this test map. The flight takes 22 seconds. The group rotates for 12 seconds, then the jails descend one at a time with overlapping landings. The doors open together. In a guarded round a prisoner must wait another 25 seconds to take a weapon from the armory. The two-weapon limit is shared.
+
+District 1 uses its own flight path. The standalone `jails/dance.js` assumes every dock is at height zero. Here the docks are at 0, 96 and 450. During rotation each jail keeps its horizontal distance from every other jail. During descent the footprints stay fixed above their docks. Recheck the swept volume if adding tall landmarks or moving docks.
+
+See [the layout plan](../../design/REGROUPING.md) for the five stops. Keep the west court, arena approach and chapel landing clear of props. The sun and the chain hall already have recognizable landmarks.
+
+- `node projects/sky_islands/games/district1/district1.sim.mjs` checks the generated scripts, including seats, late joins, reset, landing and armory access.
+- `flight_test.py` restarts a **solo local** round and samples one passenger through landing. Run with the map loaded and CS2 in front.
+- `regroup_test.py` moves the local tester through six columns and five rows at each stop after landing. This checks standing height one position at a time. It cannot verify a crowd, visibility or whether players find the routes intuitive.
+
+### Verification on Joao-Victor, 2026-12-30
+
+The lit test build passed 133 simulator checks, the map round trip, 195 referenced files and 19 lighting files. The surface checker flagged 55 possible overlaps, mostly gold trim against marble. In CS2 a prisoner landed at Spider (+96) on the first pass and Whale (+450) on the second. All 150 individual standing checks passed on the second build. Multiplayer headcounts and guard sightlines still need a group.
+
+## Still separate
+
+The in-cell games and individual random flight paths are in the `jails` test map. The linked secret progression, navigation and final visibility build are still pending.
 
 ## State 2026-12-29
 Built (3 minutes, `pictures/pictures.sh district1 OUT`), 75 checks of the simulator ok, 0 missing files. In CS2 with one player: all four games start (`pictures/district_play.py OUT`), the gate of the hall opens, an AWP was taken from its stone. No script problem.
