@@ -32,6 +32,8 @@ APPROACH = whole(Polygon([(-5010,1440),(-4690,1440),(-4470,1580),(-4440,2020),
 
 def build(g, K):
     slab, turned, curb, steps, ramp, rock = (K[k] for k in "slab turned curb steps ramp rock".split())
+    assert all(tuple(K["at"][game][:2])==center for game,center in
+               (("stadium",S),("slither",Q),("longjump",J)))
     R = random.Random(311)
     road = APPROACH.difference(K["PLAZA"])
     # ------------------------------------------------ ground: the rim, nine rows down to the field, the hill and the low land with their round steps
@@ -51,9 +53,9 @@ def build(g, K):
     line = LineString(FEATHER); L, W = line.parallel_offset(55, "left", join_style=2), line.parallel_offset(55, "right", join_style=2); a, b = list(L.coords), list(W.coords); a = a if math.dist(a[0], FEATHER[0]) < 90 else a[::-1]; b = b if math.dist(b[0], FEATHER[0]) < 90 else b[::-1]; t, zs = 0, []
     for i in range(len(FEATHER)): zs.append(LOW_Z + (0 - LOW_Z) * min(1, t / (line.length - 180)) + (.6 if i else .4)); t += math.dist(FEATHER[i], FEATHER[i + 1]) if i < len(FEATHER) - 1 else 0
     for i in range(len(FEATHER) - 1): ramp((a[i], b[i]), (a[i + 1], b[i + 1]), zs[i], zs[i + 1], MARBLE)
-    n = 34
+    n = 53
     for i in range(1, n):
-        p, q = line.interpolate(line.length * i / n), line.interpolate(line.length * min(1, i / n + .01)); w = math.atan2(q.y - p.y, q.x - p.x); z = LOW_Z + (0 - LOW_Z) * min(1, i / n * line.length / (line.length - 180)) - 26; big = 250 * math.sin(math.pi * min(1, .16 + .8 * i / n)) ** .7
+        p, q = line.interpolate(line.length * i / n), line.interpolate(line.length * min(1, i / n + .01)); w = math.atan2(q.y - p.y, q.x - p.x); z = LOW_Z + (0 - LOW_Z) * min(1, i / n * line.length / (line.length - 180)) - 34; big = 250 * math.sin(math.pi * min(1, .16 + .8 * i / n)) ** .7
         if MAIN.buffer(-20).contains(p) or FAR.buffer(-20).contains(p): continue
         for s in (-1, 1): m = w + s * 1.05; h.blade(g, (p.x + 40 * math.cos(m), p.y + 40 * math.sin(m), z), (math.cos(m), math.sin(m), .05 + .03 * (i % 3)), (-math.sin(m), math.cos(m), 0), big * R.uniform(.86, 1.05), 92, 26, 7, n=8)
     # ------------------------------------------------ the bridge of the guards, all of it at 192: gallery over the south rows, pulpit at Slither, lookout at Longjump
@@ -77,7 +79,7 @@ def build(g, K):
     busy = unary_union([rect(stair_x,sy-288,stair_x+130,sy),
                         rect(x,e1[1]-55,x+432,e1[1]+55),
                         flat([out(-40),out(200)], 130), WATCH,
-                        rect(-7330,2470,-6990,2620),
+                        rect(-8546,2470,-8206,2620),
                         Point(at(Q,-300,-850)).buffer(95)]).buffer(82)
     supports = []
     def support(c):
@@ -99,7 +101,7 @@ def build(g, K):
         if RIM_LAND.contains(Point(c).buffer(32)) and not busy.intersects(Point(c).buffer(32)):
             g.model("d1_pier_146_19", (*c,0), probed=False)
             slab(rect(c[0]-31,c[1]-30,c[0]+31,c[1]+185),146,168,MARBLE)
-    pulpit = PULPIT.union(rect(-7330, 2495, -7226, 2595)); slab(pulpit, HILL_Z - 10, DECK, PAVE, MARBLE); slab(pulpit.buffer(5, join_style=2).difference(pulpit.buffer(-1, join_style=2)), DECK - 14, DECK - 5, meridian.TRIM, meridian.TRIM, physics="none"); r = pulpit.difference(pulpit.buffer(-10, join_style=2)).difference(rect(-7250, 2493, -7190, 2597)); slab(r, DECK, DECK + 30, MARBLE); slab(r.buffer(1.5, join_style=2), DECK + 30, DECK + 34, meridian.TRIM, meridian.TRIM, physics="none"); steps(-7226, 2495, -7058, 2595, "-x", HILL_Z, DECK, 6, flush=1)
+    pulpit = PULPIT.union(rect(-8546, 2495, -8442, 2595)); slab(pulpit, HILL_Z - 10, DECK, PAVE, MARBLE); slab(pulpit.buffer(5, join_style=2).difference(pulpit.buffer(-1, join_style=2)), DECK - 14, DECK - 5, meridian.TRIM, meridian.TRIM, physics="none"); r = pulpit.difference(pulpit.buffer(-10, join_style=2)).difference(rect(-8466, 2493, -8406, 2597)); slab(r, DECK, DECK + 30, MARBLE); slab(r.buffer(1.5, join_style=2), DECK + 30, DECK + 34, meridian.TRIM, meridian.TRIM, physics="none"); steps(-8442, 2495, -8274, 2595, "-x", HILL_Z, DECK, 6, flush=1)
     # ------------------------------------------------ the great seraph watches the game. Its wings lie around the bowl, the left one is whole, the right one broke off with the rock
     eye = at(S, -40, 1420); g.seraph("great", (*eye, 330), 270, 3.9); h.lathe(g, (*eye, 0), [(120, 40), (150, 34), (168, 0)], [GOLD, MARBLE], 40, "default"); h.torus(g, (*eye, 1560), 330, 16, (0, -.25, 1), SHINE, 64, 12); h.torus(g, (*eye, 1560), 390, 6, (0, -.25, 1), GOLD, 64, 8); g.lamp((eye[0], eye[1] - 330, 700), 900, 1500, "255 232 196")
     edge = MAIN.buffer(500, join_style=1).buffer(-425, join_style=1).exterior; e0 = edge.project(Point(eye[0], eye[1] + 400)); gone = HILL.buffer(70)
@@ -119,9 +121,9 @@ def build(g, K):
     # ------------------------------------------------ gate to the plaza, things that stand around, grass and trees
     border(g, slab, [(-5117,1620),(-5050,1650),(-5015,1820),(-5080,1975),(-5118,1970)], 0, 817)
     border(g, slab, [(-4562,1620),(-4488,1610),(-4475,1990),(-4595,1888),(-4610,1720)], 0, 818, (-4540,1810,78,.68))
-    blocked = unary_union([way.buffer(20), rect(-5030, 1900, -4350, 2300), busy.buffer(40), PULPIT.buffer(60), rect(-7330, 2470, -6990, 2620), Point(Q).buffer(870), Point(at(Q, -300, -850)).buffer(80), rect(-2700, 2640, -1450, 2790), Point(e1).buffer(210), rect(-2400, 3860, -1650, 4100), flat(plan.FEATHER, 170), Point(eye).buffer(260), rect(S[0] - 520, S[1] + 1100, S[0] + 520, S[1] + 1200)])
+    blocked = unary_union([way.buffer(20), rect(-5030, 1900, -4350, 2300), busy.buffer(40), PULPIT.buffer(60), rect(-8546, 2470, -8206, 2620), Point(Q).buffer(870), Point(at(Q, -300, -850)).buffer(80), rect(-1548, 2640, -298, 2790), Point(e1).buffer(210), rect(-1248, 3860, -498, 4100), flat(plan.FEATHER, 170), Point(eye).buffer(260), rect(S[0] - 520, S[1] + 1100, S[0] + 520, S[1] + 1200)])
     lawns = 0
-    for land, z, spots in ((RIM_LAND.difference(PIT.buffer(DEEP * ROWS + 80)), 0, ((-5640, 2150, 380, 110, -12), (-3750, 2130, 300, 120, 14), (-5700, 4680, 330, 120, 14), (-5080, 4860, 170, 130, 0), (-3260, 2330, 200, 120, 40))), (HILL_UP, HILL_Z, ((-6950, 2480, 180, 130, 10), (-8380, 3560, 170, 420, 0), (-7950, 2760, 260, 130, -40), (-8060, 4330, 300, 150, 30), (-7150, 4500, 300, 110, 15))), (LOW_DOWN, LOW_Z, ((-2400, 2520, 260, 90, 4), (-1330, 2620, 130, 90, 0))), (FAR, LOW_Z, ((-2440, 4150, 220, 110, -10), (-1500, 4080, 170, 90, 0)))):
+    for land, z, spots in ((RIM_LAND.difference(PIT.buffer(DEEP * ROWS + 80)), 0, ((-5640, 2150, 380, 110, -12), (-3750, 2130, 300, 120, 14), (-5700, 4680, 330, 120, 14), (-5080, 4860, 170, 130, 0), (-3260, 2330, 200, 120, 40))), (HILL_UP, HILL_Z, ((-7170, 2480, 180, 130, 10), (-9596, 3560, 170, 420, 0), (-9166, 2760, 260, 130, -40), (-9276, 4330, 300, 150, 30), (-8366, 4500, 300, 110, 15))), (LOW_DOWN, LOW_Z, ((-1248, 2520, 260, 90, 4), (-178, 2620, 130, 90, 0))), (FAR, LOW_Z, ((-1288, 4150, 220, 110, -10), (-348, 4080, 170, 90, 0)))):
         for x, y, rx, ry, t in spots:
             t = math.radians(t); p = Polygon([(x + rx * w * math.cos(a) * math.cos(t) - ry * w * math.sin(a) * math.sin(t), y + rx * w * math.cos(a) * math.sin(t) + ry * w * math.sin(a) * math.cos(t)) for a, w in ((2 * math.pi * i / 16, R.uniform(.82, 1.06)) for i in range(16))]).intersection(land.buffer(-52)).difference(blocked).buffer(-30, join_style=1).buffer(30, join_style=1).simplify(4)
             for q in getattr(p, "geoms", [p]):
@@ -139,10 +141,10 @@ def build(g, K):
         for i in range(n):
             p = e.interpolate(e.length * (i + R.random() * .6) / n)
             if not solid.contains(p) and not Point(J).buffer(700).contains(p): h.cloud(g, p.x, p.y, z + R.uniform(-60, 0), w * R.uniform(.7, 1.3), R, balls=5)
-    for x, y in ((-2500, 3260), (-1700, 3420), (-2100, 3330)): h.cloud(g, x, y, -560, 260, R, balls=6)
-    for x, y, z in ((-4700, 2150, 330), (-6000, 2400, 330), (-7500, 2450, 420), (-7500, 4450, 420), (-2300, 2560, 300), (-2000, 4080, 240), (-5600, 4700, 330)): g.lamp((x, y, z), 130, 1100, "255 236 206")
+    for x, y in ((-1348, 3260), (-548, 3420), (-948, 3330)): h.cloud(g, x, y, -560, 260, R, balls=6)
+    for x, y, z in ((-4700, 2150, 330), (-6000, 2400, 330), (-8716, 2450, 420), (-8716, 4450, 420), (-2300, 2560, 300), (-848, 4080, 240), (-5600, 4700, 330)): g.lamp((x, y, z), 130, 1100, "255 236 206")
     probe, cube = g.b.probe, g.b.cubemap
-    probe((-6640, 1940, -180), (-2800, 5080, 440), 128); probe((-8680, 2220, 60), (-6460, 4720, 560), 128); probe((-3000, 2360, -120), (-1100, 4420, 420), 112); probe((-5060, 1400, -20), (-4560, 2000, 300), 112); probe((-9300, 1300, -800), (-700, 5800, 1800), 256)
-    cube((*S, 160), (S[0] - 1700, S[1] - 1150, -200), (S[0] + 1700, S[1] + 1230, 1000), 2); cube((*Q, 330), (Q[0] - 1150, Q[1] - 1250, 40), (Q[0] + 1050, Q[1] + 1200, 1100), 2); cube((*J, 160), (J[0] - 960, J[1] - 940, -500), (J[0] + 960, J[1] + 1080, 900), 2); cube((-4700, 2120, 200), (-9300, 1300, -900), (-700, 5800, 2200), 1); print("arena:", lawns, "lawns")
+    probe((-6640, 1940, -180), (-2800, 5080, 440), 128); probe((-9910, 2220, 60), (-6460, 4720, 560), 128); probe((-3000, 2360, -120), (100, 4420, 420), 112); probe((-5060, 1400, -20), (-4560, 2000, 300), 112); probe((-10450, 1300, -800), (450, 5800, 1800), 256)
+    cube((*S, 160), (S[0] - 1700, S[1] - 1150, -200), (S[0] + 1700, S[1] + 1230, 1000), 2); cube((*Q, 330), (Q[0] - 1150, Q[1] - 1250, 40), (Q[0] + 1050, Q[1] + 1200, 1100), 2); cube((*J, 160), (J[0] - 960, J[1] - 940, -500), (J[0] + 960, J[1] + 1080, 900), 2); cube((-4700, 2120, 200), (-10450, 1300, -900), (450, 5800, 2200), 1); print("arena:", lawns, "lawns")
     for x, y, *_ in BACK: assert RIM_LAND.contains(Point(x, y).buffer(20)), (x, y)
     return dict(back=BACK, y=2250)

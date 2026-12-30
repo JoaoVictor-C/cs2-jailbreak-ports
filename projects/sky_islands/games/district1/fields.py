@@ -1,7 +1,7 @@
 """Where the games are in District 1 (four) and in the arena in the north (three) and what belongs to them. Every number of a game is counted from its middle (at)."""
 import fit
 HIGH = 192        # the bridge of the guards
-AT = dict(colors=(-350, 250, 0), lasers=(1330, 980, 64), rope=(1000, -950, 0), dodge=(-450, -1850, -160), stadium=(-4700, 3420, -160), slither=(-7480, 3500, 96), longjump=(-2020, 3330, -96))        # the last three: design/arena.py
+AT = dict(colors=(-350, 250, 0), lasers=(2354, 980, 64), rope=(1000, -950, 0), dodge=(-450, -1850, -160), stadium=(-4700, 3420, -160), slither=(-8696, 3500, 96), longjump=(-868, 3330, -96))        # the last three: design/arena.py
 GAMES = {}
 def field(n, q): GAMES[n] = q
 ring_ = [(x, -600, 4) for x in range(-420, 421, 60) if abs(x) not in (180, 240)] + [(-600, y, 4) for y in range(-420, 421, 60) if abs(y) not in (180, 240)]

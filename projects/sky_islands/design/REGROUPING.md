@@ -2,6 +2,18 @@
 
 João, 2026-12-30. Keep the flying jails at the start. Leave spaces between games where Ts can form up and CTs can count, give orders and choose the next destination. The layout can change. Keep the games themselves playable.
 
+## Current build with eight stops
+
+The red dots on [the overhead map](meridian_overhead.png) show the original five positions and three new courts. Each new court has a clear rectangle 590 units across and 406 deep. The district builder checks those rectangles against all seven game areas. The ring in the floor is a landmark with no collision.
+
+| Stop | Center X, Y, Z | Change |
+|---|---|---|
+| Hill | -7220, 3470, 96 | Slither and its pulpit moved west by 1216. The existing stadium steps still lead to the hill. |
+| Bank | -2150, 2980, -96 | Longjump moved east by 1152. Both banks, its lookout and the feather crossing follow it. |
+| East court | 1190, 960, 64 | Lasers and its chapel moved east by 1024. The guard bridge continues along the south side. |
+
+Run `regroup_test.py hill bank east` after the jails land for a six by five formation plus nine clearance samples per stop. Use `stairs_test.py --courts` to walk the three routes and the upper bridge in both directions.
+
 ## The first walk
 
 The twelve jails gather above the well, circle it and descend to their docks. Let people see the whole flight from the guards' terrace. Keep trees, arches and the arena skyline outside the flight paths. Use the existing measured jail bounds and landing lanes in `games/jails/dance.js`. Check static buildings as well as jail pairs when moving the dance into District 1.

@@ -1,5 +1,5 @@
 """Walk both ways across the stair landings in a solo local District 1 session.
-Pass --gates to test the 14 archways instead. Run after the jails have landed, with CS2 in the foreground. No jumping.
+Pass --gates for the 14 archways or --courts for the new crossing routes. Run after the jails have landed, with CS2 in the foreground. No jumping.
 """
 import math
 import re
@@ -16,11 +16,11 @@ import plaza_ground as plaza
 ROUTES = {
     "armory": ((-2258, 55, 192), (-2258, 313, 368)),
     "gallery": ((-4495, 2050, 0), (-4495, 2475, 192)),
-    "lookout": ((-1380, 2690, -96), (-1970, 2690, 192)),
-    "pulpit": ((-7000, 2545, 96), (-7300, 2545, 192)),
+    "lookout": ((-228, 2690, -96), (-818, 2690, 192)),
+    "pulpit": ((-8216, 2545, 96), (-8516, 2545, 192)),
     "hill": ((-6790, 2662, 96), (-6560, 2524, 192)),
     "west": ((-1185, 150, 0), (-1185, -330, 192)),
-    "chapel": ((1570, 410, 64), (1210, 410, 192)),
+    "chapel": ((2594, 410, 64), (2234, 410, 192)),
     "terrace": ((-3990, -163, 0), (-3650, -163, 192)),
     "dodge": ((-450, -1700, -160), (-450, -1370, 0)),
 }
@@ -29,6 +29,13 @@ for name, start in dict(whale=1520, hand=1470, kraken=1420, dragon=1475).items()
     ROUTES[name] = ((*plaza.spot(angle,start-68), 96 if name=="hand" else 0),
                     (*plaza.spot(angle,radius-180), height))
 
+
+CROSSINGS = {
+    "hill": ((-6440,3490,0), (-7790,3490,96)),
+    "bank": ((-3000,2780,0), (-1780,2980,-96)),
+    "east": ((360,730,0), (1620,760,64)),
+    "upper": ((790,410,192), (2220,410,192)),
+}
 
 # Both endpoints are outside the arch. Stop short of the moving jail doors.
 GATES = {
@@ -76,10 +83,10 @@ if __name__ == "__main__":
     game.send("sv_cheats 1")
     fails = []
     gates = "--gates" in sys.argv
-    routes = GATES if gates else ROUTES
-    for name in [arg for arg in sys.argv[1:] if arg != "--gates"] or routes:
+    routes = CROSSINGS if "--courts" in sys.argv else GATES if gates else ROUTES
+    for name in [arg for arg in sys.argv[1:] if arg not in ("--gates", "--courts")] or routes:
         a,b = routes[name]
-        for way, source, dest in (("out" if gates else "up",a,b), ("in" if gates else "down",b,a)):
+        for way, source, dest in (("out" if routes is not ROUTES else "up",a,b), ("in" if routes is not ROUTES else "down",b,a)):
             ok, where = walk(game,source,dest)
             print(name, way, "OK" if ok else "FAIL", where, flush=True)
             if not ok:

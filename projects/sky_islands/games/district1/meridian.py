@@ -170,16 +170,16 @@ def build(g,slab,rock):
     # Hidden route and coastal garden.
     puzzle=observatory(g,slab,rock)
     waterfall(g,scene,2776,-708,-27,420)
-    waterfall(g,scene,2110,1260,-6,421)
-    for x,y,z,yaw in [(2772,-520,-30,0),(2772,-862,-30,0),(2190,908,8,0),
-                      (2020,1640,11,68),(1820,-1414,-15,-80),(44,-1456,-24,-90)]:
+    waterfall(g,scene,3134,1260,-6,421)
+    for x,y,z,yaw in [(2772,-520,-30,0),(2772,-862,-30,0),(3214,908,8,0),
+                      (3044,1640,11,68),(1820,-1414,-15,-80),(44,-1456,-24,-90)]:
         g.model("mer_roots",(x,y,z),yaw,probed=False)
         for j in (0,1):
             g.model("mer_shelf",(x+23+22*j,y-36+j*92,z-179-j*130),25+j*53,.23+.12*j,probed=False)
     # Raised, readable areas at the guard bridge and assembly courts.
     for x,y,z,r in [(-1760,-490,0,138),(-4800,1790,0,147),(-35,-963,0,153),(990,182,64,126)]:
         h.torus(g,(x,y,z+.2),r,1.45,(0,0,1),TRIM,48,6)
-    for x,y,z in [(-2060,2690,192),(330,-450,192)]:
+    for x,y,z in [(-908,2690,192),(330,-450,192)]:
         h.torus(g,(x,y,z+.2),82,1.8,(0,0,1),TRIM,48,6)
     for x,y,z,angle in [(1980,-230,0,0),(1750,-480,0,18)]:
         g.model("mer_cypress",(x+90,y,z),angle,.92,probed=False)

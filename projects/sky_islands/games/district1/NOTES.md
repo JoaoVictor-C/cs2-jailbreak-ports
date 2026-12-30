@@ -91,7 +91,7 @@ The 28 T spawns are still authored on the docks. On round start, `district1.js` 
 
 District 1 uses its own flight path. The standalone `jails/dance.js` assumes every dock is at height zero. Here the docks are at 0, 96 and 450. During rotation each jail keeps its horizontal distance from every other jail. During descent the footprints stay fixed above their docks. Recheck the swept volume if adding tall landmarks or moving docks.
 
-See [the layout plan](../../design/REGROUPING.md) for the five stops. Keep the west court, arena approach and chapel landing clear of props. The sun and the chain hall already have recognizable landmarks.
+See [the layout plan](../../design/REGROUPING.md) for the eight stops. Keep the west court, arena approach and chapel landing clear of props. The sun and the chain hall already have recognizable landmarks.
 
 - `node projects/sky_islands/games/district1/district1.sim.mjs` checks the generated scripts, including seats, late joins, reset, landing and armory access.
 - `flight_test.py` restarts a **solo local** round and samples one passenger through landing. Run with the map loaded and CS2 in front.
@@ -144,3 +144,9 @@ For a solo local session run `python flight_test.py` first, then `python observa
 The final test build passed 142 simulator checks including the early update before round start. All 224 file references and 19 lighting files passed. There were 58 potential overlapping surfaces after separating the foam and water. The compiler reported missing shared detail_prop_types and no lightmap resolution volumes. This build excludes nav and visibility.
 
 The solo test followed Whale down to the assigned dock, verified both seals before and after solving, and walked 13 stairs both ways. All 150 standing positions were clear. The new `stones_test.py` landed all nine jumps individually with a reset at each starting point. A continuous run, group movement, subjective audio balance and a full multiplayer round still need a playtest. Pictures 27 through 36 show this version.
+
+## Open courts, 2026-12-30
+
+See ../../design/REGROUPING.md and pictures 37 to 40. The new positions of Slither, Longjump and Lasers leave three extra courts clear of game triggers. The arena perimeter originally left a four-unit strip across the stadium stairs. The extra cut removes it.
+
+The compiled test build passed 142 simulator checks, 224 references and 19 lighting files. 59 possible surface overlaps remain, including one at the feather bridge. In solo CS2 the three new courts passed all 117 standing samples, and the three moved stairways passed both ways. All four crossing routes passed both ways, with one sideways deviation on the Bank return before a successful repeat. Verify this with a group.
