@@ -74,3 +74,48 @@ def border(g, slab, points, z, seed, tree=None):
         g.prop(art.MODEL["tree"], (x,y,z-4), yaw, scale, probed=True)
         bed = bed.difference(Point(x,y).buffer(22))
     grove(g, bed, z+4, seed, math.ceil(bed.area / 3800))
+
+def court_edge(g, slab, x, y, z, land, court, walk):
+    """Site-specific gardens. Reserve a player hull beyond each formation."""
+    from shapely.geometry import box
+    stone, dark = M("d1_travertine"), M("d1_basalt")
+    reserved = court.buffer(32).union(walk)
+
+    def check(shape):
+        assert land.contains(shape) and shape.disjoint(reserved), shape.bounds
+        return shape
+
+    def bed(left, bottom, right, top, seed, trees=()):
+        # Round the corners of the coping and recess the grass inside it.
+        base = check(box(left+30,bottom+30,right-30,top-30).buffer(30,quad_segs=3))
+        soil = base.buffer(-10,join_style=2)
+        slab(base,z-2,z+6,dark)
+        slab(base.difference(soil),z+6,z+12,stone)
+        slab(soil,z+6,z+9,art.GRASS,stone,256)
+        for kind,tx,ty,yaw,scale in trees:
+            assert soil.contains(Point(tx,ty).buffer(15))
+            g.model("mer_"+kind,(tx,ty,z+9),yaw,scale,probed=False)
+            soil = soil.difference(Point(tx,ty).buffer(15))
+        grove(g,soil,z+9,seed,math.ceil(soil.area/4700))
+
+    def seat(tx,ty):
+        check(box(tx-60,ty-17,tx+60,ty+17))
+        g.model("mer_seat",(tx,ty,z),90,probed=False)
+
+    if x == -7220:
+        bed(-7580,4090,-6960,4270,932,[("olive",-7440,4170,34,1.24),
+                                       ("cypress",-7050,4208,183,1.08)])
+        seat(-7380,4056)
+        bed(-7380,2910,-7080,3030,933,[("olive",-7150,2970,226,.83)])
+    elif x == -2150:
+        bed(-2330,3230,-1970,3340,934,[("cypress",-2188,3282,72,.78),
+                                       ("cypress",-2113,3292,210,1.03)])
+    else:
+        bed(964,1310,1420,1440,935,[("olive",1062,1370,152,.69)])
+        seat(1150,1273)
+        for tx in (936,1448):
+            check(Point(tx,1375).buffer(26))
+            g.model("d1_pier_168_15",(tx,1375,z),0,1,probed=False)
+        slab(check(box(910,1352,1474,1398)),z+168,z+183,stone)
+        slab(check(box(906,1348,1478,1402)),z+183,z+189,dark)
+        g.model("mer_lamp",(1330,1375,z+168),90,.56,probed=False)

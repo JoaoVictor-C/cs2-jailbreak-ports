@@ -67,10 +67,10 @@ Rule of `design/DESIGN.md`, not settled here: the first gun for prisoners at lea
 
 ## The arena of the angels, north of the plaza (2026-12-29)
 João: "I'm not at home to test, build other district". Made alone, **not judged by João yet**. `arena_ground.py`, plan with check of all distances `../../design/arena.py` (`arena.png`), the games in `fields.py` and `fit.py`.
-- **Stadium** in a bowl 160 deep: nine marble rows of 16, so everybody can walk up and down everywhere and watch. A great seraph looks at the field, its left wing lies around the bowl, the right one broke off with a piece of the rock (north east). Football, volleyball and hockey, unchanged. Who stands on the field when a guard presses START plays. The two gates in the south are open while no game runs.
+- **Stadium** in a bowl 160 deep: nine marble rows of 16, so everybody can walk up and down everywhere and watch. A stone loggia stands on the north rim, clear of the stairs and the broken northeast edge. Football, volleyball and hockey, unchanged. Who stands on the field when a guard presses START plays. The two gates in the south are open while no game runs.
 - **Slither** on the hill in the west (+96), ring with three ways in. Who stands on the ring plays.
 - **Longjump** in the east (-96), two banks with doors in their backs, glass closes them during a game. Who falls is brought back.
-- **Loop:** forecourt, Longjump, far bank, fallen feather as a bridge, north rim, bowl. Nothing is a dead end except the hill.
+- **Loop:** forecourt, Longjump, far bank, north crossing, north rim, bowl. Nothing is a dead end except the hill.
 - **Guards:** bridge at 192 like everywhere: gallery over the south rows, lookout at Longjump, stair to the hill, pulpit at Slither. Each game has a desk up there and one on the ground.
 - On foot from the gate (from the plan): Stadium 3.5 s, Slither 11 s, Longjump 12 s.
 - Fitting a game of another addon: `make` in `fields.py` writes its materials, models and sound events into `jail_sky_games`, `common.sound_events` is made for that, `build.sh` compiles the ball. `classic.py` changes the addon when it is imported, `fit.field` puts it back.
@@ -150,3 +150,9 @@ The solo test followed Whale down to the assigned dock, verified both seals befo
 See ../../design/REGROUPING.md and pictures 37 to 40. The new positions of Slither, Longjump and Lasers leave three extra courts clear of game triggers. The arena perimeter originally left a four-unit strip across the stadium stairs. The extra cut removes it.
 
 The compiled test build passed 142 simulator checks, 224 references and 19 lighting files. 59 possible surface overlaps remain, including one at the feather bridge. In solo CS2 the three new courts passed all 117 standing samples, and the three moved stairways passed both ways. All four crossing routes passed both ways, with one sideways deviation on the Bank return before a successful repeat. Verify this with a group.
+
+## Courtyard gardens and north crossing
+
+Hill has two planted edges and a bench. Bank keeps planting on the north edge only. East has a short colonnade, hanging light and bench. Each formation reserves 590 by 406 units, plus a 32-unit buffer to the garden footprints. The Stadium wing walls, giant seraph and loose feathers are gone. A loggia stands behind the scoreboard. The north crossing retains its 110-unit path with two additional basalt margins.
+
+Views 41-45 in pictures/ were captured with ../pictures/district1_gardens.txt. The test build passed 142 simulations, 224 references, 19 lighting checks and VMAP validation. 58 possible surface overlaps remain. Solo CS2 passed 117 standing samples and all 16 directions of stairs_test.py --courts, including the four spans tested individually. The first flight check ended at the plaza recovery point. The next flight reached Whale but the player moved after release, so exact landing remains unverified.

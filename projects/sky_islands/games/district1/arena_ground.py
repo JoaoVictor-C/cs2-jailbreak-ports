@@ -49,15 +49,18 @@ def build(g, K):
     slab(FAR, -156, LOW_Z, PAVE)
     coords = lambda p: list(orient(p).exterior.coords)[:-1]
     rock(coords(MAIN), -222, 2100, 41); rock(coords(HILL), -37, 1500, 42); rock(coords(LOW), -157, 900, 43); rock(coords(FAR), -157, 700, 44); art.island(g, [(x, y) for x, y in coords(road.buffer(-12).segmentize(90))], -61, 330, 45, IVORY, rock=IVORY)
-    # ------------------------------------------------ the feather that fell: the way from the far bank to the north of the bowl
+    # ------------------------------------------------ north crossing: the way from the far bank to the north of the bowl
     line = LineString(FEATHER); L, W = line.parallel_offset(55, "left", join_style=2), line.parallel_offset(55, "right", join_style=2); a, b = list(L.coords), list(W.coords); a = a if math.dist(a[0], FEATHER[0]) < 90 else a[::-1]; b = b if math.dist(b[0], FEATHER[0]) < 90 else b[::-1]; t, zs = 0, []
     for i in range(len(FEATHER)): zs.append(LOW_Z + (0 - LOW_Z) * min(1, t / (line.length - 180)) + (.6 if i else .4)); t += math.dist(FEATHER[i], FEATHER[i + 1]) if i < len(FEATHER) - 1 else 0
     for i in range(len(FEATHER) - 1): ramp((a[i], b[i]), (a[i + 1], b[i + 1]), zs[i], zs[i + 1], MARBLE)
-    n = 53
-    for i in range(1, n):
-        p, q = line.interpolate(line.length * i / n), line.interpolate(line.length * min(1, i / n + .01)); w = math.atan2(q.y - p.y, q.x - p.x); z = LOW_Z + (0 - LOW_Z) * min(1, i / n * line.length / (line.length - 180)) - 34; big = 250 * math.sin(math.pi * min(1, .16 + .8 * i / n)) ** .7
-        if MAIN.buffer(-20).contains(p) or FAR.buffer(-20).contains(p): continue
-        for s in (-1, 1): m = w + s * 1.05; h.blade(g, (p.x + 40 * math.cos(m), p.y + 40 * math.sin(m), z), (math.cos(m), math.sin(m), .05 + .03 * (i % 3)), (-math.sin(m), math.cos(m), 0), big * R.uniform(.86, 1.05), 92, 26, 7, n=8)
+    # Separate basalt margins follow the mitres without narrowing the ramp.
+    for side, inner in (("left",a),("right",b)):
+        outer = list(line.parallel_offset(67,side,join_style=2).coords)
+        if math.dist(outer[0],FEATHER[0]) > 90:
+            outer.reverse()
+        assert len(outer) == len(inner)
+        for i in range(len(inner)-1):
+            ramp((inner[i],outer[i]),(inner[i+1],outer[i+1]),zs[i]+2,zs[i+1]+2,meridian.BASALT)
     # ------------------------------------------------ the bridge of the guards, all of it at 192: gallery over the south rows, pulpit at Slither, lookout at Longjump
     way = unary_union([flat(plan.WEST, 120), flat(plan.EAST, 120)]); w0, e1 = plan.WEST[-1], WATCH.centroid.coords[0]
     landing = rect(e1[0]+110, e1[1]-65, e1[0]+160, e1[1]+65)
@@ -102,22 +105,18 @@ def build(g, K):
             g.model("d1_pier_146_19", (*c,0), probed=False)
             slab(rect(c[0]-31,c[1]-30,c[0]+31,c[1]+185),146,168,MARBLE)
     pulpit = PULPIT.union(rect(-8546, 2495, -8442, 2595)); slab(pulpit, HILL_Z - 10, DECK, PAVE, MARBLE); slab(pulpit.buffer(5, join_style=2).difference(pulpit.buffer(-1, join_style=2)), DECK - 14, DECK - 5, meridian.TRIM, meridian.TRIM, physics="none"); r = pulpit.difference(pulpit.buffer(-10, join_style=2)).difference(rect(-8466, 2493, -8406, 2597)); slab(r, DECK, DECK + 30, MARBLE); slab(r.buffer(1.5, join_style=2), DECK + 30, DECK + 34, meridian.TRIM, meridian.TRIM, physics="none"); steps(-8442, 2495, -8274, 2595, "-x", HILL_Z, DECK, 6, flush=1)
-    # ------------------------------------------------ the great seraph watches the game. Its wings lie around the bowl, the left one is whole, the right one broke off with the rock
-    eye = at(S, -40, 1420); g.seraph("great", (*eye, 330), 270, 3.9); h.lathe(g, (*eye, 0), [(120, 40), (150, 34), (168, 0)], [GOLD, MARBLE], 40, "default"); h.torus(g, (*eye, 1560), 330, 16, (0, -.25, 1), SHINE, 64, 12); h.torus(g, (*eye, 1560), 390, 6, (0, -.25, 1), GOLD, 64, 8); g.lamp((eye[0], eye[1] - 330, 700), 900, 1500, "255 232 196")
-    edge = MAIN.buffer(500, join_style=1).buffer(-425, join_style=1).exterior; e0 = edge.project(Point(eye[0], eye[1] + 400)); gone = HILL.buffer(70)
-    def feather(t, k, side):
-        """t = way along the edge from the seraph, k = 0 (at the shoulder) to 1 (tip)"""
-        p, r, q = (edge.interpolate((e0 + side * (t + w)) % edge.length) for w in (0, -170, 170)); a = math.atan2(q.y - r.y, q.x - r.x); o = a + (math.pi / 2 if side < 0 else -math.pi / 2); o = o if not MAIN.contains(Point(p.x + 60 * math.cos(o), p.y + 60 * math.sin(o))) else o + math.pi
-        if gone.contains(p) or BROKEN.buffer(60).contains(p) or plan.ROAD.buffer(120).contains(p) or LOW.buffer(60).contains(p) or way.buffer(190).contains(p): return
-        long = 370 + 1060 * (1 - k) ** 1.45 + 165 * math.sin(math.pi * k * 2)
-        for m, lift, back in ((1, -60, 0), (.62, -30, 34), (.36, -20, 60)): h.blade(g, (p.x - back * math.cos(o), p.y - back * math.sin(o), lift), (.30 * math.cos(o) + (.16 + .75*k) * math.cos(a), .30 * math.sin(o) + (.16 + .75*k) * math.sin(a), 1), (math.cos(a), math.sin(a), 0), long * m * R.uniform(.96, 1.04), 150 + 130 * m * (1 - .5 * k), long * m * .05 * (1 if side > 0 else -1), 12, n=12)
-    whole_way = 4700
-    for i in range(24): k = i / 23; feather(300 + (whole_way - 300) * k, k, 1 if edge.is_ccw else -1)
-    # A few broken feathers tell the story of the fallen seraph; avoid a
-    # continuous feather fence around the whole arena.
-    for i in range(3): feather(370 + 190 * i, .16 + .12 * i, -1 if edge.is_ccw else 1)
-    for x, y, a, up, l in ((1330, 1010, 40, 58, 420), (1560, -330, 20, 50, 300)):          # what is left of the right wing sticks in the ground
-        c = at(S, x, y); m, k = math.radians(a), math.radians(up); d = (math.cos(m) * math.cos(k), math.sin(m) * math.cos(k), math.sin(k)); MAIN.contains(Point(c)) and h.blade(g, (*c, height(*c) - 26), d, (-math.sin(m), math.cos(m), 0), l, l * .26, 40, 9, physics="default")
+    # A three-bay loggia frames the sky above the north stands.
+    eye = (-4820, 4880)
+    x,y = eye
+    for dx in (-260,-142,142,260):
+        assert RIM_LAND.contains(Point(x+dx,y).buffer(46))
+        g.model("d1_pier_168_15",(x+dx,y,0),0,1.8,probed=False)
+    for z0,z1,w,d,mat in ((302,325,303,41,MARBLE),(325,336,308,46,meridian.BASALT),
+                           (336,349,314,52,MARBLE)):
+        slab(rect(x-w,y-d,x+w,y+d),z0,z1,mat)
+    for dx in (-201,201):
+        g.model("mer_lamp",(x+dx,y,302),90,.85,probed=False)
+    g.lamp((x,y-110,212),185,540,"255 232 196")
     # ------------------------------------------------ gate to the plaza, things that stand around, grass and trees
     border(g, slab, [(-5117,1620),(-5050,1650),(-5015,1820),(-5080,1975),(-5118,1970)], 0, 817)
     border(g, slab, [(-4562,1620),(-4488,1610),(-4475,1990),(-4595,1888),(-4610,1720)], 0, 818, (-4540,1810,78,.68))

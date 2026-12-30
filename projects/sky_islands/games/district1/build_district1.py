@@ -290,6 +290,7 @@ for x,y,z,land in [(-7220,3470,96,arena.HILL_UP),(-2150,2980,-96,arena.LOW_DOWN)
         ox,oy,_=config["at"]
         l,b,_,r,t,_=config["area"]
         assert not court.intersects(rect(ox+l,oy+b,ox+r,oy+t)),(game,x,y)
+    sanctuary.court_edge(g,slab,x,y,z,land,court,WALK)
     h.torus(g,(x,y,z+.2),175,1.4,(0,0,1),meridian.TRIM,56,6)
 MERIDIAN = meridian.build(g,slab,rock)
 def boat(x, y, z):        # a boat made of feathers

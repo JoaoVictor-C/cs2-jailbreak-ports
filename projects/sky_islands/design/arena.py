@@ -25,7 +25,7 @@ LOW = P([(-2990, 2420), (-2580, 2390), (-2040, 2430), (-1560, 2440), (-1108, 240
          (-1690, 3270), (-2060, 3450), (-2510, 3340), (-2750, 3120), (-2900, 2860)]).difference(MAIN); LOW = max(getattr(LOW, "geoms", [LOW]), key=lambda q: q.area)
 FAR = P([(x+1152,y) for x,y in [(-2740, 3872), (-1300, 3872), (-1210, 3990), (-1360, 4170), (-1720, 4240), (-2080, 4390), (-2480, 4330), (-2790, 4190), (-2850, 3960)]])       # behind the second bank
 JUMP = {s: box(J[0] - 734, J[1] + min(s * 228, s * 542), J[0] + 734, J[1] + max(s * 228, s * 542)) for s in (-1, 1)}
-FEATHER = [(-1468, 4240), (-2180, 4550), (-3000, 4560), (-3520, 4730), (-4150, 4690)]          # the bridge from the far bank to the north of the bowl: one big fallen feather
+FEATHER = [(-1468, 4240), (-2180, 4550), (-3000, 4560), (-3520, 4730), (-4150, 4690)]          # the bridge from the far bank to the north of the bowl: stone walk with basalt margins
 GALLERY = box(S[0] - 420, S[1] - 1010, S[0] + 420, S[1] - 700)
 WEST = [(S[0] - 420, S[1] - 900), (-5560, 2380), (-6060, 2320), (-6420, 2440), (-6620, 2560)]; EAST = [(S[0] + 420, S[1] - 880), (-3800, 2420), (-3250, 2350), (-2700, 2560), (-2010, 2570), (-1440, 2580), (-1010, 2650)]
 PULPIT = P([(x-1216,y) for x,y in [(-7760, 2470), (-7600, 2430), (-7340, 2450), (-7230, 2560), (-7300, 2640), (-7690, 2640)]]); WATCH = Point(J[0] - 40, J[1] - 640).buffer(150, 6)
@@ -49,6 +49,6 @@ if __name__ == "__main__":
     t = lambda q, s, n=12, c="#e9ecf5": a.text(*q, s, color=c, fontsize=n, ha="center", va="center", zorder=30)
     for g in (MAIN, ROAD): d(g, "#3b6fb5", 2, ec="#7fa4dc", lw=1.5)
     d(HILL, "#5f8fd4", 2); d(LOW, "#2c528a", 2); d(FAR, "#2c528a", 2); [d(q, "#dfe6f5", 3) for q in JUMP.values()]; [d(PIT.buffer(STEP_D * k).difference(BROKEN), c, 5 + (N_STEP - k) / 20) for k, c in zip(range(N_STEP, -1, -2), ("#c9d3e8", "#b5c2dd", "#a1b1d2", "#8da0c7", "#7990bc", "#657fb1"))]
-    d(box(S[0] - 1100, S[1] - 640, S[0] + 1100, S[1] + 640), "#4f9a48", 7); d(RING, "#dfe6f5", 5); d(Point(Q).buffer(655), "#141a3c", 6); d(BRIDGE, "#e8bf5a", 9, alpha=.9); d(PULPIT, "#e8bf5a", 9); d(flat(FEATHER, 110), "#dfe6f5", 4); d(plaza.LAND, "#24406b", 1); d(plaza.OLD["hall"], "#8d93a8", 1); d(plaza.OLD["ring"], "#8d93a8", 1); [d(plaza.jail(n), "#7a3b46", 1) for n in plaza.DOCK]
-    t(S, "STADIUM\nin a bowl, 160 deep", 15); t(Q, "SLITHER\non the hill +96", 14); t(J, "LONGJUMP\nover the sky", 13); t((S[0], S[1] - 860), "gallery of the guards", 10, "#0d1326"); t((-3300, 4250), "broken off", 11); t((-3200, 4860), "fallen feather = bridge", 10); t((-4850, 1600), "gate", 10); t((Q[0], 2540), "pulpit", 9, "#0d1326")
+    d(box(S[0] - 1100, S[1] - 640, S[0] + 1100, S[1] + 640), "#4f9a48", 7); d(RING, "#dfe6f5", 5); d(Point(Q).buffer(655), "#141a3c", 6); d(BRIDGE, "#e8bf5a", 9, alpha=.9); d(PULPIT, "#e8bf5a", 9); d(flat(FEATHER, 134), "#dfe6f5", 4); d(plaza.LAND, "#24406b", 1); d(plaza.OLD["hall"], "#8d93a8", 1); d(plaza.OLD["ring"], "#8d93a8", 1); [d(plaza.jail(n), "#7a3b46", 1) for n in plaza.DOCK]
+    t(S, "STADIUM\nin a bowl, 160 deep", 15); t(Q, "SLITHER\non the hill +96", 14); t(J, "LONGJUMP\nover the sky", 13); t((S[0], S[1] - 860), "gallery of the guards", 10, "#0d1326"); t((-3300, 4250), "broken off", 11); t((-3200, 4860), "north crossing", 10); t((-4850, 1600), "gate", 10); t((Q[0], 2540), "pulpit", 9, "#0d1326")
     a.set_xlim(-10080, 240); a.set_ylim(500, 5300); f.savefig(D + "/arena.png", dpi=62, bbox_inches="tight", facecolor="#0d1326")

@@ -37,6 +37,15 @@ CROSSINGS = {
     "upper": ((790,410,192), (2220,410,192)),
 }
 
+# Walk the four straight spans between turns, including both landings.
+def crossing_spans():
+    from arena_ground import FEATHER, LOW_Z
+    lengths = [math.dist(a,b) for a,b in zip(FEATHER,FEATHER[1:])]
+    points = [(*p,LOW_Z * max(0,1-sum(lengths[:i])/(sum(lengths)-180)))
+              for i,p in enumerate(FEATHER)]
+    return {f"north{i+1}": pair for i,pair in enumerate(zip(points,points[1:]))}
+
+
 # Both endpoints are outside the arch. Stop short of the moving jail doors.
 GATES = {
     "west": ((-2230,-485,0),(-2010,-485,0)),
@@ -83,7 +92,7 @@ if __name__ == "__main__":
     game.send("sv_cheats 1")
     fails = []
     gates = "--gates" in sys.argv
-    routes = CROSSINGS if "--courts" in sys.argv else GATES if gates else ROUTES
+    routes = {**CROSSINGS, **crossing_spans()} if "--courts" in sys.argv else GATES if gates else ROUTES
     for name in [arg for arg in sys.argv[1:] if arg not in ("--gates", "--courts")] or routes:
         a,b = routes[name]
         for way, source, dest in (("out" if routes is not ROUTES else "up",a,b), ("in" if routes is not ROUTES else "down",b,a)):
