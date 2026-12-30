@@ -24,6 +24,15 @@ João's goal for the whole map and its games is to make them feel like a world o
 - Keep the middle of each route open. Use planted edges and shade to frame a view. Avoid placing a copy of the same prop on every empty patch.
 - Review from the existing camera positions in `../pictures/district1.txt` and `../pictures/district1_arena.txt`. Images 1 through 10 document earlier builds. Images 11 through 14 show the December 30 build.
 
+## Stairs and walking routes
+
+Use `../pictures/district1_routes.txt` for close views of the stairs, the two ends of the west bridge and the arena approach. The earlier pictures in this folder document previous builds.
+
+- The west court, town, plaza and arena share a single perimeter. On a new connection, join the level surfaces before drawing the wall. Keep explicit openings at the docks, ramps and secret routes.
+- With a finished floor at each end, a flight with N vertical rises needs N minus one treads covering the entire run. Guard stairs have stone sides. Check the approach from below and the exit onto the deck.
+- Leave room for both the base and the capital of a supporting column. A center point on a safe floor can still leave half the base on a stair. Check game models inside the district too. The old west Colors sign crowded the stair. The Lasers desk now stands in a recess off the through route.
+- For a local solo check, wait until the flying jails land and the player can walk, then run `python projects/sky_islands/games/district1/stairs_test.py` with CS2 in front. This moves the tester. Optional route names select individual flights, e.g. `west chapel gallery`. It walks in both directions without jumping and checks the final position and height.
+
 ## How a game works here
 - The field is part of the street. Without a game everybody walks over it.
 - **Who stands on the field when a guard presses START plays.** Prisoners play, guards only if no prisoner stands there. Everybody else stays where he is.
@@ -51,7 +60,7 @@ Rule of `design/DESIGN.md`, not settled here: the first gun for prisoners at lea
 - **Twelve docks with the real jails** (finished models of `../jails`, only read). Eight on the ground, four big ones 450 higher with their own stairs. Same order as `design/layout.py`, turned so that the wide gap looks to District 1, then moved by hand: nothing is on a circle. Gates carry I to XII, like the hall of names and the beds.
 - **The well of the thirteenth:** the monster that was never caught. An eye looks up from the bottom (1000 deep), four golden rings turn over it, five chains, one is broken. Broken bridge over it, the gap is a jump of about 105. Who falls in comes back to the plaza.
 - The great angel floats over it with the halo. Round steps to the upper part (+96), a sun in the floor where everybody has to stand, a fountain, lawns, a ruined row of columns.
-- **Guards:** terrace with OPEN ALL JAILS, telescope and throne, own bridge from the armory. The button starts the descent sequence early. Otherwise it starts after 15 seconds (`CELLS_WAIT`).
+- **Guards:** terrace with OPEN ALL JAILS and a telescope, own bridge from the armory. The button starts the descent sequence early. Otherwise it starts after 15 seconds (`CELLS_WAIT`).
 - Prisoners wake up in the jails (28 places), guards in the hall. From the nearest dock (Whale) it is about 27 s on foot to the first gun (measured on the plan), the rule says at least 25.
 - The gate in the north leads to the arena.
 
@@ -66,7 +75,7 @@ João: "I'm not at home to test, build other district". Made alone, **not judged
 - Fitting a game of another addon: `make` in `fields.py` writes its materials, models and sound events into `jail_sky_games`, `common.sound_events` is made for that, `build.sh` compiles the ball. `classic.py` changes the addon when it is imported, `fit.field` puts it back.
 - Tests: `pictures/arena_play.py` (real: stands on 21 places, walks 8 ways, falls), `pictures/district_play.py OUT stadium slither longjump volleyball hockey` (real start), views in `pictures/district1_arena.txt` (own file: `pictures.sh` has no time for more than 54 views).
 
-**State of the arena, 2026-12-29:** last build ok, 120 checks of the simulator ok, 0 missing files, 67 small flickering places (mostly thin gold on marble). In CS2 with one player: all nine games of the map start (football, volleyball, hockey, Slither, Longjump and the four of District 1), 21 places stand at the planned height, 8 walks and the fall into the broken part work. The walk to Longjump ends on the foot of a column (17 high), that is right.
+**State of the arena, 2026-12-29:** last build ok, 120 checks of the simulator ok, 0 missing files, 67 small flickering places (mostly thin gold on marble). In CS2 with one player: all nine games of the map start (football, volleyball, hockey, Slither, Longjump and the four of District 1), 21 places stand at the planned height, 8 walks and the fall into the broken part work. The old walk to Longjump ended on a column foot. The December 30 route pass moved the supports away from the steps.
 Fps in five arena views, no vis: 66 to 72 on average, graphics card 8 to 11 ms, with the same 550 ms stalls of the unattended PC. **If CS2 is not in front it nearly stands still:** a player does not fall or walk. `tools/fps.py` brings it to the front, then test again.
 **Not tested:** more than one player, playing a game to its end here, guards against prisoners, the jump over the broken part, how it feels.
 
@@ -102,3 +111,9 @@ Fps on joao-victor in runs without a stall: hall 108, gallery 156, square 143. S
 Not tested: real players walking, guards against prisoners, the jumps of both secret ways (only the gaps are measured: 26 to 50).
 Secret ways: 1. behind stone I of the hall of names, stones in the clouds below the rope, up to the garden. 2. ring of feathers to the broken window of the hall. Pictures: `pictures/4_secret_ways.jpg`, `pictures/5_hall_of_sleep.jpg`.
 **The plaza is the heaviest place:** 9 to 10 ms of the graphics card per view in the last build (13 to 15 in the view from the road before), without vis. Things in the hall and small things in the jails are not drawn from far away. `pictures/plaza_play.py OUT` tests it for real: wake up in a jail, button, fall into the well.
+
+## Route verification 2026-12-30
+
+The test build passed 133 simulator checks and found all 189 referenced files. One player walked up and down all 13 routes in CS2 without jumping (26 passes with `stairs_test.py`). Group movement still needs a multiplayer check. The surface checker flagged 58 possible flicker spots, including thin trim against marble. The test build skips visibility and navigation.
+
+See pictures 15 through 20 for the arena, chapel, gate, west stairs, Dragon and gallery. Images 16a and 18a show the desk and sign before their moves during this pass. The camera list is in `../pictures/district1_routes.txt`.

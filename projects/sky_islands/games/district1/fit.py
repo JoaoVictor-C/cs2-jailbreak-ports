@@ -85,7 +85,10 @@ def colors(src):
     """the square: floor, pit, clock and the four big signs. The signs stand on columns, so that people walk below them"""
     def swap(old, new): nonlocal src; assert src.count(old) == 1, (src.count(old), old[:60]); src = src.replace(old, new)
     a, b = src.index("# ---------------------------------------------------------------- the island: a ring"), src.index("# ---------------------------------------------------------------- four towers with a sign each"); src = src[:a] + "B = H + 16\n" + src[b:]
-    a, b = src.index("# ---------------------------------------------------------------- guard stand"), src.index("# parts that wait under the pit"); src = src[:a] + "DESKS = []\n" + src[b:]; up = 90
+    a, b = src.index("# ---------------------------------------------------------------- guard stand"), src.index("# parts that wait under the pit"); src = src[:a] + "DESKS = []\n" + src[b:]; up = 124
+    # Keep all four columns inside the return lanes. At 700 the west post
+    # sits beside the first stair and the south sign cuts the guard bridge.
+    swap("D, px = 700, 26", "D, px = 538, 26")
     swap("min(q[1] for q in p), z0), (max(q[0] for q in p), max(q[1] for q in p), z1)", f"min(q[1] for q in p), z0 + {up}), (max(q[0] for q in p), max(q[1] for q in p), z1 + {up})"); swap("0, 420, 18)", f"0, {420 + up}, 18)"); swap('if n != "STAR":', "if True:"); swap("448 + 10 * s_", f"{448 + up} + 10 * s_"); swap("sy * (D - 4), 520)", f"sy * (D - 4), {520 + up})")
     swap("D, D + 24), DARK);", "D, D + 24), DARK); g.block(*slab(-190, 190, 0, 420, D + 24, D + 28), MARBLE); gold(slab(-195, -190, 0, 420, D - 3, D + 28), slab(190, 195, 0, 420, D - 3, D + 28)); h.torus(g, (sx * (D + 29), sy * (D + 29), 330), 92, 5, (sx, sy, 0), GOLD, 40, 8);")        # people see the back of them too
     swap("p = lambda z: (sx * (D - 2), sy * (D - 2), z)", f"p = lambda z: (sx * (D - 2), sy * (D - 2), z + {up})"); swap("right[1] * u, z, j])     # Simon", f"right[1] * u, z + {up}, j])     # Simon"); return src
@@ -94,7 +97,11 @@ def dodge(src):
     def swap(old, new): nonlocal src; assert src.count(old) == 1, (src.count(old), old[:60]); src = src.replace(old, new)
     swap("(0, 0, 0), 430, 9, (1, 0, 0), SHINE", "(0, 0, 0), 310, 9, (1, 0, 0), SHINE"); swap("(0, 430 * math.cos(math.radians(a)), 430 * math.sin(math.radians(a)) - 26)", "(0, 310 * math.cos(math.radians(a)), 310 * math.sin(math.radians(a)) - 26)"); swap("y=s * 500, z=-300", "y=-950 + s * 150, z=-300"); return src
 def lasers(src):
-    assert src.count("sx * (A + 90), sy * (A + 90)") == 1; return src.replace("sx * (A + 90), sy * (A + 90)", "sx * (A + 76), sy * (A + 76)")
+    # Only the far pair has space for a crystal. Keep the guard bridge,
+    # stair landing, and side entrance free on the near side.
+    assert src.count("for sy in (-1, 1):") == 1
+    return src.replace("for sy in (-1, 1):", "for sy in (1,):").replace(
+        "sx * (A + 90), sy * (A + 90)", "sx * (A + 76), sy * (A + 76)")
 def cut(src, start, end, new=""):
     """from the line with `start` to the line with `end`"""
     assert src.count(start) == src.count(end) == 1, (src.count(start), src.count(end), start); a, b = src.index(start), src.index(end); return src[:src.rindex("\n", 0, a) + 1] + new + src[src.rindex("\n", 0, b) + 1:]

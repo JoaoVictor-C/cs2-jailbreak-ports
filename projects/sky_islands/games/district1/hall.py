@@ -78,7 +78,9 @@ def build(g, slab, rock, rect, poly, panes, dark, own, turning):
     # the gate, it goes up into the wall
     a, b, high = GATE; c = ((a + b) / 2, 12, Z + high / 2); k = 9; g.brush("armory_door", [g.cubes([((a + 5 + (b - a - 15) / k * i, 9, Z + 1), (a + 10 + (b - a - 15) / k * i, 15, Z + high - 1)) for i in range(k + 1)] + [((a, 7.5, Z + q), (b, 16.5, Z + q + 6)) for q in (8, 72, 134)], GOLD), g.cube((a, 9, Z + 1), (b, 15, Z + high - 1), "materials/tools/toolsplayerclip.vmat")], at=c); gates = [dict(name="armory_door", at=list(c), to=[c[0], c[1], c[2] + high - 8])]
     # gallery: over the west beds and along the north wall, stairs in the south west
-    for i in range(11): g.block((IN[0], 50 + 20 * i, Z + max(0, 16 * i - 40)), (-2206, 70 + 20 * i, Z + 16 * (i + 1)), MARBLE)
+    # A full landing at the foot lets a player turn into the stair from the aisle.
+    for i in range(10):
+        g.block((IN[0], 90+18*i, Z), (-2206, 108+18*i, Z+16*(i+1)), MARBLE)
     slab(poly([(IN[0], 270), (-2112, 270), (-2112, 1336), (IN[1], 1336), (IN[1], IN[3]), (IN[0], IN[3])]), Z + UP - 16, Z + UP, PAVE); g.block((-2112, 270, Z + UP - 12), (-2108, 1336, Z + UP - 4), GOLD); g.block((-2112, 1332, Z + UP - 12), (IN[1], 1336, Z + UP - 4), GOLD)
     for lo, hi in (((-2122, 280), (-2112, 1336)), ((-2206, 270), (-2112, 280)), ((-2112, 1336), (IN[1], 1346))): g.block((*lo, Z + UP), (*hi, Z + UP + 32), MARBLE); g.block((lo[0] - 1.5, lo[1] - 1.5, Z + UP + 32), (hi[0] + 1.5, hi[1] + 1.5, Z + UP + 37), GOLD)
     for x in (NL, NR): h.column(g, x, 1360, Z, UP - 16, 16)
@@ -125,8 +127,9 @@ def build(g, slab, rock, rect, poly, panes, dark, own, turning):
     # in the middle: a sword nobody can lift, a carpet, sheep to count
     y = 1130; h.lathe(g, (MID, y, Z), [(30, 40), (52, 34), (60, 22), (78, 16), (84, 0)], [MARBLE, MARBLE, GOLD, MARBLE], 28, "default"); g.model("angel_sword", (MID, y, Z + 200), 270, 1.75, solid=False); h.torus(g, (MID, y, Z + 420), 70, 6, (0, 0, 1), SHINE, 48, 10)
     slab(rect(MID - 62, 90, MID + 62, 1030), Z - 4, Z + 1, carpet, GOLD, physics="none"); [slab(rect(MID + o - 3, 90, MID + o + 3, 1030), Z - 4, Z + 1.5, GOLD, GOLD, physics="none") for o in (-65, 65)]
-    g.model("sheep", (-2165, 1345, Z), 135, .9)
-    g.model("harp", (-2230, 1420, Z), 300, 1.2); g.model("armor", (-2060, 60, Z), 60, 1.0); g.model("armor", (-1470, 62, Z), 120, 1.0); g.model("candle_tree", (-2010, 1290, Z), 0, .9); g.model("candle_tree", (-1735, 1290, Z), 0, .9); g.model("telescope", (-1335, 730, Z), 0, 1.0)
+    # Leave the stair foot, gallery return and bed aisles open.
+    g.model("harp", (-2230, 1420, Z), 300, 1.0, solid=False)
+    g.model("telescope", (-1335, 730, Z), 0, 1.0, solid=False)
     for i, (x, y, z, r) in enumerate(STONES): p = [(x + r * math.cos(2 * math.pi * k / 9 + .3 * i), y + r * math.sin(2 * math.pi * k / 9 + .3 * i)) for k in range(9)]; slab(poly(p), z - 22, z, PAVE); rock(p, z - 23, 100, 80 + i)
     for y in (180, 520, 860, 1220): g.lamp((MID, y, Z + 350), 730, 980, "220 231 255"); g.lamp((NR + 130, y, Z + 250), 350, 650, "255 225 187")
     for y in (420, 780, 1140): g.lamp((NL - 110, y, Z + 140), 230, 520, "255 234 208"); g.lamp((NL - 100, y, Z + 370), 420, 700, "255 242 226")

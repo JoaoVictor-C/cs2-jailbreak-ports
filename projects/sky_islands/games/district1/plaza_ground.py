@@ -1,5 +1,5 @@
 """The plaza west of District 1: twelve monster jails stand in their docks around the well of the thirteenth. Plan, sizes and check: ../../design/plaza.py (run it after every change of the outline). NOTES.md
-The jails are finished models of ../jails (its models must be compiled in the same addon). Here they only stand in the dock with doors that the guards open. Their games and the dance through the sky live in the test map `jails`."""
+The jails are finished models of ../jails (its models must be compiled in the same addon). District 1 flies the jails as a group. Individual cell games remain in the test map `jails`."""
 import json, math, os, random, struct, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "design"))
 import shapely
@@ -43,7 +43,7 @@ def materials():
     glow("d1_eye", picture=Image.fromarray(np.clip(c, 0, 255).astype("u1")))
 def build(g, K, src):
     """K = the tools of build_district1.py. Gives the doors of the jails, the button and where fallen people come back"""
-    slab, turned, statue, curb, chain, arch, steps, own, turning, R = (K[q] for q in "slab turned statue curb chain arch steps own turning R".split()); DARK = M("dark"); ground = LAND.difference(WELL)
+    slab, turned, curb, chain, arch, steps, own, turning, R = (K[q] for q in "slab turned curb chain arch steps own turning R".split()); DARK = M("dark"); ground = LAND.difference(WELL)
     # ------------------------------------------------ ground, the upper part with round steps, and the rock with the shaft of the well
     slab(ground, -60, 0, PAVE); slab(TOP, 0, 96, PAVE); last = TOP; busy = unary_union([WELL.buffer(50), *[TONGUE[n] for n in TONGUE if DOCK[n][2] == 0]])
     for k in range(1, 8): p = TOP.buffer(30 * k, join_style=1, quad_segs=3).intersection(ground).difference(busy).simplify(1.5); slab(p.difference(last), 0, 96 - 12 * k, MARBLE); last = last.union(p)
@@ -85,12 +85,15 @@ def build(g, K, src):
     for n, (r0, z0) in dict(whale=(1520, 0), hand=(1470, 96), kraken=(1420, 0), dragon=(1475, 0)).items():
         a, r, z = DOCK[n]; k = round((z - z0) / 15); r1 = r - 250; deep = (r1 - r0) / k; q = data(src, n); front = q["front"]; print("stairs", n, k, "steps", round(deep, 1), "deep")
         for i in range(k): turned(*spot(a, r0 + deep * (i + .5)), max(z0, z0 + (z - z0) * (i + 1) / k - 120) if i > 5 else z0, z0 + (z - z0) * (i + 1) / k - (0 if i < k - 1 else .6), deep, 200, a, MARBLE)
-        for s in (-1, 1):
-            for i in range(1, 6): m = i / 6; x = spot(a, r0 + (r1 - r0) * m, s * 112); zz = z0 + (z - z0) * m; h.lathe(g, (*x, zz - 110), [(7, 178), (16, 168), (16, 160), (10, 154), (12, 20), (20, 0)], [GOLD, GOLD, MARBLE, MARBLE, GOLD], 14, "default")
+        # A continuous stone stringer follows each side of the stair.
+        for side in (-110, 110):
+            left, right = side - 10, side + 10
+            K["ramp"]((spot(a,r0,left),spot(a,r0,right)),
+                      (spot(a,r1,left),spot(a,r1,right)),z0+34,z+34,MARBLE)
         l = flat([spot(a, r1), spot(a, r)], 420).difference(flat([spot(a, r1 - 5), spot(a, r1 + 90)], 900).difference(flat([spot(a, r1 - 9), spot(a, r1 + 95)], 260)))
         if n == "dragon":        # its jail has a round front
             o = spot(a, r + front); l = flat([spot(a, r1), spot(a, r + 60)], 520).difference(Point(o).buffer(front - 14, 24)); lip = Point(o).buffer(front - 14, 24).difference(Point(o).buffer(front - 41, 24)).intersection(flat([spot(a, r1), spot(a, r + 60)], 520)); slab(lip, z - 6, z, GOLD, GOLD)
-        l = max(getattr(l, "geoms", [l]), key=lambda q: q.area); slab(l, z - 50, z, PAVE); rk = [(x, y) for x, y in shapely.geometry.polygon.orient(l.convex_hull.buffer(-6).segmentize(70)).exterior.coords[:-1]]; art.island(g, rk, z - 51, 520, 60 + k, IVORY, rock=IVORY); gate(n, z, 120 if n != "dragon" else 150)
+        l = max(getattr(l, "geoms", [l]), key=lambda q: q.area); slab(l, z - 50, z, PAVE); rk = [(x, y) for x, y in shapely.geometry.polygon.orient(l.convex_hull.buffer(-6).segmentize(70)).exterior.coords[:-1]]; art.island(g, rk, z - 51, 520, 60 + k, IVORY, rock=IVORY); gate(n, z, 108, wide=108)
     # ------------------------------------------------ the twelve jails
     DOORS, cells, flights = [], 0, []
     for n in DOCK:
@@ -109,19 +112,17 @@ def build(g, K, src):
         for i, p in enumerate(q.get("fires", [])): parts.append([f"cell_{n}_fire_{i}", *w(p), 0, 0]); g.fx(f"cell_{n}_fire_{i}", "particles/burning_fx/env_fire_tiny.vpcf", w(p)); setp(g.E, g.E[g.b.kids[-1]], "start_active", 1)
         cells += 1
     # ------------------------------------------------ the terrace of the guards, with the button for all doors, and their bridge to the armory
-    deck = unary_union([TERRACE, WALK]).simplify(2); slab(deck, DECK - 24, DECK, PAVE); slab(deck.buffer(5, join_style=2).difference(deck.buffer(-1, join_style=2)).difference(K["WALK"].buffer(8)), DECK - 14, DECK - 5, GOLD, GOLD, physics="none"); sx, sy = at(1150, 212)
-    stair = rect(sx - 210, sy, sx, sy + 130); dock_ = unary_union([rect(sx - 30, sy + 8, sx + 70, sy + 122), K["WALK"].buffer(12), flat([(-1800, -130), (-1700, -110)], 118)]); base = rect(sx, sy, sx + 130, sy + 130); slab(base.difference(deck), DECK - 24, DECK, PAVE); deck = deck.union(base)
+    deck = unary_union([TERRACE, WALK]).difference(rect(*at(900,196), *at(1150,358))).simplify(1); slab(deck, DECK - 24, DECK, PAVE); slab(deck.buffer(5, join_style=2).difference(deck.buffer(-1, join_style=2)).difference(K["WALK"].buffer(8)), DECK - 14, DECK - 5, GOLD, GOLD, physics="none"); sx, sy = at(1150, 212)
+    stair = rect(sx - 210, sy, sx, sy + 130); dock_ = unary_union([rect(sx - 30, sy - 2, sx + 70, sy + 132), K["WALK"].buffer(12), flat([(-1800, -130), (-1700, -110)], 118)]); base = rect(sx, sy, sx + 130, sy + 130); slab(base.difference(deck), DECK - 24, DECK, PAVE); deck = deck.union(base)
     rail = deck.difference(deck.buffer(-10, join_style=2)).difference(dock_); slab(rail, DECK, DECK + 30, MARBLE); slab(rail.buffer(1.5, join_style=2), DECK + 30, DECK + 34, GOLD, GOLD, physics="none"); steps(sx - 210, sy, sx, sy + 130, "-x", DECK, 0, 12, flush=1)
-    for x, y in ((1230, 200), (1500, 172), (1740, 215), (1500, 590), (1340, 535), (1620, 480)): x, y = at(x, y); LAND.buffer(-26).contains(Point(x, y)) and h.column(g, x, y, 0, DECK - 24, 18)
+    for x, y in ((1500, 225), (1740, 265), (1500, 555), (1360, 500)):
+        x, y = at(x, y)
+        foot = Point(x, y).buffer(28)
+        if LAND.contains(foot) and deck.contains(foot) and not stair.buffer(80).intersects(foot):
+            h.column(g, x, y, 0, DECK - 24, 18)
     bx, by = at(1330, 290); h.lathe(g, (bx, by, DECK), [(17, 46), (21, 42), (12, 36), (10, 12), (19, 6), (21, 0)], [GOLD, GOLD, MARBLE, GOLD, MARBLE], 24, "default"); g.model("prism_a", (bx, by, DECK + 58), 0, .3, solid=False); g.text("OPEN ALL JAILS", (bx + 14.5, by, DECK + 25), 0, .13, "150 100 28 255", "open_text", 64)
-    tx, ty = at(1560, 420); g.model("throne_white", (tx, ty, DECK), 200, 1.0, solid=True); g.model("telescope", (*at(1250, 455), DECK), 170, 1.0); [g.model("candle_tree", (*at(x, y), DECK), 0, .9, solid=False) for x, y in ((1455, 470), (1640, 300))]
-    # ------------------------------------------------ the way to District 1
-    for a, b in ((ROAD.exterior.coords[0], ROAD.exterior.coords[3]), (ROAD.exterior.coords[1], ROAD.exterior.coords[2])):
-        l = math.dist(a, b); yaw = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])); up = 1 if a[1] > -500 else -1
-        for i in range(5):
-            t = (i + .5) / 5; x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - up * 12
-            if (i + up) % 4 != 2: turned(x, y, 0, 34, l / 5 * .9, 16, yaw, MARBLE); turned(x, y, 34, 39, l / 5 * .84, 20, yaw, GOLD)
-            if i % 2 == 0: g.model("lantern", (x, y - up * 40, 0), 90 if up < 0 else 270, 1.1)
+    # Keep the switch and staircase clear. The telescope overlooks the plaza.
+    g.model("telescope", (*at(1460, 500), DECK), 170, 1.0, solid=False)
     art.island(g, [(x, y) for x, y in shapely.geometry.polygon.orient(ROAD.buffer(-14).segmentize(90)).exterior.coords[:-1]], -61, 360, 33, IVORY, rock=IVORY)
     # ------------------------------------------------ things on the ground: the sun where everybody has to stand, water, lawns, statues, a ruined row of columns
     sun = at(770, -330); h.disc(g, sun, 285, -8, 1.4, h.PLAZA, GOLD, 48, True, "none"); h.torus(g, (*sun, 1), 296, 5, (0, 0, 1), GOLD, 64, 6)
@@ -141,21 +142,12 @@ def build(g, K, src):
                     g.prop(art.MODEL["tree"], (root.x, root.y, 1), 32 + k * 55, .64, probed=True)
                     q = q.difference(root.buffer(18))
             grove(g, q, 5, 540 + k, math.ceil(q.area / 5600))
-    for i in range(9):          # a row of columns that once was a hall, along the south
-        a = -103 + 4.6 * i; x, y = spot(a, 1290 + 60 * math.sin(i * 1.3)); k = (1, 1, .55, 1, .3, 1, 1, .7, 1)[i]
-        if keep.buffer(24).contains(Point(x, y)) or not LAND.buffer(-50).contains(Point(x, y)): continue
-        if k == 1: h.column(g, x, y, 0, 290, 21)
-        else: h.lathe(g, (x, y, 0), [(9, 290 * k + 9), (18, 290 * k), (21, 26), (24, 24), (24, 18), (29, 16), (29, 0)], [MARBLE, MARBLE, GOLD, GOLD, MARBLE, MARBLE], 14, "default")
-    for x, y, yaw, l in ((-120, -1130, 20, 150), (60, -1225, 75, 100), (420, -980, 130, 120), (-1180, -330, 40, 110), (1180, 40, 15, 90)): turned(*at(x, y), 0, 42, l, 46, yaw, MARBLE)
-    statue(*at(120, 1500), 0, 250, .95)
     # The tree and low wall frame the left of the entrance from the west arch.
     border(g, slab, [at(x,y) for x,y in ((1170,-380),(1290,-540),(1470,-490),(1650,-376),(1380,-295))],
            0, 619, (*at(1360,-415), 84, 1.12))
-    # Three braziers make a deliberate approach to the well; six scattered
-    # identical fires turned the plaza into an asset showroom.
-    for x, y in ((1010, 130), (-1080, -760), (-120, 860)): g.model("brazier", (*at(x, y), 0), 0, 1.05); g.lamp((*at(x, y), 190), 135, 520, "255 224 184"); g.fx(f"plaza_fire_{x}", "particles/burning_fx/env_fire_small.vpcf", (*at(x, y), 95)); setp(g.E, g.E[g.b.kids[-1]], "start_active", 1)
     # ------------------------------------------------ the edge, the gate in the north to the arena, clouds and light
-    o = [(round(x, 1), round(y, 1)) for x, y in shapely.geometry.polygon.orient(LAND.difference(rect(-2705, -700, -2000, -200)).simplify(8)).exterior.coords[:-1]]; curb(o, 0, [*TONGUE.values(), NORTH.buffer(30), TOP.buffer(230), ROAD.buffer(30), rect(-2780, -760, -2600, -240), *[flat([spot(a, 1300), spot(a, 1700)], 260) for a in (47.6, -137.5, -46.5)]], 21, .3); o = [(round(x, 1), round(y, 1)) for x, y in shapely.geometry.polygon.orient(TOP.simplify(8)).exterior.coords[:-1]]; curb(o, 96, [ground.difference(TOP).buffer(20), *[TONGUE[n].buffer(20) for n in ("serpent", "spider")], flat([spot(138, 1300), spot(138, 1700)], 260)], 22, .3)
+    curb(list(TOP.exterior.coords)[:-1], 96, [ground.difference(TOP).buffer(20),
+        TONGUE["serpent"], TONGUE["spider"], flat([spot(138,1300),spot(138,1700)],260)])
     nx, ny = at(20, 1870)
     for s in (-1, 1): h.column(g, nx + s * 150, ny, 0, 380, 26)
     g.block((nx - 200, ny - 30, 380), (nx + 200, ny + 30, 412), MARBLE); g.block((nx - 208, ny - 36, 412), (nx + 208, ny + 36, 424), GOLD); h.torus(g, (nx, ny, 510), 66, 7, (0, 1, 0), SHINE, 40, 10);

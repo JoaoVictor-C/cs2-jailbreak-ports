@@ -1,0 +1,76 @@
+"""Walk both ways across the stair landings in a solo local District 1 session.
+Run after the jails have landed, with CS2 in the foreground. No jumping.
+"""
+import math
+import re
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools"))
+from cs2_console import Game
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import plaza_ground as plaza
+
+# Endpoints are on level ground, beyond the first and last tread.
+ROUTES = {
+    "armory": ((-2258, 55, 192), (-2258, 313, 368)),
+    "gallery": ((-4495, 2050, 0), (-4495, 2475, 192)),
+    "lookout": ((-1380, 2690, -96), (-1970, 2690, 192)),
+    "pulpit": ((-7000, 2545, 96), (-7300, 2545, 192)),
+    "hill": ((-6790, 2662, 96), (-6560, 2524, 192)),
+    "west": ((-1185, 150, 0), (-1185, -330, 192)),
+    "chapel": ((1570, 410, 64), (1210, 410, 192)),
+    "terrace": ((-3990, -163, 0), (-3650, -163, 192)),
+    "dodge": ((-450, -1700, -160), (-450, -1370, 0)),
+}
+for name, start in dict(whale=1520, hand=1470, kraken=1420, dragon=1475).items():
+    angle, radius, height = plaza.DOCK[name]
+    ROUTES[name] = ((*plaza.spot(angle,start-68), 96 if name=="hand" else 0),
+                    (*plaza.spot(angle,radius-180), height))
+
+
+def walk(game, a, b):
+    length = math.dist(a[:2], b[:2])
+    dx, dy = ((b[i]-a[i])/length for i in range(2))
+    yaw = math.degrees(math.atan2(dy, dx))
+    game.send("noclip 1")
+    game.send(f"setpos_exact {a[0]} {a[1]} {a[2]+8}; setang_exact 0 {yaw} 0")
+    game.hear(.2)
+    game.send("noclip 0")
+    game.hear(.55)
+    best, last = -1, None
+    try:
+        game.send("+forward")
+        end = time.monotonic() + 3 + length/110
+        while time.monotonic() < end:
+            game.send("getpos_exact")
+            samples = re.findall(r"setpos_exact (\S+) (\S+) ([^;\s]+)",game.hear(.12))
+            for sample in samples:
+                x,y,z = map(float,sample)
+                along = (x-a[0])*dx + (y-a[1])*dy
+                off = abs((x-a[0])*dy - (y-a[1])*dx)
+                if along >= best:
+                    best, last = along, list(map(round,(x,y,z)))
+                if along >= length-30 and off < 36 and abs(z-b[2]) < 8:
+                    return True, last
+                if off > 160 or z < min(a[2],b[2])-65:
+                    return False, last
+        return False, last
+    finally:
+        game.send("-forward")
+        game.hear(.2)
+
+
+if __name__ == "__main__":
+    game = Game()
+    game.send("sv_cheats 1")
+    fails = []
+    for name in sys.argv[1:] or ROUTES:
+        a,b = ROUTES[name]
+        for way, source, dest in (("up",a,b), ("down",b,a)):
+            ok, where = walk(game,source,dest)
+            print(name, way, "OK" if ok else "FAIL", where, flush=True)
+            if not ok:
+                fails.append((name,way))
+    sys.exit(bool(fails))

@@ -50,10 +50,29 @@ def ramp(a, b, za, zb, mat=PAVE):
         for i in range(3): j = (i + 1) % 3; q = [lo[i], lo[j], w[j], w[i]]; v = normal(q); f.append((v, q, 1, art.wrap(v, 512)))
         g.b.link(g.b.mesh(f, [mat, MARBLE], "default"))
 def steps(x0, y0, x1, y1, way, z0, z1, n, deep=60, flush=0):
-    """from z0 at the beginning to z1 at the end of the rectangle. way = +x -x +y -y. flush = 1: the last step is the floor itself"""
-    for i in range(n - flush):
-        a, b = i / n, (i + 1) / n; z = z0 + (z1 - z0) * (i + (z1 > z0)) / n; z = z if z1 > z0 else z0 + (z1 - z0) * (i + 1) / n; a, b = (a, b) if way[0] == "+" else (1 - b, 1 - a)
-        r = ((x0 + (x1 - x0) * a, y0), (x0 + (x1 - x0) * b, y1)) if way[1] == "x" else ((x0, y0 + (y1 - y0) * a), (x1, y0 + (y1 - y0) * b)); g.block((*r[0], z - deep), (*r[1], z), MARBLE)
+    """With two existing landings, n risers need n-1 treads spanning the entire run."""
+    count = n - flush
+    rise = (z1 - z0) / n
+    assert count > 0 and abs(rise) <= 16
+    for i in range(count):
+        k = i if way[0] == "+" else count - 1 - i
+        a, b = k / count, (k + 1) / count
+        if way[1] == "x":
+            lo, hi = (x0+(x1-x0)*a, y0), (x0+(x1-x0)*b, y1)
+        else:
+            lo, hi = (x0, y0+(y1-y0)*a), (x1, y0+(y1-y0)*b)
+        z = z0 + rise * (i+1)
+        g.block((*lo, z-deep), (*hi, z), MARBLE)
+    if flush:
+        # A continuous side to the flight, outside the usable width.
+        low, high = (z0, z1) if way[0] == "+" else (z1, z0)
+        if way[1] == "x":
+            for left, right in ((y0-10,y0),(y1,y1+10)):
+                ramp(((x0,left),(x0,right)), ((x1,left),(x1,right)), low+28,high+28,MARBLE)
+        else:
+            for left, right in ((x0-10,x0),(x1,x1+10)):
+                ramp(((left,y0),(right,y0)), ((left,y1),(right,y1)), low+28,high+28,MARBLE)
+
 def rock(outline, top, deep, seed, hole=None, c=None, size=500, down=-420):
     """pale rock below an isle. hole = a shaft around c, for the pit of Colors"""
     p = Polygon(outline).buffer(12, join_style=2); cx, cy = c or p.centroid.coords[0]; A = sorted({round(math.degrees(math.atan2(y - cy, x - cx)) % 360, 1) for x, y in list(p.exterior.coords)[:-1]} | {i * 7.5 for i in range(48)} | ({45., 135., 225., 315.} if hole else set())); A = [a for a, b in zip(A, [-9] + A) if a - b > 1.5 or a in (45, 135, 225, 315)]
@@ -73,7 +92,7 @@ ROAD = [(-2150, -640), (-1290, -560), (-1290, -130), (-2150, -330)]; CHAPEL = [(
 GLASS = rect(-816, -216, 116, 716); NET = rect(904, 554, 1756, 1406); NOTCH = rect(-560, -1700, -340, -1440); WATCHER = (330, -450)
 HALLS = dict(whole=[(-1180, 780), (-930, 820), (-930, 1220), (-1080, 1240)], cracked=[(-760, 1010), (-330, 1010), (-330, 1420), (-700, 1380)], open=[(-130, 1080), (330, 1000), (330, 1300), (-60, 1420)], chains=[(-1010, -1220), (-650, -1290), (-650, -880), (-1130, -880)], fallen=[(1740, -1220), (2060, -1160), (2060, -860), (1780, -900)])
 flat = lambda pts, w: LineString(pts).buffer(w / 2, cap_style=2, join_style=2)
-WALK = unary_union([flat([(-1180, -330), (-720, -540), (-150, -640), WATCHER], 140), flat([WATCHER, (480, -300), (500, 330)], 140), flat([(500, 320), (735, 410), (1280, 410)], 100), flat([(-150, -640), (-330, -1360)], 120), rect(-1265, -400, -1105, -260), Point(WATCHER).buffer(170, 12), flat([(-1250, -330), (-1400, -312), (-1600, -225), (-1740, -120), (-1740, -40)], 116)])
+WALK = unary_union([flat([(-1180, -330), (-720, -540), (-150, -640), WATCHER], 140), flat([WATCHER, (480, -300), (500, 330)], 140), flat([(500, 320), (735, 410), (1280, 410)], 100), rect(940,410,1110,543), flat([(-150, -640), (-330, -1360)], 120), rect(-1265, -400, -1105, -260), Point(WATCHER).buffer(170, 12), flat([(-1250, -330), (-1400, -312), (-1600, -225), (-1740, -120), (-1740, -40)], 116)])
 town = Polygon(TOWN).difference(GLASS).difference(NOTCH); nave = Polygon(NAVE).difference(NET)
 NAMES = LineString([(425, -1205), (370, -1270), (335, -1350), (205, -1405), (70, -1430), (-45, -1400), (-175, -1428)]); BAD = []
 SRC = os.path.join(CS2, "content", "csgo_addons", "jail_sky_games"); T = [(-2050 + 75 * i, y, 4, 5) for i in range(8) for y in (-440, -500)]; CELLS = plaza.jails(SRC); CT = hall.SPAWN
@@ -90,7 +109,10 @@ slab(town, -60, 0, PAVE); rock(TOWN, -61, 1500, 3, True, AT["colors"][:2]); slab
 for i, (x, y, r, z) in enumerate(STONES): p = [(x + r * R.uniform(.85, 1.05) * math.cos(a), y + r * R.uniform(.85, 1.05) * math.sin(a)) for a in (2 * math.pi * k / 9 for k in range(9))]; slab(Polygon(p).convex_hull, z - 24, z, PAVE); rock(p, z - 25, r * 2.4, 20 + i)
 # A broad, level gathering court inside the west gate. Keep the arch and
 # the junction with the plaza at their original widths.
-west = [ROAD[0], (-2010, -798), (-1510, -798), ROAD[1], ROAD[2], (-1990, -240), ROAD[3]]
+# Use the exact endpoints of the plaza bridge and the sloped west edge of town.
+join = sorted((x,y) for x,y in plaza.LAND.exterior.coords[:-1] if x == plaza.LAND.bounds[2])
+west = [join[0], (-2010,-798), (-1510,-798), (-1297,-560),
+        (-1282,-110), (-1990,-240), join[-1]]
 slab(Polygon(west), -40, 0, PAVE)
 sanctuary.border(g, slab, [(-2010,-768),(-1530,-768),(-1460,-673),(-1740,-705),(-1920,-655)], 0, 706, (-1900,-720,32,.76))
 sanctuary.border(g, slab, [(-1770,-243),(-1450,-182),(-1380,-196),(-1460,-302),(-1610,-322)], 0, 702)
@@ -99,28 +121,35 @@ sanctuary.border(g, slab, [(1225,28),(1270,2),(1440,195),(1236,268),(1180,168)],
 ramp(((440, 590), (455, 860)), ((735, 620), (735, 900)), 0, 64); ramp(((1880, -110), (2110, -130)), ((1870, 180), (2100, 170)), 0, 64)
 steps(-560, -1650, -340, -1440, "-y", 0, -160, 10)
 slab(flat([(1480, -950), (1700, -780), (1960, -640), (2010, -330), (1990, -110)], 130).intersection(Polygon(GARDEN)), -8, 1.2, PAVE)        # the path in the garden
-def statue(x, y, z, yaw, size=1.0, tall=70, model=None):
-    turned(x, y, z, z + 12, 84, 84, yaw, MARBLE); turned(x, y, z + 12, z + tall, 58, 58, yaw, MARBLE); turned(x, y, z + tall, z + tall + 7, 68, 68, yaw, GOLD)
-    g.model(model, (x, y, z + tall + 7), yaw, size, solid=False) if model else g.prop(h.ANGEL, (x, y, z + tall + 7), yaw, size)
-# The west arch opens directly onto Colors. Keep its sightline clear.
-statue(260, 760, 0, 214, .95)
-# low broken walls along the edge: they stop a careless step, and there are gaps
-def curb(outline, z, keep, seed, miss=.34):
-    Q = random.Random(seed); keep = unary_union(keep).buffer(30); c = outline + outline[:1]
-    for a, b in zip(c, c[1:]):
-        l = math.dist(a, b); n = max(1, round(l / 108)); yaw = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])); nx, ny = -(b[1] - a[1]) / l, (b[0] - a[0]) / l
-        for i in range(n):
-            t = (i + .5) / n; x, y = a[0] + (b[0] - a[0]) * t + nx * 14, a[1] + (b[1] - a[1]) * t + ny * 14
-            if Q.random() < miss or Point(x, y).buffer(50).intersects(keep): continue
-            high = Q.choice((26, 32, 38, 38)); turned(x, y, z, z + high, l / n * Q.uniform(.8, .97), 16, yaw, MARBLE); high == 38 and turned(x, y, z + 38, z + 43, l / n * .8, 20, yaw, IVORY)
+def curb(outline, z, keep):
+    """One continuous inward strip. Cut openings only at actual connections."""
+    land = Polygon(outline).buffer(0)
+    edge = land.difference(land.buffer(-16, join_style=2))
+    edge = edge.difference(unary_union(keep).buffer(12, join_style=2))
+    for part in getattr(edge, "geoms", [edge]):
+        if part.area >= 16 * 36:
+            slab(part, z, z+34, IVORY, MARBLE)
+
 bridge = rect(480, -1022, 1520, -878); cause = Polygon([(440, 590), (735, 620), (735, 900), (455, 860)]); link = Polygon([(1880, -110), (2110, -130), (2100, 170), (1870, 180)])
-curb(TOWN, 0, [rect(480, -1240, 540, -1160), bridge, cause, Polygon(ROAD), NOTCH, rect(-420, 1560, -250, 1700), flat([(440, -1190), (230, -1420), (-190, -1470)], 40)], 1); curb(NAVE, 64, [cause, link, Polygon(CHAPEL)], 2); curb(GARDEN, 0, [rect(1450, -1330, 1560, -1230), bridge, link], 3, .55); curb(RING, 320, [rect(-1250, 1640, -1000, 1800), rect(-1700, 1720, -1500, 1880)], 4, .5)
-for a, b in [(west[i], west[i+1]) for i in (0, 1, 2, 4, 5)]:
-    l = math.dist(a, b); yaw = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
-    count = max(1, round(l / 115))
-    for i in range(count): t = (i + .5) / count; x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t; i != 5 and turned(x, y, 0, 34, l / count * .9, 14, yaw, MARBLE)
+# Generate the waist-high wall once, after joining all ground-level land.
+# Cutting individual islands at a buffered road left visible gaps at both ends.
+perimeter = unary_union([Polygon(TOWN), Polygon(west), plaza.LAND, arena.APPROACH, arena.MAIN])
+perimeter = perimeter.buffer(1,join_style=2).buffer(-1,join_style=2)
+assert perimeter.geom_type == "Polygon", "disconnected ground at a road junction"
+openings = [rect(480,-1240,540,-1160), bridge, cause, NOTCH,
+            rect(-420,1560,-250,1700), flat([(440,-1190),(230,-1420),(-190,-1470)],40),
+            *plaza.TONGUE.values(), plaza.TOP.buffer(210),
+            arena.HILL, arena.LOW, flat(arena.plan.FEATHER,200), arena.BROKEN]
+openings.extend(flat([plaza.spot(a,1300),plaza.spot(a,1700)],240) for a in (47.6,-137.5,-46.5))
+curb(list(perimeter.simplify(1).exterior.coords)[:-1], 0, openings)
+curb(NAVE, 64, [cause, link, Polygon(CHAPEL)])
+curb(GARDEN, 0, [rect(1450,-1330,1560,-1230), bridge, link])
+curb(RING, 320, [rect(-1250,1640,-1000,1800), rect(-1700,1720,-1500,1880)])
 # the gate in the west, to the plaza
-for y in (-618, -352): h.column(g, -2120, y, 0, 420, 28)
+for y in (-590,-380):
+    foot = Point(-2120,y).buffer(35)
+    assert perimeter.buffer(-16).contains(foot)
+    h.column(g,-2120,y,0,420,24)
 turned(-2120, -485, 420, 452, 60, 350, 0, MARBLE); turned(-2120, -485, 452, 466, 72, 366, 0, GOLD); h.torus(g, (-2120, -485, 560), 70, 7, (1, 0, 0), SHINE, 40, 10)
 # the secret way: stones in the clouds, behind the first stone of the hall of names, below the rope, up to the garden. Whoever falls is brought back by the script of the rope
 SECRET = [(560, -1225, -45), (668, -1262, -90), (800, -1235, -130), (935, -1255, -140), (1070, -1230, -140), (1205, -1258, -130), (1335, -1235, -90), (1440, -1285, -45)]
@@ -139,22 +168,22 @@ def arch(p0, p1, z, thick=30, foot=96):
     for t, w in ((0, -1), (1, 1)): add([P(t, -1, low(t)), P(t, 1, low(t)), P(t, 1, z), P(t, -1, z)], (w * u[0], w * u[1], 0))
     g.b.link(g.b.mesh(f, [MARBLE], "none"))
 slab(WALK, HIGH - 24, HIGH, PAVE); slab(WALK.buffer(5, join_style=2).difference(WALK.buffer(-1, join_style=2)), HIGH - 14, HIGH - 5, GOLD, GOLD, physics="none")
-rail = WALK.difference(WALK.buffer(-10, join_style=2)).difference(unary_union([rect(-1256, -290, -1114, -240), rect(1240, 368, 1300, 452), rect(-1830, -110, -1650, 20), plaza.WALK.buffer(-6, cap_style=2)])); slab(rail, HIGH, HIGH + 30, MARBLE); slab(rail.buffer(1.5, join_style=2), HIGH + 30, HIGH + 34, GOLD, GOLD, physics="none")
+rail = WALK.difference(WALK.buffer(-10, join_style=2)).difference(unary_union([rect(-1256, -290, -1114, -240), rect(1240, 364, 1300, 456), rect(-1830, -110, -1650, 20), plaza.WALK.buffer(-6, cap_style=2)])); slab(rail, HIGH, HIGH + 30, MARBLE); slab(rail.buffer(1.5, join_style=2), HIGH + 30, HIGH + 34, GOLD, GOLD, physics="none")
 steps(-1256, -260, -1114, 76, "+y", HIGH, 0, 12, flush=1); steps(1280, 368, 1504, 452, "+x", HIGH, 64, 8, flush=1)
-land = unary_union([town, nave, GLASS]); busy = unary_union([rect(-202,-1130,145,-788), GLASS.buffer(40), NET.buffer(30), cause.buffer(20), Polygon(ROAD), *[Polygon(q) for q in HALLS.values()]])
+land = unary_union([town, nave, GLASS]); busy = unary_union([rect(-1310,-315,-1060,160), rect(1190,310,1590,510), rect(705,300,1120,525), rect(-202,-1130,145,-788), GLASS.buffer(40), NET.buffer(30), cause.buffer(20), Polygon(ROAD), *[Polygon(q) for q in HALLS.values()]])
 def carry(pts, w):
     """pairs of columns below the bridge with bows between them, where there is ground"""
     old = None
     for a, b in zip(pts, pts[1:]):
-        l = math.dist(a, b); n = max(1, round(l / 210)); u = ((b[0] - a[0]) / l, (b[1] - a[1]) / l)
+        l = math.dist(a, b); n = max(1, round(l / 340)); u = ((b[0] - a[0]) / l, (b[1] - a[1]) / l)
         for i in range(n + 1):
             x, y = a[0] + u[0] * l * i / n, a[1] + u[1] * l * i / n; q = [(x - u[1] * e * w, y + u[0] * e * w) for e in (-1, 1)]; z = 64 if nave.contains(Point(x, y)) else 0
             if i == 0 and a != pts[0]: continue
-            if not all(land.contains(Point(p).buffer(22)) and not busy.intersects(Point(p).buffer(22)) for p in q) or math.dist((x, y), WATCHER) < 185: old = None; continue
+            if not all(land.contains(Point(p).buffer(24)) and WALK.contains(Point(p).buffer(16)) and not busy.intersects(Point(p).buffer(30)) for p in q) or math.dist((x, y), WATCHER) < 185: old = None; continue
             for p in q: h.column(g, *p, z, HIGH - 24 - z, 15)
             if old and z == old[1]: [arch(o, p, HIGH - 24) for o, p in zip(old[0], q)]
             old = (q, z)
-carry([(-1100, -366), (-720, -540), (-150, -640), WATCHER], 52); carry([(-170, -720), (-318, -1310)], 44); carry([WATCHER, (480, -300), (500, 330)], 52); carry([(790, 410), (1250, 410)], 34)
+carry([(-1100, -366), (-720, -540), (-150, -640), WATCHER], 52); carry([(-170, -720), (-318, -1310)], 44); carry([WATCHER, (480, -300), (500, 330)], 52); carry([(790, 410), (1250, 410)], 28)
 # the watcher: a pillar with the eye of a seraph on top, the guards stand around it
 h.lathe(g, (*WATCHER, 0), [(120, 168), (104, 150), (84, 130), (78, 40), (92, 26), (104, 18), (104, 0)], [MARBLE, GOLD, MARBLE, GOLD, MARBLE, MARBLE], 28, "default"); h.lathe(g, (*WATCHER, HIGH), [(66, 560), (66, 548), (46, 520), (40, 510), (34, 40), (46, 28), (52, 14), (52, 0)], [MARBLE, GOLD, GOLD, MARBLE, GOLD, MARBLE, MARBLE], 28, "default"); g.seraph("watcher", (*WATCHER, HIGH + 560), 150, 1.15)
 for z in (330, 520): h.torus(g, (*WATCHER, z), 46, 4, (0, 0, 1), SHINE, 40, 8)
@@ -172,7 +201,6 @@ def shrine(name, high, roof, seed, short=0.):
     ring = p.difference(p.buffer(-66, join_style=2)); return p, c, ring
 p, c, ring = shrine("whole", 300, True, 1); slab(ring, 300, 330, MARBLE); slab(ring.buffer(8, join_style=2), 330, 342, GOLD, GOLD); slab(p.buffer(-4, join_style=2), 342, 372, MARBLE); slab(p.buffer(-34, join_style=2), 372, 396, MARBLE); slab(p.buffer(-64, join_style=2), 396, 416, MARBLE); g.model("angel", (*c, 16), 300, 1.0); h.torus(g, (c[0], c[1], 470), 60, 7, (0, 0, 1), SHINE, 40, 10)
 p, c, ring = shrine("cracked", 330, True, 2, .2); cut = rect(-800, 1000, -470, 1440); slab(ring.intersection(cut), 330, 362, MARBLE); slab(p.intersection(rect(-800, 1000, -560, 1440)).buffer(-6, join_style=2), 362, 384, MARBLE); g.model("hourglass", (c[0] - 60, c[1], 16), 270, 1.5, solid=False)
-for x, y, yaw, l in ((-430, 1130, 24, 150), (-400, 1290, 70, 120), (-470, 1215, 130, 80)): turned(x, y, 16, 46, l, 40, yaw, MARBLE)        # the piece of the roof that came down
 p, c, ring = shrine("open", 280, False, 5, .5); h.lathe(g, (*c, 16), [(70, 22), (78, 22), (84, 0)], [GOLD, MARBLE], 28, "default"); h.disc(g, c, 66, 30, 36, art.WATER, MARBLE, 24); h.torus(g, (*c, 150), 54, 6, (.3, -.5, 1), SHINE, 40, 10)
 # ---------------------------------------------------------------- the chain hall: chains of light begin here and go up to where the monsters are
 p, c, ring = shrine("chains", 300, False, 7); slab(ring, 300, 330, MARBLE); slab(ring.buffer(8, join_style=2), 330, 342, GOLD, GOLD); h.lathe(g, (*c, 16), [(46, 34), (60, 26), (64, 0)], [GOLD, MARBLE], 28, "default")
@@ -188,8 +216,8 @@ h.torus(g, (*c, 773), 38, 8, (1,0,0), GOLD, 32, 8)
 for dx,dy in ((-110,-88),(100,-95),(18,112)):
     chain((c[0]+dx,c[1]+dy,337),(c[0]+dx*.85,c[1]+dy*.85,536),14,3)
 chain((*c,50), (*c,470), 16,3)
-PLAZA = plaza.build(g, dict(slab=slab, turned=turned, statue=statue, curb=curb, chain=chain, arch=arch, steps=steps, own=own, turning=turning, R=random.Random(77), WALK=WALK), SRC)
-ARENA = arena.build(g, dict(slab=slab, turned=turned, statue=statue, curb=curb, arch=arch, steps=steps, ramp=ramp, rock=rock, own=own, turning=turning, PLAZA=plaza.LAND))
+PLAZA = plaza.build(g, dict(slab=slab, turned=turned, curb=curb, ramp=ramp, chain=chain, arch=arch, steps=steps, own=own, turning=turning, R=random.Random(77), WALK=WALK), SRC)
+ARENA = arena.build(g, dict(slab=slab, turned=turned, curb=curb, arch=arch, steps=steps, ramp=ramp, rock=rock, own=own, turning=turning, PLAZA=plaza.LAND))
 # ---------------------------------------------------------------- the hall of names: a stone for every monster that was caught. The last one is empty
 way = NAMES
 for i in range(13):
@@ -197,13 +225,13 @@ for i in range(13):
     turned(q.x, q.y, 0, 12, 48, 34, yaw, MARBLE); turned(q.x, q.y, 12, tall, 38, 16, yaw, MARBLE); turned(q.x, q.y, tall, tall + 7, 42, 20, yaw, GOLD)
     if i < 12: turned(q.x + n[0] * 8.5, q.y + n[1] * 8.5, tall - 65, tall - 14, 30, 2, yaw, GOLD, DARK, "none"); g.text("I II III IV V VI VII VIII IX X XI XII".split()[i], (q.x + n[0] * 10.4, q.y + n[1] * 10.4, tall - 40), math.degrees(math.atan2(n[1], n[0])), .25, "255 205 100 255", "", 64)
 # ---------------------------------------------------------------- the ruined chapel around the lasers
-hole = unary_union([rect(730, 625, 770, 885), rect(730, 340, 770, 475), rect(1712, 330, 1908, 370), rect(836, 320, 1110, 386)]); ch = CHAPEL + CHAPEL[:1]
+hole = unary_union([rect(730, 625, 770, 885), rect(730, 340, 770, 475), rect(1712, 330, 1908, 370), rect(836, 320, 1110, 386), rect(1245, 320, 1560, 386)]); ch = CHAPEL + CHAPEL[:1]
 for a, b in zip(ch, ch[1:]):
     l = math.dist(a, b); n = 2 * round(l / 210) + 1; yaw = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])); w = l / n
     heights = [404, 364, 404, 314, 254, 314, 364, 404]
     for i in range(n):
         t = (i + .5) / n; x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t; part = LineString([(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n), (a[0] + (b[0] - a[0]) * (i + 1) / n, a[1] + (b[1] - a[1]) * (i + 1) / n)]).buffer(12, cap_style=2).difference(hole)
-        if part.area < 300: continue
+        if part.area < 850: continue
         top = heights[i % len(heights)]
         if i % 2 == 0 or part.area < w * 24 * .99:
             slab(part, 64, top, MARBLE)
@@ -213,7 +241,6 @@ for a, b in zip(ch, ch[1:]):
         # Glazing rises from intact sills. Leave the broken bays open to the sky.
         if top >= 350:
             turned(x, y, 108, 306, w, 3, yaw, PANES[i // 2 % 3], physics="convex_single")
-for x, y, yaw, l in ((830, 1480, 20, 130), (1850, 1470, 100, 110), (1880, 700, 80, 90)): turned(x, y, 64, 100, l, 44, yaw, MARBLE)
 # ---------------------------------------------------------------- the garden of fallen feathers, with a broken statue
 c = Polygon(HALLS["fallen"]).centroid.coords[0]
 g.prop(h.ANGEL, (c[0]-58, c[1]-85, 4), 14, 1.28, (89, 6))
