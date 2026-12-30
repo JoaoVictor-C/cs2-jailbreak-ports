@@ -1,5 +1,5 @@
 """Walk both ways across the stair landings in a solo local District 1 session.
-Run after the jails have landed, with CS2 in the foreground. No jumping.
+Pass --gates to test the 14 archways instead. Run after the jails have landed, with CS2 in the foreground. No jumping.
 """
 import math
 import re
@@ -28,6 +28,15 @@ for name, start in dict(whale=1520, hand=1470, kraken=1420, dragon=1475).items()
     angle, radius, height = plaza.DOCK[name]
     ROUTES[name] = ((*plaza.spot(angle,start-68), 96 if name=="hand" else 0),
                     (*plaza.spot(angle,radius-180), height))
+
+
+# Both endpoints are outside the arch. Stop short of the moving jail doors.
+GATES = {
+    "west": ((-2230,-485,0),(-2010,-485,0)),
+    "north": ((*plaza.at(20,1770),0),(*plaza.at(20,1970),0)),
+}
+for name, (_, _, z) in plaza.DOCK.items():
+    GATES[name] = ((*plaza.out(name,-188),z),(*plaza.out(name,-35),z))
 
 
 def walk(game, a, b):
@@ -66,9 +75,11 @@ if __name__ == "__main__":
     game = Game()
     game.send("sv_cheats 1")
     fails = []
-    for name in sys.argv[1:] or ROUTES:
-        a,b = ROUTES[name]
-        for way, source, dest in (("up",a,b), ("down",b,a)):
+    gates = "--gates" in sys.argv
+    routes = GATES if gates else ROUTES
+    for name in [arg for arg in sys.argv[1:] if arg != "--gates"] or routes:
+        a,b = routes[name]
+        for way, source, dest in (("out" if gates else "up",a,b), ("in" if gates else "down",b,a)):
             ok, where = walk(game,source,dest)
             print(name, way, "OK" if ok else "FAIL", where, flush=True)
             if not ok:

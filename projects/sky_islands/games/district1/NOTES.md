@@ -4,6 +4,7 @@ Started 2026-12-29. João's problem: the minigames only worked with a teleport a
 His rules: natural, not symmetrical, inspired by JB Clouds (isles, flying things), **nothing human on this plane** (no houses, no city). Simple marble and gold first.
 Plan and drawings: `../../design/district1*` (the pictures there still show houses, they became the shrines and halls).
 
+    bash projects/sky_islands/games/models/build_models.sh sanctuary   # first setup or kit change
     bash projects/sky_islands/games/build.sh district1          map_workshop jail_sky_games district1
 
 | File | What |
@@ -117,3 +118,13 @@ Secret ways: 1. behind stone I of the hall of names, stones in the clouds below 
 The test build passed 133 simulator checks and found all 189 referenced files. One player walked up and down all 13 routes in CS2 without jumping (26 passes with `stairs_test.py`). Group movement still needs a multiplayer check. The surface checker flagged 58 possible flicker spots, including thin trim against marble. The test build skips visibility and navigation.
 
 See pictures 15 through 20 for the arena, chapel, gate, west stairs, Dragon and gallery. Images 16a and 18a show the desk and sign before their moves during this pass. The camera list is in `../pictures/district1_routes.txt`.
+
+## Sanctuary masonry, 2026-12-30
+
+The source is `../models/set_sanctuary.py`. Generate the sanctuary group before rebuilding the district on another PC. The normal full model build includes it. `Sanctuary.blend` is an editable snapshot with packed textures, object assets and a hidden collision collection. Changes in that file do not flow back into the generator. To refresh the snapshot from the games directory, run Blender with `-b --factory-startup -P models/sanctuary_library.py -- ADDON_CONTENT district1/Sanctuary.blend`.
+
+* The origin of a gateway is on the ground halfway between its piers. Local +X points toward the jail. Roman numerals are map text on the inward plaque. The dock spring line is 148 above grade and the number sits one half-span higher. Only the two district entrances have the compass above the arch.
+* The arch has nine convex collision segments. Each pier has separate foot, shaft and capital hulls. The small reliefs and finials are decorative. Stair caps follow the rise and run from the lower end. The existing stone stringer provides collision. Keep both model dimensions and the corresponding placements in sync when changing flights.
+* Use `../pictures/district1_kit.txt` for the new views. In a running solo test after the jails land, use `python stairs_test.py` for stairs and `python stairs_test.py --gates` for archways. Each test walks both ways.
+
+Verified 22 compiled models (0.53 MB), 19 used in the map. Pictures 21 through 26 show this build. The simulator passed 133 checks, the map round trip passed and all 208 references and 19 lighting files checked out. The existing 58 potential surface overlaps remain. The compiler renamed duplicate bones in the static models. After a solo round restart the player walked both directions through 14 gates and along 13 stair routes without jumping. If the player stays at the starting coordinates even on open ground, restart the round and let the jails land before testing.

@@ -76,10 +76,12 @@ def build(g, K, src):
         a = math.radians(40 + 120 * i); p = (E[0] + 250 * math.cos(a), E[1] + 250 * math.sin(a))
         for s in (0, math.pi / 2): d = (math.cos(a + s) * 90, math.sin(a + s) * 90); l = math.hypot(*d); u = (d[0] / l, d[1] / l, 0); art.sheet(g, f"well_light_{i}_{int(s > 0)}", [(p[0] - d[0], p[1] - d[1], 1900), (p[0] - d[0], p[1] - d[1], 10), (p[0] + d[0], p[1] + d[1], 10), (p[0] + d[0], p[1] + d[1], 1900)], h.BEAM, (*u, -(p[0] * u[0] + p[1] * u[1]) + 90), (0, 0, -1, 1900), 180, 1890)
     # ------------------------------------------------ docks: a gate with a number for each jail, stairs to the four big ones
-    def gate(n, z, back=112, high=236, wide=122):
+    def gate(n, z, back=112, wide=122):
         yaw = DOCK[n][0]
-        for s in (-1, 1): h.column(g, *out(n, -back, s * wide), z, high, 18)
-        q = out(n, -back); turned(*q, z + high, z + high + 28, 40, 2 * wide + 56, yaw, MARBLE); turned(*q, z + high + 28, z + high + 37, 46, 2 * wide + 64, yaw, GOLD); h.torus(g, (*q, z + high + 92), 40, 5, (math.cos(math.radians(yaw)), math.sin(math.radians(yaw)), 0), SHINE, 32, 8); f = out(n, -back - 20.8); g.text(ROMAN[ORDER.index(n)], (*f, z + high + 14), yaw + 180, .4, "150 100 28 255", "", 64)
+        model = {108:"d1_high_dock",122:"d1_dock"}[wide]
+        g.model(model, (*out(n,-back),z), yaw, probed=False)
+        face = out(n,-back-26.5)
+        g.text(ROMAN[ORDER.index(n)], (*face,z+148+wide), yaw+180, .3, "255 238 190 255", "", 60)
     for n in DOCK:
         if DOCK[n][2] < HIGH: gate(n, DOCK[n][2])
     for n, (r0, z0) in dict(whale=(1520, 0), hand=(1470, 96), kraken=(1420, 0), dragon=(1475, 0)).items():
@@ -90,6 +92,7 @@ def build(g, K, src):
             left, right = side - 10, side + 10
             K["ramp"]((spot(a,r0,left),spot(a,r0,right)),
                       (spot(a,r1,left),spot(a,r1,right)),z0+34,z+34,MARBLE)
+            g.model(f"d1_rail_{r1-r0}_{z-z0}_20", (*spot(a,r0,side),z0+34), a, probed=False)
         l = flat([spot(a, r1), spot(a, r)], 420).difference(flat([spot(a, r1 - 5), spot(a, r1 + 90)], 900).difference(flat([spot(a, r1 - 9), spot(a, r1 + 95)], 260)))
         if n == "dragon":        # its jail has a round front
             o = spot(a, r + front); l = flat([spot(a, r1), spot(a, r + 60)], 520).difference(Point(o).buffer(front - 14, 24)); lip = Point(o).buffer(front - 14, 24).difference(Point(o).buffer(front - 41, 24)).intersection(flat([spot(a, r1), spot(a, r + 60)], 520)); slab(lip, z - 6, z, GOLD, GOLD)
@@ -119,7 +122,7 @@ def build(g, K, src):
         x, y = at(x, y)
         foot = Point(x, y).buffer(28)
         if LAND.contains(foot) and deck.contains(foot) and not stair.buffer(80).intersects(foot):
-            h.column(g, x, y, 0, DECK - 24, 18)
+            g.model(f"d1_pier_{DECK-24}_18", (x,y,0), probed=False)
     bx, by = at(1330, 290); h.lathe(g, (bx, by, DECK), [(17, 46), (21, 42), (12, 36), (10, 12), (19, 6), (21, 0)], [GOLD, GOLD, MARBLE, GOLD, MARBLE], 24, "default"); g.model("prism_a", (bx, by, DECK + 58), 0, .3, solid=False); g.text("OPEN ALL JAILS", (bx + 14.5, by, DECK + 25), 0, .13, "150 100 28 255", "open_text", 64)
     # Keep the switch and staircase clear. The telescope overlooks the plaza.
     g.model("telescope", (*at(1460, 500), DECK), 170, 1.0, solid=False)
@@ -149,8 +152,7 @@ def build(g, K, src):
     curb(list(TOP.exterior.coords)[:-1], 96, [ground.difference(TOP).buffer(20),
         TONGUE["serpent"], TONGUE["spider"], flat([spot(138,1300),spot(138,1700)],260)])
     nx, ny = at(20, 1870)
-    for s in (-1, 1): h.column(g, nx + s * 150, ny, 0, 380, 26)
-    g.block((nx - 200, ny - 30, 380), (nx + 200, ny + 30, 412), MARBLE); g.block((nx - 208, ny - 36, 412), (nx + 208, ny + 36, 424), GOLD); h.torus(g, (nx, ny, 510), 66, 7, (0, 1, 0), SHINE, 40, 10);
+    g.model("d1_north", (nx,ny,0), 90, probed=False)
     e = LAND.buffer(26).exterior; box_ = unary_union([plan.jail(n, 20) for n in DOCK] + [s.buffer(60) for s in plan.STAIRS.values()] + [ROAD.buffer(60), NORTH.buffer(60)]); n = round(e.length / 380)
     for i in range(n):
         x, y = e.interpolate(e.length * (i + R.random() * .6) / n).coords[0]

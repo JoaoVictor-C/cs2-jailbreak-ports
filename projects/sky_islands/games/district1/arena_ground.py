@@ -81,7 +81,7 @@ def build(g, K):
         if any(math.dist(c, other) < 160 for other in supports): return
         for ground,z in ((RIM_LAND,0), (HILL_UP,HILL_Z), (LOW_DOWN,LOW_Z)):
             if ground.contains(foot):
-                h.column(g,*c,z,DECK-24-z,16)
+                g.model(f"d1_pier_{DECK-24-z}_16", (*c,z), probed=False)
                 supports.append(c)
                 return
     for pts in (plan.WEST, plan.EAST):
@@ -92,7 +92,7 @@ def build(g, K):
     for side in (-1,1):
         c = at(S, side*350, -1150)
         if RIM_LAND.contains(Point(c).buffer(32)) and not busy.intersects(Point(c).buffer(32)):
-            h.column(g,*c,0,146,19)
+            g.model("d1_pier_146_19", (*c,0), probed=False)
             slab(rect(c[0]-31,c[1]-30,c[0]+31,c[1]+185),146,168,MARBLE)
     pulpit = PULPIT.union(rect(-7330, 2495, -7226, 2595)); slab(pulpit, HILL_Z - 10, DECK, PAVE, MARBLE); slab(pulpit.buffer(5, join_style=2).difference(pulpit.buffer(-1, join_style=2)), DECK - 14, DECK - 5, GOLD, GOLD, physics="none"); r = pulpit.difference(pulpit.buffer(-10, join_style=2)).difference(rect(-7250, 2493, -7190, 2597)); slab(r, DECK, DECK + 30, MARBLE); slab(r.buffer(1.5, join_style=2), DECK + 30, DECK + 34, GOLD, GOLD, physics="none"); steps(-7226, 2495, -7058, 2595, "-x", HILL_Z, DECK, 6, flush=1)
     # ------------------------------------------------ the great seraph watches the game. Its wings lie around the bowl, the left one is whole, the right one broke off with the rock

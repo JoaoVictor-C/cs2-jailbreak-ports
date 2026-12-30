@@ -1,4 +1,4 @@
-"""District 1 of the jailbreak map: the sanctuary of the angels, a block map to walk through (João, 2026-12-29). Plan and pictures: ../../design/district1*.   NOTES.md
+"""District 1 of the jailbreak map: the sanctuary of the angels, a block map to walk through (JoÃ£o, 2026-12-29). Plan and pictures: ../../design/district1*.   NOTES.md
     python build_district1.py [--script]      then build.sh district1       Colors, Jump rope, Lasers and Dodge course are the real games (fit.py), reached on foot. Street = height 0"""
 import json, math, os, random, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -66,12 +66,17 @@ def steps(x0, y0, x1, y1, way, z0, z1, n, deep=60, flush=0):
     if flush:
         # A continuous side to the flight, outside the usable width.
         low, high = (z0, z1) if way[0] == "+" else (z1, z0)
-        if way[1] == "x":
-            for left, right in ((y0-10,y0),(y1,y1+10)):
-                ramp(((x0,left),(x0,right)), ((x1,left),(x1,right)), low+28,high+28,MARBLE)
-        else:
-            for left, right in ((x0-10,x0),(x1,x1+10)):
-                ramp(((left,y0),(right,y0)), ((left,y1),(right,y1)), low+28,high+28,MARBLE)
+        along_x = way[1] == "x"
+        run = x1-x0 if along_x else y1-y0
+        yaw = (0 if along_x else 90) + (180 if high < low else 0)
+        for edge in ((y0-5,y1+5) if along_x else (x0-5,x1+5)):
+            a = (x0,edge) if along_x else (edge,y0)
+            b = (x1,edge) if along_x else (edge,y1)
+            def ends(p):
+                return [(p[0],edge+d) if along_x else (edge+d,p[1]) for d in (-5,5)]
+            ramp(ends(a),ends(b),low+28,high+28,MARBLE)
+            foot = a if low < high else b
+            g.model(f"d1_rail_{run:g}_{abs(high-low)}_10", (*foot,min(low,high)+28), yaw, probed=False)
 
 def rock(outline, top, deep, seed, hole=None, c=None, size=500, down=-420):
     """pale rock below an isle. hole = a shaft around c, for the pit of Colors"""
@@ -149,8 +154,7 @@ curb(RING, 320, [rect(-1250,1640,-1000,1800), rect(-1700,1720,-1500,1880)])
 for y in (-590,-380):
     foot = Point(-2120,y).buffer(35)
     assert perimeter.buffer(-16).contains(foot)
-    h.column(g,-2120,y,0,420,24)
-turned(-2120, -485, 420, 452, 60, 350, 0, MARBLE); turned(-2120, -485, 452, 466, 72, 366, 0, GOLD); h.torus(g, (-2120, -485, 560), 70, 7, (1, 0, 0), SHINE, 40, 10)
+g.model("d1_west", (-2120,-485,0), probed=False)
 # the secret way: stones in the clouds, behind the first stone of the hall of names, below the rope, up to the garden. Whoever falls is brought back by the script of the rope
 SECRET = [(560, -1225, -45), (668, -1262, -90), (800, -1235, -130), (935, -1255, -140), (1070, -1230, -140), (1205, -1258, -130), (1335, -1235, -90), (1440, -1285, -45)]
 for i, (x, y, z) in enumerate(SECRET):
@@ -179,8 +183,8 @@ def carry(pts, w):
         for i in range(n + 1):
             x, y = a[0] + u[0] * l * i / n, a[1] + u[1] * l * i / n; q = [(x - u[1] * e * w, y + u[0] * e * w) for e in (-1, 1)]; z = 64 if nave.contains(Point(x, y)) else 0
             if i == 0 and a != pts[0]: continue
-            if not all(land.contains(Point(p).buffer(24)) and WALK.contains(Point(p).buffer(16)) and not busy.intersects(Point(p).buffer(30)) for p in q) or math.dist((x, y), WATCHER) < 185: old = None; continue
-            for p in q: h.column(g, *p, z, HIGH - 24 - z, 15)
+            if not all(land.contains(Point(p).buffer(24)) and WALK.contains(Point(p).buffer(23)) and not busy.intersects(Point(p).buffer(30)) for p in q) or math.dist((x, y), WATCHER) < 185: old = None; continue
+            for p in q: g.model(f"d1_pier_{HIGH-24-z}_15", (*p,z), probed=False)
             if old and z == old[1]: [arch(o, p, HIGH - 24) for o, p in zip(old[0], q)]
             old = (q, z)
 carry([(-1100, -366), (-720, -540), (-150, -640), WATCHER], 52); carry([(-170, -720), (-318, -1310)], 44); carry([WATCHER, (480, -300), (500, 330)], 52); carry([(790, 410), (1250, 410)], 28)
