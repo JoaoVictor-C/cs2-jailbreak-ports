@@ -1,6 +1,6 @@
 # The Deep: the lost human city, layout "Under Feathers" (2026-12-29)
 
-**João chose Under Feathers on 2026-12-29 ("I think i want this", so he may still change it).** Its numbers for the build are in `deep.json`, a copy of `out/under_feathers_deep.json`: copy it again after every change. Low Tide and The Cut stay here as the other two ideas. The brief is João's `BRIEF.md`. Comparison with all numbers: the doc "The Deep: three layouts compared" (https://claude.ai/artifact/B27rYCz1P9ZeJR2GMbtdbF, only João can open it).
+**João chose Under Feathers on 2026-12-29 and built it in CS2 (2026-12-31).** The built map is `../games/district2/`, its yards and streets are bigger than this design. From now on the built map counts, this folder is where it comes from. The numbers of the design are in `deep.json`, a copy of `out/under_feathers_deep.json`: copy it again after every change. Low Tide and The Cut stay here as the other two ideas. The brief is João's `BRIEF.md`. Comparison with all numbers: the doc "The Deep: three layouts compared" (https://claude.ai/artifact/B27rYCz1P9ZeJR2GMbtdbF, only João can open it).
 
 | Layout | 3D model, open in a browser | Plan | Cut | Numbers | Every block |
 |---|---|---|---|---|---|

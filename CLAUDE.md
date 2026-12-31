@@ -17,7 +17,8 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | **Own models with Blender by script** (scale, axes, normals, collision, all measured) | `docs/11-blender-models.md` |
 | **Our own map: islands in the sky** (started 2026-12-26, felipe only) | `projects/sky_islands/TODO.md` (one step at a time), then `PLAN.md` and `map/NOTES.md` |
 | **Games of our own map, one by one** (test maps, addon `jail_sky_games`, both PCs: everything is made by the scripts in the repo) | **`projects/sky_islands/games/README.md`: where every game stands**, then `projects/sky_islands/games/GAME/NOTES.md`, ideas and new CS2 features: `projects/sky_islands/CS2_FEATURES.md` |
-| **The Deep, the lost city below our map** (João chose the layout Under Feathers on 2026-12-29, he may still change it) | `projects/sky_islands/deep/README.md` |
+| **District 1 of the jailbreak map** (2026-12-29: walkable sanctuary, plaza with the jails, arena with Stadium, Slither and Longjump; the games are reached on foot) | `projects/sky_islands/games/district1/NOTES.md`, plans in `projects/sky_islands/design/` (`district1.py`, `plaza.py`, `arena.py`) |
+| **The Deep, the lost city below our map** (layout Under Feathers, **built by João 2026-12-31** as `district2` and joined with District 1 as `under_feathers`) | `projects/sky_islands/games/district2/NOTES.md`, the design it comes from: `projects/sky_islands/deep/README.md` |
 | Changing Electric Revamp again | `projects/electric_revamp/NOTES.md` |
 | Arcade (finished 2026-12-26, PC joao-victor, upload by João) | `projects/arcade/NOTES.md`, from "START HERE" |
 | Changing Undertale again (finished 2026-12-26 with build 19, friends-only on the Workshop, PC felipe). New minigame modes for a future map: `projects/undertale/extras/README.md` | `projects/undertale/NOTES.md`, then `MINIGAMES.md`. Older test maps in `tests/` |
@@ -114,6 +115,8 @@ bash projects/undertale/all_sims.sh [extras]             Undertale, all games of
 bash projects/sky_islands/games/build.sh colors          Sky islands: one game as its own test map (both PCs, CS2 closed). Same for deathrace, arenas, hub. Tests: node projects/sky_islands/games/GAME/GAME.sim.mjs
 bash projects/sky_islands/games/build.sh hub fine         Sky islands: the hub with ALL games in one map and portals (`hub/HUB.md`, `world.py`). First build the games that changed
 bash projects/sky_islands/games/build_games.sh          Sky islands: all test maps after a pull (CS2 closed)
+bash projects/sky_islands/games/classics.sh GAME         Classic games (addon jail_sky_classics): longjump dropper bhop surf roulette casino maze gartic. 1 minute each. The stadium has its own: stadium/build.sh
+python projects/sky_islands/games/pictures/play.py GAME OUT "" 12 "NAME seconds own"   starts a classic game in the running CS2, prints every script problem, takes pictures
 bash projects/sky_islands/games/pictures/pictures.sh wipeout OUT   Sky islands: build one game, start CS2, pictures and fps
 python tools/cs2_shots.py OUT "NAME x y z pitch yaw" ... --before "noclip 1"   pictures from a running CS2 (-tools -netconport 29000, map loaded): NAME.jpg and sheet.jpg. Its window comes to the front. Set the cvars back after it
 python tools/pack_game.py MAP                            one game as its own clean addon jail_sky_MAP. Upload THAT one, never jail_sky_games (Colors: 21 instead of 270 MB)
@@ -134,6 +137,7 @@ python tools/map_size.py ADDON [ADDON ...]                how heavy is a map? Li
 node projects/sky_islands/games/GAME/GAME.sim.mjs         rope, lasers, dodge, tower, kart: 12 parts side by side, 10 s. Shared fake engine: survive.sim.mjs
 python projects/sky_islands/games/pictures/show.py GAME OUT   pictures of a RUNNING new game (map loaded by pictures.sh)
 python tools/source2.py ents WORKSHOP_ID [TEXT]           entities of an installed (compiled) map. Study of 16 jail maps: projects/sky_islands/research/RESEARCH.md, commands at its end
+node projects/sky_islands/games/view.sim.mjs FOLDER      F + E (own view) and START alone, in every game at once
 node projects/sky_islands/games/chess/chess.sim.mjs      Board games: script test, 10 s. Rules alone: engine.sim.mjs, tables.sim.mjs in the same folder
 ```
 Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's importer only: do not use it for these tools.

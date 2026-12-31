@@ -1,4 +1,5 @@
 // ---------------------------------------------------------------- survive.js: lives, teams, winner and podium for the games where the last one wins (rope, lasers, dodge). Included after core.js.
+// Games where people arrive somewhere: p.home = the higher the earlier, rules.safe(list) = how many are safe (maze).
 // The game gives: `rules` = { name, go, places(n) -> start places, begin(), run(), close(), out(p), over(left) -> true = also finished, lines() -> board }, and in PLAY: mode, lives, safe, damage
 const TWO_TEAMS = "teams", WHITE = [255, 250, 235], game = { phase: "off", list: [], lost: [] }, sent = {};
 const running = () => game.phase !== "off", playing = p => game.list.includes(p), still = p => p.pawn?.IsValid() && alive(p) && !p.gone, active = () => game.list.filter(p => !p.out && still(p)), teams = () => options.play.mode === TWO_TEAMS;
@@ -20,12 +21,12 @@ function fell(p, back) { if (p.out) return; p.lives--; sound("hit", p.at); if (p
 function start(p) {
     if (running()) return hint(p, "Stop the game first"); const all = lobbyList(), t = all.filter(q => q.team === 2), list = mixed(t.length > 1 ? t : all); if (!list.length) return hint(p, "Nobody is in the waiting room", 4);
     lockLobby(false); forget("party"); Object.assign(game, { phase: "count", list, lost: [], began: now, size: list.length, alone: list.length === 1 }); const places = rules.places(list.length); rules.begin();
-    list.forEach((q, i) => { q.out = q.gone = false; q.lives = +options.play.lives; q.score = 0; q.free = 0; q.side = i % 2; q.start = places[i]; if (q.menu) menu(q, false); card(q, false); move(q, q.start, 90); if (options.mods.has("camera") && !q.bot) camera(q, 1); if (teams()) big(q, i % 2 ? "BLUE TEAM" : "RED TEAM", "", 2); });
+    list.forEach((q, i) => { q.out = q.gone = false; q.home = undefined; q.lives = +options.play.lives; q.score = 0; q.free = 0; q.side = i % 2; q.start = places[i]; if (q.menu) menu(q, false); card(q, false); move(q, q.start, 90); if (options.mods.has("camera") && !q.bot) camera(q, 1); if (teams()) big(q, i % 2 ? "BLUE TEAM" : "RED TEAM", "", 2); });
     const n = +options.adv.count; for (let i = 0; i < n; i++) later(i + .01, () => { sound("beep"); big(undefined, String(n - i), i ? "" : rules.first, .8); }); later(n, () => { game.phase = "run"; sound("go"); big(undefined, rules.go, "", .8); rules.run(); });
 }
-function ranking() { const left = active().sort((a, b) => b.lives - a.lives || b.score - a.score); return [...left, ...[...game.lost].reverse().filter(p => !left.includes(p))].filter(still); }
+function ranking() { const left = active().sort((a, b) => (b.home ?? 0) - (a.home ?? 0) || b.lives - a.lives || b.score - a.score); return [...left, ...[...game.lost].reverse().filter(p => !left.includes(p))].filter(still); }
 function finish() {
-    const list = ranking(), left = active(), side = teams() ? left.length ? left[0].side : game.lost.at(-1)?.side : undefined, order = teams() ? [...list.filter(p => p.side === side), ...list.filter(p => p.side !== side)] : list, safe = teams() ? list.filter(p => p.side === side).length : safeCount(list.length), d = DAMAGES[options.play.damage];
+    const list = ranking(), left = active(), side = teams() ? left.length ? left[0].side : game.lost.at(-1)?.side : undefined, order = teams() ? [...list.filter(p => p.side === side), ...list.filter(p => p.side !== side)] : list, safe = teams() ? list.filter(p => p.side === side).length : rules.safe?.(list) ?? safeCount(list.length), d = DAMAGES[options.play.damage];
     Console.Log(`${rules.name} ${Object.values(options.play).join(" ")}: ${game.size} players, ${rules.report()}, ${(now - game.began).toFixed(0)} s, winner ${order[0]?.name ?? "nobody"}`); const alone = game.alone, small = rules.won(order[0]); close(); if (!order.length) return;
     toPodium(order, alone ? 1 : safe); celebrate(order[0], teams() ? `${side ? "BLUE" : "RED"} TEAM WINS` : small); if (d && !alone) later(2.5, () => { for (const p of order.slice(safe)) if (still(p)) hurt(p, d); }, "party");
 }

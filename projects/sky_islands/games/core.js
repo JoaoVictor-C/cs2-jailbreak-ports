@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- core.js: what every game after Colors shares. The game file sets GAME, MAP, DEBUG, O before, and gives `game_` (see run at the end)
-const SETTINGS = { sv_airaccelerate: 300, sv_enablebunnyhopping: true, sv_falldamage_scale: 0, sv_jump_precision_enable: false, mp_freezetime: 0, mp_buytime: 0, mp_roundtime: 60, mp_roundtime_defuse: 60, mp_ignore_round_win_conditions: true, mp_warmuptime: 0, mp_solid_teammates: 0, mp_autoteambalance: false, mp_limitteams: 0, mp_give_player_c4: false };
+const SETTINGS = { sv_airaccelerate: 300, sv_enablebunnyhopping: true, sv_falldamage_scale: 0, sv_jump_precision_enable: false, mp_freezetime: 0, mp_buytime: 0, mp_roundtime: 60, mp_roundtime_defuse: 60, mp_ignore_round_win_conditions: true, mp_warmuptime: 0, mp_solid_teammates: 0, mp_autoteambalance: false, mp_limitteams: 0, mp_give_player_c4: false, mp_autokick: false };
 const V = (x, y, z) => ({ x, y, z }), add = (a, b) => a.map((x, i) => x + b[i]), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), blend = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
 const random = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = list => list[random(0, list.length - 1)], mixed = list => { const l = [...list]; for (let i = l.length - 1; i > 0; i--) { const j = random(0, i); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const reported = new Set(), people = new Map(); let now = 0, players = [], waiting = [], found = new Map();
@@ -32,12 +32,13 @@ function message(p, panel, seconds) { const id = p["m_" + panel] = (p["m_" + pan
 function big(list, text, small = "", seconds = 1) { for (const p of who(list)) { say(p, "bigtext", text); say(p, "bigsmall", small); message(p, "big", seconds); } }
 function result(p, good, text, why = "", seconds = 1.6) { say(p, "resulttext", text); say(p, "why", why); css(p, "result", "Bad", !good); message(p, "result", seconds); if (!good) message(p, "edge", .4); }
 function hint(p, text, seconds = 3) { say(p, "hinttext", text); message(p, "hint", seconds); }
-function card(p, on) { p.card = on; if (on) game_.help.forEach((t, i) => say(p, `help${i}`, t)); css(p, "card", "Off", !on); }
+function card(p, on) { p.card = on; if (on) game_.help.forEach((t, i) => say(p, `help${i}`, t)); if (on) say(p, "way", WAY); css(p, "card", "Off", !on); }
 
 // the waiting room and the podium (heaven.lobby). Only for a game whose map has MAP.room, all others do not notice it. In the room = in the next game
 const lobby = { locked: false, until: 0, at: 0, text: "" }, guarded = () => players.some(q => q.team === 3 && !q.bot);
 const inLobby = p => { const r = MAP.room?.box; return !!r && p.at[0] > r[0] && p.at[1] > r[1] && p.at[0] < r[2] && p.at[1] < r[3] && Math.abs(p.at[2] - r[4]) < 90; };
-const lobbyList = () => players.filter(p => p.alive && near(p) && (inLobby(p) || p.bot));       // bots of a test do not walk: they always count
+const single = () => players.filter(p => !p.bot && p.team > 1).length < 2;
+const lobbyList = () => players.filter(p => p.alive && near(p) && (inLobby(p) || p.bot || single()));       // bots of a test do not walk: they always count. Only one on the server: START works wherever he stands (João, 2026-12-28)
 const toLobby = (p, i) => { const s = MAP.room.slots[i % MAP.room.slots.length]; move(p, s, 90); };
 function lockLobby(on) {        // without a guard anybody can press the button, so then it opens by itself: nobody can lock people up
     if (!MAP.room) return; const [x, y, z] = MAP.room.gate; if (on) players.filter(p => p.alive && Math.abs(p.at[0] - x) < 84 && Math.abs(p.at[1] - y) < 28 && Math.abs(p.at[2] - z) < 90).forEach((p, i) => toLobby(p, i));       // nobody gets stuck in the gate
@@ -61,7 +62,7 @@ function menuText(p) {
     if (tab === "adv") ADV.forEach(([id, name], i) => { say(p, "an" + i, name); say(p, "a" + i, options.adv[id]); });
     if (tab === "mods") MODS.forEach(([id, name, info], i) => { say(p, "mt" + i, name); say(p, "mi" + i, info); css(p, "m" + i, "On", options.mods.has(id)); });
 }
-const cursor = p => hud()?.SetInputCaptureEnabled(p.slot, !!p.menu);
+const cursor = p => hud()?.SetInputCaptureEnabled(p.slot, !!(p.menu || p.mouse));
 function menu(p, on) { if (!on && !p.menu) return; p.menu = on; if (on) { card(p, false); menuText(p); } css(p, "menu", "Off", !on); cursor(p); }
 function refreshMenus() { for (const p of people.values()) if (p.menu) menuText(p); }
 const toggle = (set, id) => { if (!set.delete(id)) set.add(id); };
@@ -77,17 +78,38 @@ function click(p, id) {
 }
 function addBots(n) { Console.SetConvar("bot_stop", 1); for (let i = 0; i < n; i++) Console.ServerCommand("bot_add_t"); }
 function aimOff(p, at, far) { const a = p.pawn.GetEyeAngles(), x = a.pitch * Math.PI / 180, y = a.yaw * Math.PI / 180, e = p.pawn.GetEyePosition(), d = [Math.cos(x) * Math.cos(y), Math.cos(x) * Math.sin(y), -Math.sin(x)], v = [at[0] + O[0] - e.x, at[1] + O[1] - e.y, at[2] + O[2] - e.z], l = v.reduce((s, q, i) => s + q * d[i], 0); return l > 0 && l < far ? Math.hypot(...v.map((q, i) => q - d[i] * l)) : Infinity; }       // how far beside the point does he aim
+/** Servers have plugins that move you to the spectators when your place and your view stay the same for 20 to 35 seconds (13 players, 2026-12-28: chess). Who thinks at a table, reads the menu or steers a kart does nothing of the two, so his view turns a little for him. After 3 minutes without a key or a click he is really away */
+const busy = p => !!(p.menu || p.mouse || p.held || (p.camera ?? 0) > 2), ACTIVE_KEYS = [CSInputs.FORWARD, CSInputs.BACK, CSInputs.LEFT, CSInputs.RIGHT, CSInputs.JUMP, CSInputs.USE, CSInputs.ATTACK, CSInputs.ATTACK2];
+function runAwake() {
+    for (const p of players) {
+        if (p.bot || !p.alive || now < (p.lookAt ?? 0)) continue; p.lookAt = now + .25; const e = p.pawn.GetEyeAngles(), key = `${e.pitch.toFixed(2)} ${e.yaw.toFixed(2)}`; if (key !== p.eyeKey) { p.eyeKey = key; p.eyeSince = p.acted = now; } if (ACTIVE_KEYS.some(k => p.pawn.IsInputPressed(k))) p.acted = now;
+        if (!busy(p) || now - p.eyeSince < 12 || now - (p.acted ?? now) > 180) continue; p.eyeTurn = -(p.eyeTurn ?? 2); const to = { pitch: e.pitch, yaw: e.yaw + p.eyeTurn, roll: 0 }; p.pawn.SetEyeAngles(to); p.eyeKey = `${to.pitch.toFixed(2)} ${to.yaw.toFixed(2)}`; p.eyeSince = now; p.nudged = now;
+    }
+}
+/** out of the game, from everywhere: help card, then R. In the hub world.py sends him to the portals */
+const WAY = "NOW PRESS R: leave the game, back to the start";
+function goOut(p) {
+    const s = MAP.room?.slots, at = s ? s[p.slot % s.length] : p.born; menu(p, false); card(p, false); safely("out", () => game_.left?.(p)); hud()?.SetInputCaptureEnabled(p.slot, false); camera(p, 0); people.delete(p.slot); if (!p.pawn.IsValid()) return; p.pawn.SetMoveType(CSMoveType.WALK); const q = personOf(p.pawn); q.told = true; q.born = p.born; q.view = p.view; if (at) move(q, at.slice(0, 3), at[3] ?? 90); p.alive = false;
+}
 function runKeys() {
     for (const p of players) if (p.alive && !p.bot && near(p)) {
-        if (!p.told) { p.told = true; hint(p, "F (inspect): how to play", 4); }
-        if (p.pawn.WasInputJustPressed(CSInputs.USE)) { if (p.card) card(p, false); if (MAP.desks.some(d => aimOff(p, d, 110) < 34)) allowed(p) ? menu(p, !p.menu) : hint(p, "Only guards can use the desk"); }
-        if (p.pawn.WasInputJustPressed(CSInputs.LOOK_AT_WEAPON) && !p.menu) card(p, !p.card);
+        if (!p.told) { p.told = true; p.born ??= [...p.at, p.pawn.GetEyeAngles().yaw]; hint(p, "Walk (Shift) + E: help, camera, way out", 5); }
+        if (helpKey(p)) { p.viewKey = true; if (!p.menu) card(p, !p.card); continue; }
+        if (p.card && p.pawn.WasInputJustPressed(CSInputs.RELOAD)) { goOut(p); continue; }
+        if (p.pawn.WasInputJustPressed(CSInputs.USE)) { const open = p.card; if (open) card(p, false); if (MAP.desks.some(d => aimOff(p, d, 110) < 34)) allowed(p) ? menu(p, !p.menu) : hint(p, "Only guards can use the desk"); else if (open) flipView(p); }
     }
     for (const p of people.values()) if (p.menu && (!p.alive || !allowed(p))) menu(p, false);
 }
 
 // players
-function camera(p, kind) {        // 0 = normal, 1 = from behind (modifier), 2 = the winner sees himself
+/** what he sees: his own choice (F, then E) counts more than what the game asks for. 2 and more = a camera of the game itself, that one always wins */
+function camera(p, kind) { if (kind < 2) p.asked = kind; setCamera(p, kind < 2 ? viewOf(p) : kind); }
+const viewOf = p => !p.alive ? 0 : near(p) ? p.view ?? p.asked ?? 0 : p.asked ?? 0;
+function runView() { for (const p of players) if (!p.bot && (p.camera ?? 0) < 2) setCamera(p, viewOf(p)); }
+function flipView(p) { card(p, false); p.viewKey = true; if ((p.camera ?? 0) > 1) return hint(p, "This game has its own camera"); p.view = 1 - (p.camera ?? 0); hint(p, p.view ? "You see yourself from behind" : "You see with your own eyes", 2); setCamera(p, p.view); }
+/** the key E for a game: not while the help card is open, there it changes the view. holdKey: also not until he lets go of it */
+const helpKey = p => p.pawn.WasInputJustPressed(CSInputs.USE) && p.pawn.IsInputPressed(CSInputs.WALK), useKey = p => !p.card && !helpKey(p) && p.pawn.WasInputJustPressed(CSInputs.USE), holdKey = p => { const on = p.pawn.IsInputPressed(CSInputs.USE); if (!on) p.viewKey = false; return on && !p.card && !p.viewKey; };
+function setCamera(p, kind) {        // 0 = normal, 1 = from behind, 2 = the winner sees himself
     if ((p.camera ?? 0) === kind) return; safely("camera", () => { p.camera = kind; if (!p.pawn?.IsValid()) return; const c = p.pawn.GetCustomCamera(); if (kind) { c.SetFollowConfig({ followEntity: p.pawn, followEyes: true, followOffset: V(0, 0, 6), cameraOffset: kind === 2 ? V(-150, 0, 30) : V(game_.follow?.[0] ?? -120, 0, game_.follow?.[1] ?? 34), clipCameraOffset: true, cameraOffsetReturnStrength: .2 }); c.SetMode(CustomCameraMode.FOLLOW_POSITION); } else c.SetMode(CustomCameraMode.DISABLED); });
 }
 function hop(p, on, most = 1e9) {       // hold jump: the speed of the last moment in the air is kept, but never more than most
@@ -106,15 +128,15 @@ function clean() {
 function tick() {
     Instance.SetNextThink(Instance.GetGameTime()); const dt = clamp(Instance.GetGameTime() - now, 0, .1); now = Instance.GetGameTime(); players = [];
     for (const c of Instance.GetAllPlayerControllers()) { const pawn = c?.GetPlayerPawn(); if (pawn?.IsValid() && c.IsConnected()) players.push(personOf(pawn)); }
-    safely("waiting", runWaiting); for (const [name, f] of Object.entries(game_.tick)) safely(name, () => f(dt)); safely("keys", runKeys); if (MAP.room) safely("lobby", runLobby);
+    safely("waiting", runWaiting); for (const [name, f] of Object.entries(game_.tick)) safely(name, () => f(dt)); safely("keys", runKeys); safely("view", runView); safely("awake", runAwake); if (MAP.room) safely("lobby", runLobby);
 }
 function settings() { for (const [k, v] of Object.entries(SETTINGS)) safely("setting " + k, () => Console.SetConvar(k, v)); }
 function run() {
     const wake = () => Instance.SetNextThink(Instance.GetGameTime()); Instance.SetThink(tick); wake(); Instance.OnActivate(() => { wake(); safely("start", () => { settings(); clean(); }); });
     Instance.OnRoundStart(() => { wake(); now = Instance.GetGameTime(); safely("round", () => { settings(); clean(); }); });
-    Instance.OnPlayerReset(({ player }) => { wake(); Instance.QueueAfterThinks(() => safely("spawn", () => { if (!player.IsValid()) return; const p = personOf(player); camera(p, 0); game_.spawned?.(p); })); });
+    Instance.OnPlayerReset(({ player }) => { wake(); Instance.QueueAfterThinks(() => safely("spawn", () => { if (!player.IsValid()) return; const p = personOf(player); p.asked = 0; p.camera = 1; setCamera(p, 0); game_.spawned?.(p); })); });
     Instance.OnPlayerDisconnect(({ playerSlot }) => { const p = people.get(playerSlot); if (p) safely("left", () => game_.left?.(p)); people.delete(playerSlot); });
     Instance.OnPlayerKill(({ player }) => { wake(); if (DEBUG) later(3, () => { if (player.IsValid() && !player.IsAlive()) player.Reset(); }, "respawn"); });
-    Instance.OnCustomHudClicked(({ player, layout, buttonId }) => { if (layout !== hud()) return; const p = people.get(player.GetPlayerSlot()); if (p) safely("click", () => click(p, buttonId)); });
-    Instance.OnScriptReload({ before: () => { for (const p of people.values()) { p.camera = 1; camera(p, 0); hud()?.SetInputCaptureEnabled(p.slot, false); } }, after: () => { now = Instance.GetGameTime(); settings(); clean(); } });
+    Instance.OnCustomHudClicked(({ player, layout, buttonId }) => { if (layout !== hud()) return; const p = people.get(player.GetPlayerSlot()); if (p) { p.acted = now; safely("click", () => game_.clicked?.(p, buttonId) || click(p, buttonId));  } });
+    Instance.OnScriptReload({ before: () => { for (const p of people.values()) { p.camera = 1; setCamera(p, 0); hud()?.SetInputCaptureEnabled(p.slot, false); } }, after: () => { now = Instance.GetGameTime(); settings(); clean(); } });
 }

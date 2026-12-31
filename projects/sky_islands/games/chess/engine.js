@@ -67,7 +67,7 @@ function judge(g) {      // in centipawns, for the side that is to move
     return Math.round(g.turn ? -v : v) + 10;
 }
 const MATE = 30000;
-function* think(g, { nodes = 40000, depth = 30, slip = 0, random = Math.random } = {}, slice = 200) {        // slip = so many centipawns it may be wrong. Returns the best move
+function* think(g, { nodes = 40000, depth = 30, slip = 0, random = Math.random } = {}, slice = 50) {        // slip = so many centipawns it may be wrong. Returns the best move
     const table = new Map(), hist = new Int32Array(16 * 128), killers = []; let count = 0, stop = false, best = 0; const root = g.moves(); if (root.length < 2) return root[0]; const seen = new Set(g.keys), noise = new Map(root.map(m => [m, slip * (random() + random() - 1)]));
     const value = (m, first, ply) => { if (m === first) return 1e9; const t = g.b[m >> 7 & 127], p = m >> 14 & 7; if (t || m >> 17 === 1) return 1e6 + WORTH[t & 7 || 1] * 16 - (g.b[m & 127] & 7); if (p) return 9e5 + p; return killers[ply]?.includes(m) ? 8e5 : hist[g.b[m & 127] * 128 + (m >> 7 & 127)]; };
     const sorted = (list, first, ply) => list.map(m => [value(m, first, ply), m]).sort((x, y) => y[0] - x[0]);

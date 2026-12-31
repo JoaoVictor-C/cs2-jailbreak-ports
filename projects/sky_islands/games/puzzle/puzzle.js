@@ -1,5 +1,5 @@
 // Crystal workshop: team against team, like Overcooked. Orders come in: fetch crystals, cut or melt them, set them into a golden frame, bring it to the altar. Both teams get the same orders. Places come from build_puzzle.py.
-import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CustomCameraMode } from "cs_script/point_script";
+import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CustomCameraMode, CSMoveType } from "cs_script/point_script";
 
 const GAME = "puzzle", MAP = /*MAPDATA*/{};
 const DEBUG = true;             // tab TEST, bots, dead players come back
@@ -42,8 +42,8 @@ function deliver(p, s) {
 function runHands(dt) {
     for (const p of active()) {
         const s = game.phase === "run" && !p.menu ? aimed(p) : undefined, d = s && deed(p, s); p.act = d ? (d[1] && !d[2] ? "E: " : "") + d[0] : ""; if (!d || p.bot) continue;
-        if (d[2]) { if (p.pawn.IsInputPressed(CSInputs.USE)) { s.t += dt; if (now > (s.noise ?? 0)) { s.noise = now + .28; sound("cut", p.at); effect("spark", 6, [s.x, s.y, 62], .2); } if (s.t >= level().cut) { s.item.w = CUT; s.t = 0; sound("ready", p.at); } } }
-        else if (d[1] && p.pawn.WasInputJustPressed(CSInputs.USE)) d[1]();
+        if (d[2]) { if (holdKey(p)) { s.t += dt; if (now > (s.noise ?? 0)) { s.noise = now + .28; sound("cut", p.at); effect("spark", 6, [s.x, s.y, 62], .2); } if (s.t >= level().cut) { s.item.w = CUT; s.t = 0; sound("ready", p.at); } } }
+        else if (d[1] && useKey(p)) d[1]();
     }
 }
 // ---------------------------------------------------------------- furnaces, orders, gates, crates

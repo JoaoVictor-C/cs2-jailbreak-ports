@@ -1,16 +1,21 @@
-// The twelve jails. Start of a round: they hang 1700 over the plaza, every jail plays its fast game (games.js in this file: GAMES). Then OPEN, they fly down with everybody in them, and the doors open. Places come from build_jails.py.
+// The twelve jails. Start of a round: they hang at random places in the sky, every jail plays its fast game (GAMES). Then OPEN: they dance around the plaza (dance.js) with everybody in them, every one leaves the ring at its own dock, and the doors open. Places come from build_jails.py.
 import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CustomCameraMode, CSMoveType } from "cs_script/point_script";
 
 const GAME = "jails", MAP = /*MAPDATA*/{};
 const DEBUG = true, O = [0, 0, 0];
-const PLAY = [["wake", "Weapons and powers after landing (s)", ["10", "30", "60"], "10"], ["open", "Guards can open after (s)", ["25", "40"], "25"], ["alone", "No guard: opens after (s)", ["30", "60", "never"], "30"], ["fly", "Flight (s)", ["6", "8", "10"], "8"]];
+const PLAY = [["wake", "Weapons and powers after landing (s)", ["10", "30", "60"], "10"], ["open", "Guards can open after (s)", ["25", "40"], "25"], ["alone", "No guard: opens after (s)", ["30", "60", "never"], "30"], ["fly", "The dance (s)", ["16", "22", "28"], "22"]];
 const ADV = [["need", "Dragon alone: coins to win", ["10", "15", "20"], "15"], ["loses", "Dragon: who moves loses", ["all", "half"]]], MODS = [];
 /*INCLUDE ../core.js*/
+/*INCLUDE dance.js*/
 const smooth = t => t * t * (3 - 2 * t), WARM = [255, 214, 160], PURPLE = [200, 150, 255], RED = [255, 30, 15], wrap = a => (a % 360 + 360) % 360;
-const JAILS = MAP.jails.map((d, i) => { const path = MAP.path.map(p => [d.dock[0] + d.s * p[0], d.dock[1] + d.s * p[1], d.dock[2] + p[2]]); return { i, d, name: d.name, path, at: [...path[0]], phase: "up", doors: 0, goal: 0, since: 0, over: {}, g: { phase: "off" }, sign: [0, 0, 0], tags: new Set(d.pieces.map(p => p[0])), alive: d.pieces.filter(p => p[6]) }; }), byName = n => JAILS.find(j => j.name === n);
+const JAILS = MAP.jails.map((d, i) => { const path = MAP.path.map(p => [d.dock[0] + d.s * p[0], d.dock[1] + d.s * p[1], d.dock[2] + p[2]]); return { i, d, name: d.name, path, at: [...path[0]], face: d.s > 0 ? 0 : 180, phase: "up", doors: 0, goal: 0, since: 0, over: {}, g: { phase: "off" }, sign: [0, 0, 0], tags: new Set(d.pieces.map(p => p[0])), alive: d.pieces.filter(p => p[6]) }; }), byName = n => JAILS.find(j => j.name === n);
 for (const j of JAILS) MAP.desks.push(j.sign);
-const W = (j, l) => [j.at[0] + j.d.s * l[0], j.at[1] + j.d.s * l[1], j.at[2] + l[2]], L = (j, w) => [(w[0] - j.at[0]) * j.d.s, (w[1] - j.at[1]) * j.d.s, w[2] - j.at[2]];
-const curve = (j, t) => { const u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; return [0, 1, 2].map(i => j.path.reduce((s, p, q) => s + p[i] * k[q], 0)); };
+/** a jail can stand turned: face = where its door looks (degrees). W = place in the jail -> world, L = back */
+const turned = j => { if (j.last !== j.face) { j.last = j.face; const a = j.face * Math.PI / 180; j.c = j.face % 180 ? Math.cos(a) : Math.round(Math.cos(a)); j.n = j.face % 180 ? Math.sin(a) : 0; } return j; };
+const W = (j, l) => { const { c, n } = turned(j); return [j.at[0] + c * l[0] - n * l[1], j.at[1] + n * l[0] + c * l[1], j.at[2] + l[2]]; }, L = (j, w) => { const { c, n } = turned(j), x = w[0] - j.at[0], y = w[1] - j.at[1]; return [c * x + n * y, c * y - n * x, w[2] - j.at[2]]; };
+// the round: where every jail hangs and how it dances. New numbers for every round. born = the place in the map file, there the players come into the round
+const ISLES = JAILS.map(j => ({ dock: j.d.dock, face: j.face, box: j.d.box })), PLAZA = { box: [[-440, -MAP.end, -40], [440, MAP.end, 280]] }, born = JAILS.map(j => ({ d: j.d, at: [...j.path[0]], face: j.face })); let round;
+const newPlan = () => { round = danceRound(ISLES, Math.random, PLAZA) ?? round; }, hang = j => { if (!round) newPlan(); const q = danceAt(ISLES[j.i], round[j.i], 0); j.at = q.at; j.face = wrap(q.face); };
 const isIn = (j, p) => { const [x, y, z] = L(j, p.at); return z > -20 && z < 220 && (j.d.round ? Math.hypot(x, y) < j.d.round : Math.abs(x) < j.d.cell[0] + 14 && Math.abs(y) < j.d.cell[1] + 14); }, jailOf = p => JAILS.find(j => isIn(j, p));
 const onIt = (j, p) => { const [x, y, z] = L(j, p.at); return x > -620 && x < j.d.front + 40 && y > j.d.side[0] - 20 && y < j.d.side[1] + 20 && z > -40 && z < 640; };
 const lamp = (j, c = j.d.purple ? PURPLE : WARM, bright = 1) => { for (let i = 0; i < j.d.lamps; i++) { tell(`${j.name}_lamp_${i}`, "SetColor", c.map(Math.round).join(" ")); tell(`${j.name}_lamp_${i}`, "SetBrightnessScale", bright); } };
@@ -25,27 +30,30 @@ function motion(j, move) {
 }
 function pose(j, piece, jump) {
     const [tag, x, y, z, yaw, roll, move, tilt] = piece, o = j.over[tag], m = move ? motion(j, move) : [0, 0, 0, 0], door = tag === "door_0" ? 100 * j.doors : tag === "door_1" ? -100 * j.doors : 0, a = o?.at ?? [x, y, z];
-    const to = { position: V(...W(j, [a[0], a[1], a[2] + m[0]])), angles: { pitch: (tilt ?? 0) + m[1] + (o?.pitch ?? 0), yaw: (o?.yaw ?? yaw) + door + m[2] + (j.d.s > 0 ? 0 : 180), roll: roll + m[3] + (o?.roll ?? 0) } }; for (const e of named(`${j.name}_${tag}`)) jump ? e.Teleport(to) : e.Move(to);
+    const to = { position: V(...W(j, [a[0], a[1], a[2] + m[0]])), angles: { pitch: (tilt ?? 0) + m[1] + (o?.pitch ?? 0), yaw: (o?.yaw ?? yaw) + door + m[2] + j.face, roll: roll + m[3] + (o?.roll ?? 0) } }; for (const e of named(`${j.name}_${tag}`)) jump ? e.Teleport(to) : e.Move(to);
 }
 function place(j, jump) { for (const p of j.d.pieces) pose(j, p, jump); W(j, j.d.sign).forEach((v, i) => j.sign[i] = v); }
 /** the script moves one part inside the jail: o = { at, yaw, pitch, roll }, all in the measures of the jail. Without o it goes back */
 function part(j, tag, o, jump) { o ? j.over[tag] = o : delete j.over[tag]; pose(j, j.d.pieces.find(p => p[0] === tag), jump); }
-function freeze(j, p) { if (p.frozen?.pawn === p.pawn || !p.alive || !onIt(j, p) || p.pawn.IsNoclipping()) return; endToys(p); p.frozen = { j, pawn: p.pawn, off: add(p.at.map((x, i) => x - j.at[i]), [0, 0, 2]) }; p.pawn.Teleport({ velocity: V(0, 0, 0) }); p.pawn.SetMoveType(CSMoveType.NONE); }
-function thaw(j) { for (const p of people.values()) { const f = p.frozen; if (!f || j && f.j !== j) continue; p.frozen = undefined; if (!f.pawn.IsValid() || !f.pawn.IsAlive()) continue; safely("thaw", () => { f.pawn.Teleport({ position: V(...add(f.j.at, f.off)), velocity: V(0, 0, 0) }); f.pawn.SetMoveType(CSMoveType.WALK); }); } }
+function freeze(j, p) { if (p.frozen?.pawn === p.pawn || !p.alive || !onIt(j, p) || p.pawn.IsNoclipping()) return; endToys(p); p.frozen = { j, pawn: p.pawn, off: add(L(j, p.at), [0, 0, 2]) }; p.pawn.Teleport({ velocity: V(0, 0, 0) }); p.pawn.SetMoveType(CSMoveType.NONE); }
+function thaw(j) { for (const p of people.values()) { const f = p.frozen; if (!f || j && f.j !== j) continue; p.frozen = undefined; if (!f.pawn.IsValid() || !f.pawn.IsAlive()) continue; safely("thaw", () => { f.pawn.Teleport({ position: V(...W(f.j, f.off)), velocity: V(0, 0, 0) }); f.pawn.SetMoveType(CSMoveType.WALK); }); } }
 const guards = () => players.some(p => p.team === 3 && !p.bot), waitFor = j => j.since + +options.play.open - now;
-function open(j) { if (j.phase !== "up") return; if (j.g.phase !== "off") finish(j, []); j.phase = "fly"; j.t0 = now; big(players.filter(p => isIn(j, p)), "DOWN WE GO", "", 1.6); noise(j, "horn", [0, 0, 300]); later(.6, () => noise(j, "wind")); }
+/** t0 = start of the dance. alone = it was brought up again for a test and only sinks to its dock */
+function open(j) { if (j.phase !== "up") return; if (j.g.phase !== "off") finish(j, []); j.phase = "fly"; j.t0 = now; big(players.filter(p => isIn(j, p)), j.alone ? "DOWN WE GO" : "HOLD ON", j.alone ? "" : "the jails dance", 1.8); noise(j, "horn", [0, 0, 300]); later(.6, () => noise(j, "wind")); }
 function openAll(p) {
     const up = JAILS.filter(j => j.phase === "up"), ready = up.filter(j => waitFor(j) <= 0); if (!up.length) return p && hint(p, "All jails are open"); if (!ready.length) return p && hint(p, `The jails open in ${Math.ceil(Math.min(...up.map(waitFor)))} s`);
-    big(players.filter(q => q.at[2] < 900), "THE JAILS COME DOWN", "", 2); ready.forEach((j, i) => later(i * .3, () => open(j)));
+    big(players.filter(q => q.at[2] < 900), "THE JAILS DANCE", "", 2.5); ready.forEach(open);
 }
 function runJails(dt) {
     const watched = players.filter(p => !p.bot);
     for (const j of JAILS) {
         if (j.phase === "up" && !guards() && options.play.alone !== "never" && now - j.since > +options.play.alone) open(j);
         if (j.phase === "fly") {
-            const t = clamp((now - j.t0) / +options.play.fly, 0, 1); for (const p of players) freeze(j, p); j.at = curve(j, smooth(t)); place(j);
-            for (const p of players) { const f = p.frozen; if (f?.j === j && f.pawn === p.pawn && p.alive) { const to = add(j.at, f.off); p.pawn[Math.hypot(...to.map((x, i) => x - p.at[i])) > 200 ? "Teleport" : "Move"]({ position: V(...to), velocity: V(0, 0, 0) }); } }
-            if (t >= 1) { j.phase = "down"; j.at = [...j.path[3]]; place(j, true); thaw(j); noise(j, "land"); later(.5, () => { j.goal = 1; noise(j, "gate", [j.d.front, 0, 60]); }); landed(j); }
+            for (const p of players) freeze(j, p); let done;
+            if (j.alone) { const t = clamp((now - j.t0) / 7, 0, 1); j.at = [...j.path[3]]; j.at[2] = j.path[0][2] * (1 - smooth(t)); done = t >= 1; } else { const q = danceAt(ISLES[j.i], round[j.i], (now - j.t0) * round.long / +options.play.fly); j.at = q.at; j.face = q.done ? q.face : wrap(q.face); done = q.done; }
+            place(j);
+            for (const p of players) { const f = p.frozen; if (f?.j === j && f.pawn === p.pawn && p.alive) { const to = W(j, f.off); p.pawn[Math.hypot(...to.map((x, i) => x - p.at[i])) > 200 ? "Teleport" : "Move"]({ position: V(...to), velocity: V(0, 0, 0) }); } }
+            if (done) { j.phase = "down"; j.at = [...j.path[3]]; j.face = born[j.i].face; place(j, true); thaw(j); noise(j, "land"); later(.5, () => { j.goal = 1; noise(j, "gate", [j.d.front, 0, 60]); }); landed(j); }
         } else if (j.doors !== j.goal) { j.doors = clamp(j.doors + dt / 1.2, 0, j.goal); place(j); }
         else if (watched.some(p => Math.hypot(...p.at.map((x, i) => x - j.at[i])) < 2600)) for (const p of j.alive) pose(j, p);        // nobody near: nothing moves, that costs nothing
     }
@@ -205,7 +213,7 @@ const GAMES = {
 function flyScope(p, dt) {
     const s = p.scope, a = p.pawn.GetEyeAngles(), x = a.pitch * Math.PI / 180, y = a.yaw * Math.PI / 180, on = k => p.pawn.IsInputPressed(k) ? 1 : 0, f = on(CSInputs.FORWARD) - on(CSInputs.BACK), r = on(CSInputs.RIGHT) - on(CSInputs.LEFT), u = on(CSInputs.JUMP) - on(CSInputs.DUCK);
     const go = [f * Math.cos(x) * Math.cos(y) + r * Math.sin(y), f * Math.cos(x) * Math.sin(y) - r * Math.cos(y), -f * Math.sin(x) + u], l = Math.hypot(...go), v = s.v ??= [0, 0, 0], k = Math.min(1, dt * 7); for (let i = 0; i < 3; i++) v[i] += ((l ? go[i] / l * 750 : 0) - v[i]) * k; if (Math.hypot(...v) < 1) return;
-    s.at = [clamp(s.at[0] + v[0] * dt, -2600, 2600), clamp(s.at[1] + v[1] * dt, -MAP.end - 300, MAP.end + 300), clamp(s.at[2] + v[2] * dt, 40, MAP.path[0][2] + 700)]; s.c.Teleport({ position: V(...s.at) });
+    s.at = [clamp(s.at[0] + v[0] * dt, -4200, 4200), clamp(s.at[1] + v[1] * dt, -4200, 4200), clamp(s.at[2] + v[2] * dt, 40, 3600)]; s.c.Teleport({ position: V(...s.at) });
 }
 /** the bowls of fire burn who stands at them or in them */
 function burn(p, j) { if (now < (p.burnt ?? 0) || !j.d.burn) return; const [x, y, z] = L(j, p.at); if (z < 90 && j.d.burn.some(b => Math.hypot(b[0] - x, b[1] - y) < 44)) { p.burnt = now + .5; p.pawn.TakeDamage({ damage: 5, damageTypes: CSDamageTypes.BURN, damageFlags: CSDamageFlags.IGNORE_ARMOR }); sound("sizzle", p.at); } }
@@ -239,27 +247,32 @@ function runCharge() {
 // ---------------------------------------------------------------- the rest
 function runPeople(dt) {
     for (const p of players) {
-        if (!p.alive) { endToys(p); continue; } const j = jailOf(p); if (j && p.team === 2) p.home = j; if (p.frozen || p.pawn.IsNoclipping()) continue; if (p.scope) flyScope(p, dt); if (j) burn(p, j); if (!alive(p)) continue;
-        if (p.at[2] < -420) { move(p, pick(MAP.back), 90); continue; } if (p.at[2] < MAP.path[0][2] - 420 && p.at[2] > 700 && p.team === 2 && p.home?.phase === "up") { goIn(p, p.home); continue; }
-        if (p.bot || !p.pawn.WasInputJustPressed(CSInputs.USE) || p.menu) continue; if (aimOff(p, MAP.open, 120) < 34) { allowed(p) ? openAll(p) : hint(p, "Only guards can open"); continue; } if (p.scope) endToys(p); else if (j && aimOff(p, j.sign, 110) >= 34) GAMES[j.name].use?.(j, p);
+        if (!p.alive) { endToys(p); continue; } const j = jailOf(p); if (j && p.team === 2) p.home = j; if (p.fresh !== false) { p.fresh = false;          // new in the round: he stands where the map file has his jail, bring him to where it hangs now
+             const b = p.team === 2 && born.findIndex(q => isIn(q, p)); if (b !== false && b >= 0 && JAILS[b].phase === "up") { const q = JAILS[b]; move(p, W(q, L(born[b], p.at)), Math.atan2(...((l) => [-l[1], -l[0]])(L(born[b], p.at))) * 57.2958 + q.face); p.home = q; continue; } }
+        if (p.frozen || p.pawn.IsNoclipping()) continue; if (p.scope) flyScope(p, dt); if (j) burn(p, j); if (!alive(p)) continue;
+        if (p.at[2] < -420) { move(p, pick(MAP.back), 90); continue; } if (p.at[2] > 700 && p.team === 2 && p.home?.phase === "up" && p.at[2] < p.home.at[2] - 420) { goIn(p, p.home); continue; }
+        if (p.bot || !useKey(p) || p.menu) continue; if (aimOff(p, MAP.open, 120) < 34) { allowed(p) ? openAll(p) : hint(p, "Only guards can open"); continue; } if (p.scope) endToys(p); else if (j && aimOff(p, j.sign, 110) >= 34) GAMES[j.name].use?.(j, p);
     }
     for (const j of JAILS) safely("idle " + j.name, () => GAMES[j.name].idle?.(j)); const up = JAILS.filter(j => j.phase === "up"), wait = Math.ceil(Math.min(...up.map(waitFor))), t = !up.length ? "ALL OPEN" : wait > 0 ? String(wait) : "OPEN ALL"; if (t !== lobby.open) { lobby.open = t; tell("open_text", "SetMessage", t); }
 }
 function runScreens() {
     for (const p of players) { const j = JAILS.find(q => q.g.phase === "play" && q.g.list.includes(p)); css(p, "gold", "Off", !j); if (!j) continue; const [state, own, other, look] = GAMES[j.name].text(j, j.g, p); css(p, "gold", "Stir", look === "Stir"); css(p, "gold", "Look", look === "Look"); say(p, "state", state); say(p, "own", own); say(p, "best", other); say(p, "left", String(Math.max(0, Math.ceil(j.g.end - now)))); }
 }
-const goIn = (p, j, i = 0) => { const s = j.d.spawn[i % j.d.spawn.length]; move(p, W(j, [s[0], s[1], 4]), Math.atan2(-s[1], -s[0]) * 57.2958 + (j.d.s > 0 ? 0 : 180)); p.home = j; };
-/** the jail is up again and closed, its game can be played again */
-function lift(j) { if (j.g.phase !== "off") finish(j, []); thaw(j); Object.assign(j, { at: [...j.path[0]], phase: "up", doors: 0, goal: 0, since: now, done: false, over: {}, g: { phase: "off" }, dark: false, wild: 1, wheel: 0, b: undefined, shown: {}, k0: 0, k1: 0, k2: 0, k3: 0, tune: undefined, down: {} }); place(j, true); clear(j); }
+const goIn = (p, j, i = 0) => { const s = j.d.spawn[i % j.d.spawn.length]; move(p, W(j, [s[0], s[1], 4]), Math.atan2(-s[1], -s[0]) * 57.2958 + j.face); p.home = j; };
+/** the jail is up again and closed, its game can be played again. alone = only this one, over its own dock */
+function lift(j, alone = false) { if (j.g.phase !== "off") finish(j, []); thaw(j); if (alone) { j.at = [j.d.dock[0], j.d.dock[1], j.path[0][2]]; j.face = born[j.i].face; } else hang(j); Object.assign(j, { alone, phase: "up", doors: 0, goal: 0, since: now, done: false, over: {}, g: { phase: "off" }, dark: false, wild: 1, wheel: 0, b: undefined, shown: {}, k0: 0, k1: 0, k2: 0, k3: 0, tune: undefined, down: {} }); place(j, true); clear(j); }
 function clear(j) { if (j.g.phase !== "off") return; j.shown = {}; GAMES[j.name].clean?.(j); if (j.name === "ram") vis(j, "signal", false); if (j.name === "moth") vis(j, "glow", !j.dark); if (j.name === "hand" && !j.b?.f.some(Boolean)) GAMES.hand.fresh(j); if (!j.dark) lamp(j); }
 /** somebody goes away in the middle of a game: the others play on, alone it just stops */
 function leave(p) { for (const j of JAILS) { const g = j.g; if (g.phase === "off" || !g.list.includes(p)) continue; g.list = g.list.filter(q => q !== p); if (g.list.length) continue; g.phase = "off"; safely("clean " + j.name, () => GAMES[j.name].clean?.(j, g)); lamp(j); } p.m_big = (p.m_big ?? 0) + 1; css(p, "big", "Off"); }
-function visit(p, n) { const j = byName(n); if (!j) return; leave(p); menu(p, false); endToys(p); if (p.frozen) { p.frozen = undefined; p.pawn.SetMoveType(CSMoveType.WALK); } if (j.phase !== "up" || j.done) lift(j); p.bet = false; goIn(p, j); hint(p, `${n.toUpperCase()}: starts in 3 s`, 2.5); if (p.team !== 2) hint(p, "Only T can play", 3); }
-function newRound() { for (const p of people.values()) { if (p.frozen?.pawn?.IsValid()) safely("free", () => p.frozen.pawn.SetMoveType(CSMoveType.WALK)); endToys(p); Object.assign(p, { frozen: undefined, gold: 0, won: undefined, bet: false, home: undefined }); } power.fire = {}; power.charge = {}; lobby.open = undefined; JAILS.forEach(j => { j.g = { phase: "off" }; lift(j); }); later(5, check); }
+function visit(p, n) { const j = byName(n); if (!j) return; leave(p); menu(p, false); endToys(p); if (p.frozen) { p.frozen = undefined; p.pawn.SetMoveType(CSMoveType.WALK); } if (j.phase !== "up") lift(j, true); else if (j.done) { j.done = false; j.since = now; clear(j); } p.bet = false; goIn(p, j); hint(p, `${n.toUpperCase()}: starts in 3 s`, 2.5); if (p.team !== 2) hint(p, "Only T can play", 3); }
+function newRound() {
+    const carry = players.filter(p => p.alive && p.team === 2).map(p => [p, JAILS.find(j => j.phase === "up" && isIn(j, p))]).filter(q => q[1]).map(([p, j]) => [p, j, L(j, p.at)]);
+    newPlan(); for (const p of people.values()) { p.fresh = true; if (p.frozen?.pawn?.IsValid()) safely("free", () => p.frozen.pawn.SetMoveType(CSMoveType.WALK)); endToys(p); Object.assign(p, { frozen: undefined, gold: 0, won: undefined, bet: false, home: undefined }); } power.fire = {}; power.charge = {}; lobby.open = undefined; JAILS.forEach(j => { j.g = { phase: "off" }; lift(j); }); for (const [p, j, l] of carry) { p.fresh = false; move(p, W(j, l)); p.home = j; } later(5, check);
+}
 const game_ = {
-    near: () => true, help: ["Every jail holds a monster. Most have a fast game for a prize.", "It starts by itself. The text in the middle says what to do.", "E is the only key: gong, organ, egg, masks, telescope ...", "After 25 s the guards can open. The jails fly down.", "Prizes that hurt come some seconds after landing.", "Test: E on the golden words over the door, or write a name (wolf) in the chat."],
+    near: () => true, help: ["Every jail holds a monster. Most have a fast game for a prize.", "It starts by itself. The text in the middle says what to do.", "E is the only key: gong, organ, egg, masks, telescope ...", "After 25 s the guards can open. The jails dance and land.", "Prizes that hurt come some seconds after landing.", "Test: E on the golden words over the door, or write a name (wolf) in the chat."],
     about: () => "TEST brings you into any jail and starts its game. Or write its name in the chat: wolf, whale, eye ...", start: p => { const j = jailOf(p); j ? (j.phase === "up" ? start(j, p) : visit(p, j.name)) : hint(p, "Go into a jail first: TEST"); }, stop: () => JAILS.forEach(j => j.g.phase !== "off" && finish(j, [])), changed() {}, locked: () => false, abort: newRound, reset: () => { for (const j of JAILS) { if (j.phase === "up") place(j, true); clear(j); } breathOff(); },
-    spawned: p => { if (p.pawn.GetMoveType() === CSMoveType.NONE) p.pawn.SetMoveType(CSMoveType.WALK); p.frozen = undefined; if (p.team === 2 && now - Math.min(...JAILS.map(j => j.since)) > 5) { const j = JAILS.find(q => q.phase === "up"); j ? goIn(p, j, random(0, 3)) : move(p, pick(MAP.back), 90); } }, left: p => { leave(p); for (const k of ["fire", "charge"]) if (power[k].p === p) { power[k] = {}; if (k === "fire") breathOff(); } },
+    spawned: p => { p.fresh = true; if (p.pawn.GetMoveType() === CSMoveType.NONE) p.pawn.SetMoveType(CSMoveType.WALK); p.frozen = undefined; if (p.team === 2 && now - Math.min(...JAILS.map(j => j.since)) > 5) { p.fresh = false; const j = JAILS.find(q => q.phase === "up"); j ? goIn(p, j, random(0, 3)) : move(p, pick(MAP.back), 90); } }, left: p => { leave(p); for (const k of ["fire", "charge"]) if (power[k].p === p) { power[k] = {}; if (k === "fire") breathOff(); } },
     tick: { jails: runJails, games: runGames, prizes: runPrizes, fire: runFire, charge: runCharge, people: runPeople, screens: runScreens },
     tests: { ...Object.fromEntries(JAILS.map(j => ["go" + j.name, p => visit(p, j.name)])), cts: () => { for (let i = 0; i < 3; i++) Console.ServerCommand("bot_add_ct"); }, fire: p => { power.fire = { p, pawn: p.pawn, state: "ready" }; hint(p, "press R"); }, charge: p => { power.charge = { p, pawn: p.pawn, state: "ready" }; hint(p, "press R"); }, open: () => { JAILS.forEach(j => { if (j.phase === "up") j.since = -99; }); openAll(); }, again: () => Console.ServerCommand("mp_restartgame 1") },
 };

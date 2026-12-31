@@ -35,7 +35,8 @@ Installed in the Workshop folder: Clouds, Peanut, Oasis, Summer, Moti, Tropico, 
 
 ## Step 3: think the map through again, on paper  <- NOW (João, 2026-12-28)
 **The idea of João (monster prisons that come down from the sky, very vertical, everything moves, many secrets) and the proposal with drawings: `design/DESIGN.md`. (J)** says yes or changes it. Places of the games: end of `research/RESEARCH.md`.
-No blocks before João says yes to the drawing.
+No blocks before João says yes to the drawing. **All twelve jails are built (`games/jails/NOTES.md`), so the drawing has their real sizes now: "Layout 3: the spiral" in `design/DESIGN.md`. (J)** yes, or what to change.
+**Districts instead of the spiral (João, 2026-12-29):** the games are reached on foot. District 1, the sanctuary (Colors, Jump rope, Lasers, Dodge course, armory of the guards), is built and its look approved from pictures: `games/district1/NOTES.md`. **The plaza with the twelve jails in their docks stands west of it (same map, 2026-12-29, not judged yet).** **North of the plaza: the arena of the angels with Stadium, Slither and Longjump (same map, 2026-12-29, not judged yet).** **(J)** walk through it. **The Deep (District 2, lost city below): João lets Claude Duet design it (2026-12-29), brief and pictures in `design/deep/`, the answer comes back as `deep.json`.** Ideas for later, not decided: District 2 in the lost city below, District 3 the arena of the angels.
 - [ ] which games live together on the big island, which need an own place
 - [ ] what still flies every round when most games are on the big island: how many islands, how big, what is on them
 - [ ] **(J)** answer the open questions below
@@ -68,6 +69,7 @@ Order is a suggestion:
 - [ ] Arcade machines: frog, pinball (last)
 
 **Before the jailbreak map (João, 2026-12-28): more minigames first.** João, 2026-12-28: start right away, ask only what is really important. More names will come from him.
+**Classic games (2026-12-28): all eleven are built** (stadium with football, volleyball and ice hockey, longjump, dropper, bhop, surf, roulette, casino, maze, gartic), list in `games/README.md`. **(J)** play them, surf (easy) and gartic first.
 - [x] (made 2026-12-28, waits for the play test) Jump rope, advanced
 - [x] (made 2026-12-28, waits for the play test) Dodge course
 - [x] (made 2026-12-28, waits for the play test) Puzzle tower (João, 2026-12-28, after he saw the Crystal workshop and did not like it): press buttons that open and move blocks for some time, to reach the top. In co-op also pressure plates where somebody has to stay. More mechanics are free to choose: lever, carry a ball onto a plate, and so on. Teams 1x1 to 4x4 and a difficulty, as before

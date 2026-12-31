@@ -25,6 +25,10 @@ Kills: pawn = tips it over, knight = jumps on it, bishop = cuts it in two, rook 
 
 The guard's points: king of the hill, three checks and mixed pieces are only for chess. Computers that play alone show all four games one after the other. Tab TEST has a show of each.
 
+## Aiming in 3D (2026-12-28)
+With another resolution or FOV the invisible buttons over the 3D board were beside the squares, and a script can not read the FOV of a player. Now the **middle of the screen** picks the square, which is right with every screen: look at a piece, left click or E. The square is colored. **Right click** = mouse for the buttons, "To the board" goes back. The flat board (2D) is as before.
+The computer thinks in steps of 50 positions, at most 2 ms in one tick.
+
 ## Files
 | file | what |
 |---|---|

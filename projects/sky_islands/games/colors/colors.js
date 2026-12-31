@@ -1,12 +1,12 @@
 // Colors: the floor is a screen of 15 x 15 cells. Places come from build_colors.py, measured from the middle of the island. floor.js = pictures of the floor, kinds.js = the commands.
 // Orders and times: Arcade (Thorgot, with João's changes). New: floor as a screen, moving colors, the mode "Floor drops", reasons for a mistake.
-import { Instance, Console, Entities, CSInputs, CSGearSlot, CSDamageTypes, CSDamageFlags, CustomCameraMode } from "cs_script/point_script";
+import { Instance, Console, Entities, CSInputs, CSGearSlot, CSDamageTypes, CSDamageFlags, CustomCameraMode, CSMoveType } from "cs_script/point_script";
 
 const MAP = /*MAPDATA*/{};
 const DEBUG = true;             // test commands in the chat, bots that play, dead players come back
 const O = [0, 0, 0];            // middle of the island. The final map moves it
 const N = MAP.n, S = MAP.size, H = N * S / 2, CELLS = N * N;
-const SETTINGS = { sv_airaccelerate: 300, sv_enablebunnyhopping: true, sv_falldamage_scale: 0, sv_jump_precision_enable: false, mp_freezetime: 0, mp_buytime: 0, mp_roundtime: 60, mp_roundtime_defuse: 60, mp_ignore_round_win_conditions: true, mp_warmuptime: 0, mp_solid_teammates: 0, mp_autoteambalance: false, mp_limitteams: 0, mp_give_player_c4: false };
+const SETTINGS = { sv_airaccelerate: 300, sv_enablebunnyhopping: true, sv_falldamage_scale: 0, sv_jump_precision_enable: false, mp_freezetime: 0, mp_buytime: 0, mp_roundtime: 60, mp_roundtime_defuse: 60, mp_ignore_round_win_conditions: true, mp_warmuptime: 0, mp_solid_teammates: 0, mp_autoteambalance: false, mp_limitteams: 0, mp_give_player_c4: false, mp_autokick: false };
 
 // ---------------------------------------------------------------- helpers
 const V = (x, y, z) => ({ x, y, z }), add = (a, b) => a.map((x, i) => x + b[i]), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -47,7 +47,7 @@ function chips(list, parts) {
 }
 const BAR = 60; function bar(list, part) { const n = clamp(Math.round(part * BAR), 0, BAR); for (const p of who(list)) if (p.bar !== n) { css(p, "bar", "w" + n); if (p.bar !== undefined) css(p, "bar", "w" + p.bar, false); p.bar = n; } }      // the script sets the length twice per second. One long css transition over the whole order was empty at once in the game (João, 2026-12-26)
 const HELP = ["Do what the screen says before the time is over.", "The floor shows lines and shapes: stand on WHITE.", "Two orders at once? Do both.", "STAR, HEART, MOON, BOLT are the signs on the towers.", "Hold jump to hop. Math and words: click the buttons.", "Guards: press E at the golden desk."];
-function card(p, on) { p.card = on; if (on) HELP.forEach((t, i) => word(p, `help${i}`, `help${i}`, t)); css(p, "card", "Off", !on); }
+function card(p, on) { p.card = on; if (on) HELP.forEach((t, i) => word(p, `help${i}`, `help${i}`, t)); if (on) word(p, "way", "way", WAY); css(p, "card", "Off", !on); }
 // the towers: three lines, long words wrap, letters come one after the other
 const tower = { text: "", at: 0, sent: ["", "", ""], next: 0, page: 0, turn: 0, last: "" }, WIDE = 14;
 function wrap(text) { const lines = [""]; for (const w of text.split(" ")) { const l = lines.at(-1); if (l && (l + " " + w).length > WIDE && lines.length < 3) lines.push(w); else lines[lines.length - 1] = l ? l + " " + w : w; } const l = lines.map(q => q.slice(0, WIDE + 4)); return l.length === 1 ? ["", l[0], ""] : [...l, "", ""].slice(0, 3); }
@@ -125,7 +125,7 @@ function next() {
     if (game.round >= Number(options.adv.rounds) && options.auto && game.level < 3) { game.round = 0; game.level = ++options.level; sound("level"); if (options.adv.heal === "yes") for (const p of players_in()) p.pawn.SetHealth(100); return announce(); }
     const every = { auto: MIX_EVERY[game.level], always: 1, sometimes: 3, never: 0 }[options.adv.mix], size = sizeOf(game.level);
     if (size !== floor.size || every && game.total && game.total % every === 0 && game.mixedAt !== game.total) { game.mixedAt = game.total; floor.size = size; wipeTo(mixFloor(size), .6); sound("shuffle"); later(.75, next); return; }
-    giveOrder(game.wish);
+    giveOrder(game.viewOf);
 }
 function announce() { floor.size = sizeOf(game.level); game.mixedAt = game.total; wipeTo(mixFloor(floor.size), 1.3); sound("shuffle"); big(undefined, LEVELS[game.level].toUpperCase(), ["", "smaller squares, two orders", "even smaller, less time", "one square for each player"][game.level], 1.6); screens(LEVELS[game.level].toUpperCase()); refreshMenus(); later(2, next); }
 
@@ -134,6 +134,7 @@ const inside = (p, more = 0) => Math.abs(p.at[0]) < H + more && Math.abs(p.at[1]
 const candidates = () => { const on = players.filter(p => p.alive && inside(p) && p.at[2] > -20 && p.at[2] < 200), t = on.filter(p => p.team === 2); return t.length ? t : DEBUG ? on : []; };       // guards do not play. Only when João tests alone
 function start(by) {
     if (game.on || game.count) return; endParty(); Object.assign(game, fresh()); game.level = options.level; floor.size = sizeOf(game.level); wipeTo(mixFloor(floor.size), .9); if (DEBUG) botsCome();
+    { const one = players.filter(p => !p.bot && p.team > 1); if (one.length === 1 && one[0].alive && near(one[0]) && !candidates().includes(one[0])) move(one[0], [0, 0, 4]); }        // only one on the server: START works wherever he stands
     if (!candidates().length) { if (by) hint(by, "Nobody is on the floor"); return; }
     for (const [i, n] of [3, 2, 1].entries()) later(i, () => { game.count = n; big(undefined, String(n), "", .7); sound("beep"); screens(String(n)); });
     game.count = 3; later(3, () => {
@@ -151,7 +152,14 @@ function party(winners) {
     for (const w of winners.slice(0, 6)) { effect("confetti", 6, add(w.at, [0, 0, 90]), 4); if (!w.bot && options.adv.winner === "on") camera(w, 2); } later(4.5, endParty, "party");
 }
 function endParty() { if (!game.party) return; game.party = undefined; forget("party"); for (const p of people.values()) camera(p, 0); lights([150, 170, 255], 1); }
-function camera(p, kind) {        // 0 = normal, 1 = from behind (modifier), 2 = the winner sees himself
+/** what he sees: his own choice (F, then E) counts more than what the game asks for. 2 and more = a camera of the game itself, that one always wins */
+function camera(p, kind) { if (kind < 2) p.asked = kind; setCamera(p, kind < 2 ? viewOf(p) : kind); }
+const viewOf = p => !p.alive ? 0 : near(p) ? p.view ?? p.asked ?? 0 : p.asked ?? 0;
+function runView() { for (const p of players) if (!p.bot && (p.camera ?? 0) < 2) setCamera(p, viewOf(p)); }
+function flipView(p) { card(p, false); p.viewKey = true; if ((p.camera ?? 0) > 1) return hint(p, "This game has its own camera"); p.view = 1 - (p.camera ?? 0); hint(p, p.view ? "You see yourself from behind" : "You see with your own eyes", 2); setCamera(p, p.view); }
+/** the key E for a game: not while the help card is open, there it changes the view. holdKey: also not until he lets go of it */
+const helpKey = p => p.pawn.WasInputJustPressed(CSInputs.USE) && p.pawn.IsInputPressed(CSInputs.WALK), useKey = p => !p.card && !helpKey(p) && p.pawn.WasInputJustPressed(CSInputs.USE), holdKey = p => { const on = p.pawn.IsInputPressed(CSInputs.USE); if (!on) p.viewKey = false; return on && !p.card && !p.viewKey; };
+function setCamera(p, kind) {        // 0 = normal, 1 = from behind, 2 = the winner sees himself
     if ((p.camera ?? 0) === kind) return; safely("camera", () => { p.camera = kind; if (!p.pawn?.IsValid()) return; const c = p.pawn.GetCustomCamera(); if (kind) { c.SetFollowConfig({ followEntity: p.pawn, followEyes: true, followOffset: V(0, 0, 6), cameraOffset: kind === 2 ? V(-150, 0, 30) : V(-120, 0, 34), clipCameraOffset: true, cameraOffsetReturnStrength: .2 }); c.SetMode(CustomCameraMode.FOLLOW_POSITION); } else c.SetMode(CustomCameraMode.DISABLED); });
 }
 const jumped = p => { p.jumps = (p.jumps ?? 0) + 1; p.jumpedAt = now; p.since = undefined; };
@@ -206,11 +214,25 @@ function click(p, id) {
     else if (what === "mode" && game.on) return hint(p, "Stop the game first"); else STEP[what]?.(d); refreshMenus();
 }
 function aimOff(p, at, far) { const a = p.pawn.GetEyeAngles(), x = a.pitch * Math.PI / 180, y = a.yaw * Math.PI / 180, e = p.pawn.GetEyePosition(), d = [Math.cos(x) * Math.cos(y), Math.cos(x) * Math.sin(y), -Math.sin(x)], v = [at[0] + O[0] - e.x, at[1] + O[1] - e.y, at[2] + O[2] - e.z], l = v.reduce((s, q, i) => s + q * d[i], 0); return l > 0 && l < far ? Math.hypot(...v.map((q, i) => q - d[i] * l)) : Infinity; }       // how far beside the point does he aim
+/** Servers have plugins that move you to the spectators when your place and your view stay the same for 20 to 35 seconds (13 players, 2026-12-28: chess). Who thinks at a table, reads the menu or steers a kart does nothing of the two, so his view turns a little for him. After 3 minutes without a key or a click he is really away */
+const busy = p => !!(p.menu || p.mouse || p.held || (p.camera ?? 0) > 2), ACTIVE_KEYS = [CSInputs.FORWARD, CSInputs.BACK, CSInputs.LEFT, CSInputs.RIGHT, CSInputs.JUMP, CSInputs.USE, CSInputs.ATTACK, CSInputs.ATTACK2];
+function runAwake() {
+    for (const p of players) {
+        if (p.bot || !p.alive || now < (p.lookAt ?? 0)) continue; p.lookAt = now + .25; const e = p.pawn.GetEyeAngles(), key = `${e.pitch.toFixed(2)} ${e.yaw.toFixed(2)}`; if (key !== p.eyeKey) { p.eyeKey = key; p.eyeSince = p.acted = now; } if (ACTIVE_KEYS.some(k => p.pawn.IsInputPressed(k))) p.acted = now;
+        if (!busy(p) || now - p.eyeSince < 12 || now - (p.acted ?? now) > 180) continue; p.eyeTurn = -(p.eyeTurn ?? 2); const to = { pitch: e.pitch, yaw: e.yaw + p.eyeTurn, roll: 0 }; p.pawn.SetEyeAngles(to); p.eyeKey = `${to.pitch.toFixed(2)} ${to.yaw.toFixed(2)}`; p.eyeSince = now; p.nudged = now;
+    }
+}
+/** out of the game, from everywhere: help card, then R. In the hub world.py sends him to the portals */
+const WAY = "NOW PRESS R: leave the game, back to the start";
+function goOut(p) {
+    const s = MAP.room?.slots, at = s ? s[p.slot % s.length] : p.born; menu(p, false); card(p, false); safely("out", () => game.inside.delete(p.slot)); hud()?.SetInputCaptureEnabled(p.slot, false); camera(p, 0); people.delete(p.slot); if (!p.pawn.IsValid()) return; p.pawn.SetMoveType(CSMoveType.WALK); const q = personOf(p.pawn); q.told = true; q.born = p.born; q.view = p.view; if (at) move(q, at.slice(0, 3), at[3] ?? 90); p.alive = false;
+}
 function runKeys() {
     for (const p of players) if (p.alive && !p.bot && near(p)) {
-        if (!p.told) { p.told = true; hint(p, "F (inspect): how to play", 4); }
-        if (p.pawn.WasInputJustPressed(CSInputs.USE)) { if (p.card) card(p, false); if (MAP.desks.some(d => aimOff(p, d, 110) < 34)) allowed(p) ? menu(p, !p.menu) : hint(p, "Only guards can use the desk"); else { const o = game.order; if (o?.press && !o.judged && game.inside.has(p.slot)) o.press(p); } }
-        if (p.pawn.WasInputJustPressed(CSInputs.LOOK_AT_WEAPON) && !p.menu) card(p, !p.card);
+        if (!p.told) { p.told = true; p.born ??= [...p.at, p.pawn.GetEyeAngles().yaw]; hint(p, "Walk (Shift) + E: help, camera, way out", 5); }
+        if (helpKey(p)) { p.viewKey = true; if (!p.menu) card(p, !p.card); continue; }
+        if (p.card && p.pawn.WasInputJustPressed(CSInputs.RELOAD)) { goOut(p); continue; }
+        if (p.pawn.WasInputJustPressed(CSInputs.USE)) { const open = p.card; if (open) card(p, false); if (MAP.desks.some(d => aimOff(p, d, 110) < 34)) allowed(p) ? menu(p, !p.menu) : hint(p, "Only guards can use the desk"); else if (open) flipView(p); else { const o = game.order; if (o?.press && !o.judged && game.inside.has(p.slot)) o.press(p); } }
     }
     for (const p of people.values()) { if (p.menu && (!p.alive || !allowed(p))) menu(p, false); if (p.pad && (!p.alive || !game.inside.has(p.slot))) pad(p); }
 }
@@ -226,7 +248,7 @@ const COMMANDS = {
     help: () => Console.Log("colors: !start !stop !bots 8 !kick !level hard !mode drops !damage 0 !order simon (no name = random again) !kinds !mod dark !adv size 1 !show snake !win !floor !go desk|floor|pit !where"),
     start: p => start(p), stop: () => { stop(); endParty(); }, bots: (p, n) => { Console.SetConvar("bot_stop", 1); for (let i = 0; i < clamp(Number(n) || 5, 1, 20); i++) Console.ServerCommand("bot_add_t"); }, kick: () => Console.ServerCommand("bot_kick"),
     level: (p, n) => { const i = LEVELS.indexOf(n); if (i >= 0) game.startLevel = options.level = i; refreshMenus(); }, mode: (p, n) => { const i = MODES.indexOf(n); if (i >= 0 && !game.on) options.mode = i; refreshMenus(); }, damage: (p, n) => { const i = DAMAGES.indexOf(Number(n)); if (i >= 0) options.damage = i; refreshMenus(); },
-    order: (p, n) => { game.wish = game.keepWish = KIND[n] ? n : undefined; }, kinds: () => Console.Log("colors: " + KINDS.map(k => k.id).join(" ")), mod: (p, n) => { if (MODS.some(m => m[0] === n)) toggle(options.mods, n); refreshMenus(); }, adv: (p, n, ...v) => { const a = ADV.find(q => q[0] === n); if (a?.[2].includes(v.join(" "))) options.adv[n] = v.join(" "); refreshMenus(); }, show: (p, n) => { floor.idle = undefined; if (IDLE[n]) nextIdle(n); },
+    order: (p, n) => { game.viewOf = game.keepWish = KIND[n] ? n : undefined; }, kinds: () => Console.Log("colors: " + KINDS.map(k => k.id).join(" ")), mod: (p, n) => { if (MODS.some(m => m[0] === n)) toggle(options.mods, n); refreshMenus(); }, adv: (p, n, ...v) => { const a = ADV.find(q => q[0] === n); if (a?.[2].includes(v.join(" "))) options.adv[n] = v.join(" "); refreshMenus(); }, show: (p, n) => { floor.idle = undefined; if (IDLE[n]) nextIdle(n); },
     win: p => { stop(); party([p]); }, floor: () => { for (const i of ALL) solid(i, false); later(3, closeFloor, "test"); },
     go: (p, n) => { const at = { desk: [-600, 620, 100], floor: [0, 0, 4], pit: [0, 0, -100] }[n]; if (at) move(p, at); }, where: p => Console.Log("colors: " + p.at.map(Math.round).join(" ")),
 };
@@ -241,17 +263,17 @@ function clean() {      // everything to the beginning: new round, script saved 
 function tick() {
     Instance.SetNextThink(Instance.GetGameTime()); const dt = clamp(Instance.GetGameTime() - now, 0, .1); now = Instance.GetGameTime(); players = [];
     for (const c of Instance.GetAllPlayerControllers()) { const pawn = c?.GetPlayerPawn(); if (pawn?.IsValid() && c.IsConnected()) players.push(personOf(pawn)); }
-    safely("waiting", runWaiting); safely("players", () => runPlayers(dt)); safely("order", () => runOrder(dt)); safely("keys", runKeys); safely("state", runState); safely("floor", runFloor); safely("towers", runTowers);
+    safely("waiting", runWaiting); safely("players", () => runPlayers(dt)); safely("order", () => runOrder(dt)); safely("keys", runKeys); safely("awake", runAwake); safely("state", runState); safely("floor", runFloor); safely("towers", runTowers);
 }
 const wake = () => Instance.SetNextThink(Instance.GetGameTime());
 Instance.SetThink(tick); wake(); Instance.OnActivate(() => { wake(); safely("start", () => { settings(); clean(); }); });
 Instance.OnRoundStart(() => { wake(); now = Instance.GetGameTime(); safely("round", () => { settings(); clean(); }); });
-Instance.OnPlayerReset(({ player }) => { wake(); Instance.QueueAfterThinks(() => safely("spawn", () => { if (!player.IsValid()) return; const p = personOf(player); game.inside.delete(p.slot); camera(p, 0); player.Unglow(); })); });
+Instance.OnPlayerReset(({ player }) => { wake(); Instance.QueueAfterThinks(() => safely("spawn", () => { if (!player.IsValid()) return; const p = personOf(player); game.inside.delete(p.slot); p.asked = 0; p.camera = 1; setCamera(p, 0); player.Unglow(); })); });
 Instance.OnPlayerDisconnect(({ playerSlot }) => { people.delete(playerSlot); game.inside.delete(playerSlot); });
 Instance.OnPlayerKill(({ player }) => { wake(); if (DEBUG) later(3, () => { if (player.IsValid() && !player.IsAlive()) player.Reset(); }, "respawn"); });
 Instance.OnPlayerJump(({ player }) => { const p = people.get(player.GetPlayerController()?.GetPlayerSlot()); if (p) jumped(p); });
 Instance.OnGrenadeThrow(({ weapon, projectile }) => safely("grenade", () => { const o = game.order, p = people.get(weapon?.GetOwner()?.GetPlayerController()?.GetPlayerSlot()); if (p && o?.grenade && !o.judged && /decoy/.test(projectile.GetClassName())) o.grenade(p, projectile); }));
-Instance.OnCustomHudClicked(({ player, layout, buttonId }) => { if (layout !== hud()) return; const p = people.get(player.GetPlayerSlot()); if (p) safely("click", () => click(p, buttonId)); });
+Instance.OnCustomHudClicked(({ player, layout, buttonId }) => { if (layout !== hud()) return; const p = people.get(player.GetPlayerSlot()); if (p) { p.acted = now; safely("click", () => click(p, buttonId));  } });
 // only a short way for tests alone: on servers the chat does not come here, everything is in the menu too
 Instance.OnPlayerChat(({ player, text }) => { const pawn = player?.GetPlayerPawn(); if (!pawn) return; if (!DEBUG || text[0] !== "!") return; const [name, ...rest] = text.slice(1).trim().toLowerCase().split(/\s+/); safely("command " + name, () => COMMANDS[name]?.(personOf(pawn), ...rest)); });
-Instance.OnScriptReload({ before: () => { for (const p of people.values()) { p.camera = 1; camera(p, 0); hud()?.SetInputCaptureEnabled(p.slot, false); } }, after: () => { now = Instance.GetGameTime(); settings(); clean(); } });
+Instance.OnScriptReload({ before: () => { for (const p of people.values()) { p.camera = 1; setCamera(p, 0); hud()?.SetInputCaptureEnabled(p.slot, false); } }, after: () => { now = Instance.GetGameTime(); settings(); clean(); } });

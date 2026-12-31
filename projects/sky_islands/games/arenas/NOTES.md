@@ -21,6 +21,8 @@ Load: `map_workshop jail_sky_games arenas`
 - Screen: name against name, health bars, time. Two boards show all fights live.
 - Desk (guards): Mode, Big arena, Guns, Rounds, Seconds, Who is safe, Damage. Advanced: health, best of, cover, only heads, knife, countdown. Modifiers: moon, one hit, vampire, camera from behind.
 
+- **Aim training (2026-12-28, João: 5 players in a 1 against 1):** who has nobody to fight in a round stands in one of 10 lanes of the range north of the arenas with the gun of the round and shoots at a target that jumps. Also who is out of the cup, and the waiting line of king of the hill. More than 10: the others watch. ADVANCED, "Who has to wait". The script looks along his eyes (`OnGunFire`, `aimOff`), no bullet has to hit a thing, spread does not count. He can not hurt or be hurt.
+
 ## How it works
 - `Instance.OnModifyPlayerDamage` decides every hit: only the enemy in the same fight counts, armor is ignored, a hit that would kill is stopped and becomes a knockout. The engine does not even ask the script when friendly fire is off, so `mp_friendlyfire` is on **only while a game runs**, the script stops all other hits between prisoners. After it friendly fire is switched off: a server that wants it on has to change `rules()`.
 - `mp_autokick` is switched off, otherwise the server could throw out who hits his "own team".

@@ -1,0 +1,20 @@
+// The words, English|Portuguese, at most 11 letters. From the paint room of Undertale
+const EASY = `cat|gato,dog|cachorro,house|casa,tree|árvore,sun|sol,moon|lua,star|estrela,fish|peixe,bird|pássaro,car|carro,airplane|avião,boat|barco,train|trem,bicycle|bicicleta,
+flower|flor,apple|maçã,banana|banana,pizza|pizza,cake|bolo,egg|ovo,cheese|queijo,bread|pão,ice cream|sorvete,hamburger|hambúrguer,pineapple|abacaxi,watermelon|melancia,carrot|cenoura,strawberry|morango,
+grape|uva,coffee|café,bottle|garrafa,glass|copo,knife|faca,fork|garfo,spoon|colher,chair|cadeira,table|mesa,bed|cama,door|porta,window|janela,key|chave,clock|relógio,
+book|livro,pencil|lápis,scissors|tesoura,phone|telefone,computer|computador,television|televisão,camera|câmera,guitar|violão,drum|tambor,piano|piano,microphone|microfone,ball|bola,hat|chapéu,shirt|camisa,
+shoe|sapato,sock|meia,glasses|óculos,crown|coroa,ring|anel,umbrella|guarda-chuva,backpack|mochila,heart|coração,eye|olho,nose|nariz,mouth|boca,ear|orelha,hand|mão,foot|pé,
+tooth|dente,bone|osso,skull|caveira,ghost|fantasma,robot|robô,monster|monstro,dragon|dragão,witch|bruxa,king|rei,queen|rainha,pirate|pirata,ninja|ninja,clown|palhaço,angel|anjo,
+devil|diabo,alien|alienígena,snake|cobra,spider|aranha,bee|abelha,butterfly|borboleta,ant|formiga,snail|caracol,frog|sapo,turtle|tartaruga,rabbit|coelho,mouse|rato,horse|cavalo,cow|vaca,
+pig|porco,sheep|ovelha,chicken|galinha,duck|pato,penguin|pinguim,owl|coruja,elephant|elefante,giraffe|girafa,lion|leão,monkey|macaco,bear|urso,shark|tubarão,whale|baleia,octopus|polvo,
+crocodile|jacaré,fire|fogo,rain|chuva,cloud|nuvem,rainbow|arco-íris,mountain|montanha,volcano|vulcão,island|ilha,beach|praia,river|rio,bridge|ponte,castle|castelo,church|igreja,prison|prisão,
+police|polícia,bomb|bomba,gun|arma,sword|espada,shield|escudo,arrow|flecha,target|alvo,rocket|foguete,helicopter|helicóptero,truck|caminhão,bus|ônibus,tractor|trator,wheel|roda,ladder|escada,
+hammer|martelo,saw|serra,candle|vela,lamp|lâmpada,balloon|balão,gift|presente,treasure|tesouro,map|mapa,flag|bandeira,trophy|troféu,money|dinheiro,diamond|diamante,mirror|espelho,toilet|privada,
+shower|chuveiro,soap|sabão,football|futebol,basketball|basquete,chess|xadrez,dice|dado,kite|pipa,swing|balanço,magnet|ímã,anchor|âncora,mushroom|cogumelo,cactus|cacto`.split(",").map(w => w.trim().split("|"));
+const HARD = `sleep|dormir,swim|nadar,dance|dançar,cook|cozinhar,fly|voar,cry|chorar,laugh|rir,run|correr,jump|pular,fish|pescar,sing|cantar,sneeze|espirrar,dream|sonhar,steal|roubar,
+climb|escalar,paint|pintar,read|ler,drive|dirigir,fall|cair,fight|lutar,hide|esconder,kiss|beijar,shout|gritar,think|pensar,wedding|casamento,birthday|aniversário,holiday|férias,school|escola,
+hospital|hospital,airport|aeroporto,circus|circo,desert|deserto,jungle|selva,farm|fazenda,museum|museu,library|biblioteca,cinema|cinema,stadium|estádio,cave|caverna,earthquake|terremoto,tornado|tornado,eclipse|eclipse,
+shadow|sombra,echo|eco,winter|inverno,summer|verão,midnight|meia-noite,doctor|médico,dentist|dentista,teacher|professor,firefighter|bombeiro,astronaut|astronauta,magician|mágico,thief|ladrão,detective|detetive,soldier|soldado,
+baby|bebê,twins|gêmeos,vampire|vampiro,mermaid|sereia,zombie|zumbi,mummy|múmia,unicorn|unicórnio,elevator|elevador,submarine|submarino,parachute|paraquedas,ferris wheel|roda-gigante,fireworks|fogos,telescope|telescópio,compass|bússola,
+handcuffs|algemas,lighthouse|farol,maze|labirinto,pyramid|pirâmide,scarecrow|espantalho,trap|armadilha,time|tempo,love|amor,fear|medo,music|música,cold|frio,heat|calor,dirty|sujo,heavy|pesado,
+strong|forte,fast|rápido,rich|rico,sick|doente,tired|cansado,angry|bravo,lucky|sortudo,invisible|invisível,freedom|liberdade,secret|segredo,war|guerra,peace|paz,gravity|gravidade`.split(",").map(w => w.trim().split("|"));

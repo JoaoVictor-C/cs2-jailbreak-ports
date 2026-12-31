@@ -15,7 +15,7 @@ From far below: `spiral_low.jpg`, from the yard at eye height: `spiral_yard.jpg`
 - Behind portals: Surf, Bhop, Dropper, Kart, Sky climb, Deathrace, Arenas, Wipeout, Dodge course, Puzzle tower, board games.
 - **Checked by `spiral.py`:** no overlaps with the measured sizes, height included (jails as boxes of 800 height). Road at most 13 degrees steep.
 - **Seconds from the middle, running:** plaza games 15, Maze 25, Gartic 50, Lasers 60, Slither 70, Casino 95. Too long for a group on foot from Gartic on, so every high island needs a lift from the plaza.
-- **Not solved:** the flight of the jails swings 1500 outwards at the moment and would cross the road, it has to become steeper. Fps with everything in one view. Whether the guards can control the road.
+- **Not solved:** the dance of the jails needs a free ring of about 2100 to 3500 around the middle, 1200 to 2900 high, and random places up to 3900. The road (radius 3600, up to +1750) and the high islands stand in it: give them to `danceRound` as obstacles, or lift the dance above them. Fps with everything in one view. Whether the guards can control the road.
 - Make it again: `python design/spiral.py`, then `design/spiral3d.py` in Blender (command in its first line).
 
 ## Layout 2, with the real jails (2026-12-28, OUTDATED, only the jail docks are still used)
@@ -55,7 +55,7 @@ Pictures from Blender, not from the game. `concepts/sculpt.py` + `concepts/drago
 ## The first minute
 1. Prisoners start **inside** the prisons, 1700 above the plaza. They see the whole map below them: the best view is the first one.
 2. Until the guards open, the prisons **stand still**. Around them everything moves: chains, runes, clouds, feathers, parts of the monster. So people can walk and jump in them without bugs.
-3. Guards press OPEN on the terrace (alone after 60 s). Horn, the halo turns, the prisons fly down on curves, one after the other, each to its dock. About 6 s each, 12 s for all.
+3. Guards press OPEN on the terrace (alone after 60 s). Horn, the halo turns. **The jails hang at random places in the sky, new in every round, now they gather to a ring, dance around the plaza and leave it one after another to their docks** (João, 2026-12-28), about 22 s for all. Made in `../games/jails/dance.js`.
 4. During the flight the people inside are frozen and go along on exactly the same spot. Riding freely was buggy (João, 2026-12-26). This way is written for the islands, but was only tested in the simulator.
 5. In the dock only the door for the people opens. The chains pull tighter, the monster stays jailed, as the look of the plaza.
 

@@ -1,5 +1,5 @@
 // Lasers: everybody on one square over the clouds, wave after wave of light. Jump, duck, run through gaps, stand still. Last one wins. Places come from build_lasers.py.
-import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CustomCameraMode } from "cs_script/point_script";
+import { Instance, Console, Entities, CSInputs, CSDamageTypes, CSDamageFlags, CustomCameraMode, CSMoveType } from "cs_script/point_script";
 
 const GAME = "lasers", MAP = /*MAPDATA*/{};
 const DEBUG = true;             // tab TEST, bots, dead players come back
