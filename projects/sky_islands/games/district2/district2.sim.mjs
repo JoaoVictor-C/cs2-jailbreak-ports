@@ -72,5 +72,32 @@ for (const n of ALL) {
     w.tick(.1)
     ok("fall recovery",m.at.z-dz===4)
 }
+for (const d of JSON.parse(fs.readFileSync(`${DIR}district2.js`,"utf8").match(/^const MAP = (\{.*\});$/m)[1]).doors) {
+    const door=w=>w.ents.get(d.name).at, put=(m,along,z=0)=>m.at={x:d.at[0]+d.way[0]*along+dx,y:d.at[1]+d.way[1]*along+dy,z:z+dz};
+    const shut=w=>Math.hypot(door(w).x-d.at[0]-dx,door(w).y-d.at[1]-dy,door(w).z-d.at[2]-dz)<.01, open=w=>Math.hypot(door(w).x-d.to[0]-dx,door(w).y-d.to[1]-dy)<.01;
+    const w=world(),t=w.join(),cop=w.join(false,3);
+    w.fire("OnRoundStart");
+    put(t,-40); cop.at={x:dx,y:-300+dy,z:dz};
+    w.tick(2);
+    ok(d.name+" stays shut for a prisoner",shut(w));
+    put(cop,-60);
+    w.tick(.6);
+    ok(d.name+" opens for a guard",open(w));
+    cop.at={x:dx,y:-300+dy,z:dz};
+    w.tick(2);
+    ok(d.name+" shuts in front of a prisoner",shut(w));
+    put(cop,60); w.tick(.6); put(t,5); put(cop,300,224);
+    w.tick(2);
+    ok(d.name+" waits for who stands in it",open(w));
+    put(t,-300); w.tick(2);
+    ok(d.name+" shuts again",shut(w));
+    put(cop,0,224); w.tick(1);
+    ok(d.name+" ignores a guard on the roof",shut(w));
+    put(cop,-60,0); w.tick(1); cop.at={x:dx,y:-300+dy,z:dz};
+    w.fire("OnRoundStart");
+    if (!joined) ok(d.name+" is shut in a new round",shut(w));
+    const alone=world(),solo=alone.join(); alone.fire("OnRoundStart"); put(solo,-60); alone.tick(1);
+    ok(d.name+" lets a lone tester in",open(alone));
+}
 console.log(good+" ok, "+bad+" failed")
 if(bad) process.exitCode=1

@@ -29,6 +29,7 @@ def scripts():
     city=replace(city,r'    dead.clear\(\);[\s\S]*?Console.SetConvar\(k,v\);','')
     city=replace(city,r'            if \(!dead.has[\s\S]*?w.Reset\(\); \}', '')
     city=city.replace('w.Teleport({','moveCity(w,{')
+    city=replace(city,r'^const ORIGIN = .*$','const ORIGIN = '+json.dumps(offset)+';')
     city=replace(city,r'const \{x,y,z\}=w.GetAbsOrigin\(\);','''const p=w.GetAbsOrigin();
         if (!insideCity(p)) continue;
         const x=p.x-dx,y=p.y-dy,z=p.z-dz;''')

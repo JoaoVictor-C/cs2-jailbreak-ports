@@ -31,6 +31,12 @@ for n,(at,cut,*_) in sites.items():
     shape(Point(x,y).buffer(440) if n=='roulette' else rect(x+l,y+b,x+r,y+t),field)
 shape(walk,bridge,floor)
 for q in slots:shape(q,paper)
+for c in climbs:
+    shape(c.part(0,c.end),bridge)
+    for i in range(1,c.steps):
+        d.line([pt(*c.at(c.first+i*c.run,s)) for s in (-56,56)],floor,2)
+    x,y=pt(*c.at(c.door))
+    d.ellipse((x-9,y-9,x+9,y+9),roof,paper,3)
 shape(Point(-50,407).buffer(206),paper)
 shape(Point(792,869).buffer(176),paper)
 for n,(at,*_) in sites.items():
@@ -46,5 +52,5 @@ for i,(name,color) in enumerate([('Street',floor),('Regroup',court),('Drift',roo
     x=116+i*320
     d.rectangle((x,1500,x+31,1531),color)
     label(x+48,1516,name,27,anchor='lm')
-label(115,1595,'F    Founder stairs          W    Well landing          Z    Height in Hammer units',25,'#a5c5c9','lm')
+label(115,1595,'F    Founder stairs        W    Well landing        Z    Height        Ring on a green stair    Door for guards',25,'#a5c5c9','lm')
 im.save(Path(__file__).with_name('plan.png'))
