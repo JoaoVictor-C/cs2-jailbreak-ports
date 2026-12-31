@@ -46,6 +46,14 @@ def place(g, n, q=None, file=None):
             if v[1] in names and k in ("targetname", "target", "filtername", "soundscape", "MainSoundscapeName", "parentname"): v[1] = n + "_" + v[1]
             elif k == "cs_script": v[1] = f"maps/scripts/{q.get('script', 'world_')}{n}.vjs"; scripts += 1
     assert scripts == 1
+    copy_nodes(g, S, keep, O, q.get('materials', {}))
+    at = lambda x, y, z: (x + O[0], y + O[1], z + O[2])
+    if q.get("probes", True) and not classes["env_combined_light_probe_volume"]: g.b.probe(at(max(x0, -1300), max(y0, -2400), -200), at(min(x1, 1300), min(y1, 2400), 900), 128)
+    if q.get("probes", True) and not classes["env_cubemap_box"]: g.b.cubemap(at(0, 0, 260), at(x0, y0, -600), at(x1, y1, 1400), 1)
+    print(f"{n}: {len(keep)} parts at {O}, {sum(v for k, v in classes.items() if k)} entities, left out {dict(lost)}")
+
+def copy_nodes(g, S, keep, O, swap=None):
+    E = g.E
     # everything below the kept nodes moves over, with new numbers
     new = {}; todo = list(keep)
     while todo:
@@ -55,7 +63,7 @@ def place(g, n, q=None, file=None):
         for v in S[i]["a"].values():
             if v[0] == 1 and isinstance(v[1], int) and v[1] >= 0: todo.append(v[1])
             elif v[0] == 33: todo += [j for j in v[1] if isinstance(j, int) and j >= 0]
-    top = max(struct.unpack("<i", e["a"]["nodeID"][1])[0] for e in E if "nodeID" in e["a"]); swap = q.get("materials", {})
+    top = max(struct.unpack("<i", e["a"]["nodeID"][1])[0] for e in E if "nodeID" in e["a"])
     for i in new:
         e = S[i]; E.append(e); a = e["a"]
         for v in a.values():
@@ -64,10 +72,7 @@ def place(g, n, q=None, file=None):
         if "nodeID" in a: top += 1; a["nodeID"][1] = struct.pack("<i", top)
         if e["t"] in ("CMapMesh", "CMapEntity") and "origin" in a: a["origin"][1] = vm.pvec(*(p + o for p, o in zip(vm.vec(a["origin"][1]), O)))
         if "materials" in a and swap: a["materials"][1] = [swap.get(m, m) for m in a["materials"][1]]
-    g.b.kids += [new[i] for i in keep]; at = lambda x, y, z: (x + O[0], y + O[1], z + O[2])
-    if q.get("probes", True) and not classes["env_combined_light_probe_volume"]: g.b.probe(at(max(x0, -1300), max(y0, -2400), -200), at(min(x1, 1300), min(y1, 2400), 900), 128)
-    if q.get("probes", True) and not classes["env_cubemap_box"]: g.b.cubemap(at(0, 0, 260), at(x0, y0, -600), at(x1, y1, 1400), 1)
-    print(f"{n}: {len(keep)} parts at {O}, {sum(v for k, v in classes.items() if k)} entities, left out {dict(lost)}")
+    g.b.kids += [new[i] for i in keep]
 
 WRAP = """
 // ---- the world (games/world.py): only who stands on this island exists for this game, and it sleeps while nobody is here

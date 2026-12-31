@@ -6,6 +6,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from common import *
 import common, art, heaven as h, world, vmap as vm
 GAMES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+DEEP = ("casino","gartic","maze","roulette")
+def prefix(n):
+    return "d2_" if n in DEEP else "d1_"
+
 def field(n, q):
     """q: at, area (x0, y0, z0, x1, y1, z1 of the game), street [(x, y, z)] = where losers and watchers stand, desks [(x, y, z, look)], zone (x0, y0, x1, y1, z), board (x, y, z, face), clouds(x, y) -> bool, island, edit(source) -> source. Everything in the numbers of the game"""
     src = open(os.path.join(GAMES_DIR, n, f"build_{n}.py"), encoding="utf8").read(); src = q["edit"](src) if "edit" in q else src; got = {}
@@ -32,10 +36,10 @@ def field(n, q):
         return 7
     def finish(gg, data, *a, **k): got.update(g=gg, data=data)
     def hud(gg, name, xml, css):
-        import ui; put(f"panorama/layout/custom_game/d1_{name}.xml", ui.plain(ui.checked(xml.replace(f"custom_game/{name}.", f"custom_game/d1_{name}.")))); put(f"panorama/styles/custom_game/d1_{name}.css", ui.clean(css))
-        gg.b.point(dict(classname="custom_hud_layout", targetname=name + "_hud", layout=f"panorama/layout/custom_game/d1_{name}.vxml", observable=1), (0, 0, 300))
+        import ui; put(f"panorama/layout/custom_game/{prefix(n)}{name}.xml", ui.plain(ui.checked(xml.replace(f"custom_game/{name}.", f"custom_game/{prefix(n)}{name}.")))); put(f"panorama/styles/custom_game/{prefix(n)}{name}.css", ui.clean(css))
+        gg.b.point(dict(classname="custom_hud_layout", targetname=name + "_hud", layout=f"panorama/layout/custom_game/{prefix(n)}{name}.vxml", observable=1), (0, 0, 300))
     own = common.ADDON, common.OUT, common.GAME
-    if n == "longjump": import classic; common.ADDON, common.OUT, common.GAME = own        # classic.py writes into its own addon, here everything belongs to this one
+    if n in DEEP or n == "longjump": import classic; common.ADDON, common.OUT, common.GAME = own        # classic.py writes into its own addon, here everything belongs to this one
     import ui; B = common.Builder; real = [(h, "terrace"), (h, "board"), (h, "cloud"), (art, "island"), (art, "sky"), (common.Game, "finish"), (common.Game, "hud"), (B, "probe"), (B, "cubemap"), (ui, "layout")]; old = [getattr(o, k) for o, k in real]; cloud, layout = h.cloud, ui.layout; argv = sys.argv[:]
     try:
         h.terrace, h.board, art.sky, common.Game.finish, common.Game.hud = terrace, board, lambda *a, **k: None, finish, hud; h.cloud = lambda gg, x, y, *a, **k: cloud(gg, x, y, *a, **k) if q.get("clouds", lambda x, y: False)(x, y) else None
@@ -49,20 +53,20 @@ def field(n, q):
     if n == "colors": data["desks"] = [(x, y, z + 42) for x, y, z, _ in q["desks"]]; data["out"] = street; terrace(gg)
     script(n, q, data); gg.b.point(dict(classname="point_script", targetname="game_script", cs_script=f"maps/scripts/{n}.vjs"), (0, 0, 200))
     if "--script" not in sys.argv: gg.b.finish(file(n)); json.dump(dict(models=gg.models, say=gg.say, sounds=gg.sounds), open(file(n) + ".json", "w"))
-file = lambda n: os.path.join(OUT, "maps", f"d1_{n}.vmap")
+file = lambda n: os.path.join(OUT, "maps", f"{prefix(n)}{n}.vmap")
 def job(n): os.makedirs(os.path.join(OUT, "maps"), exist_ok=True); return subprocess.Popen([sys.executable, os.path.abspath(__file__), n] + [a for a in sys.argv if a == "--script"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf8", errors="replace")
 def place(g, n, q, job):
     text = job.communicate()[0]
     if job.returncode: raise SystemExit(f"{n} FAILED\n{text}")
     if "--script" in sys.argv: return
-    p = file(n); more = json.load(open(p + ".json")); world.place(g, n, dict(at=q["at"], box=(-9000, -9000, 9000, 9000), script="d1_", probes=False), p); g.models += [(m, tuple(a + b for a, b in zip(pos, q["at"])), yaw, size) for m, pos, yaw, size in more["models"]]; "make" in q and sound_events(more["say"], more["sounds"]); os.remove(p); os.remove(p + ".json")
+    p = file(n); more = json.load(open(p + ".json")); world.place(g, n, dict(at=q["at"], box=(-9000, -9000, 9000, 9000), script=prefix(n), probes=False), p); g.models += [(m, tuple(a + b for a, b in zip(pos, q["at"])), yaw, size) for m, pos, yaw, size in more["models"]]; "make" in q and sound_events(more["say"], more["sounds"]); os.remove(p); os.remove(p + ".json")
 GOLD_ = M("h_gold"); ORDER = "colors rope lasers dodge stadium slither longjump".split()
 def script(n, q, data):
     read = lambda f: open(os.path.join(GAMES_DIR, n, f), encoding="utf8").read(); js = re.sub(r"/\*INCLUDE (\S+)\*/", lambda m: read(m[1]), read(n + ".js")).replace("/*MAPDATA*/{}", json.dumps(data, separators=(",", ":")))
     def swap(old, new, most=1):
         nonlocal js; assert 1 <= js.count(old) <= most, f"{n}: {js.count(old)} x {old[:70]}"; js = js.replace(old, new)
     line = next(l for l in js.split("\n") if l.startswith("const O = [0, 0, 0];")); O = q["at"]; street = [[p[i] + O[i] for i in range(3)] + [90] for p in q["street"]]
-    swap(line, f"const O = {json.dumps(list(O))}, told_ = new Set();" + world.WRAP.replace("/*AREA*/", json.dumps(q["area"])).replace("/*ARRIVE*/", "[[0,0,0,0]]").replace("/*HUB*/", json.dumps(street)).replace("/*TURN*/", str(ORDER.index(n))))
+    swap(line, f"const O = {json.dumps(list(O))}, told_ = new Set();" + world.WRAP.replace("/*AREA*/", json.dumps(q["area"])).replace("/*ARRIVE*/", "[[0,0,0,0]]").replace("/*HUB*/", json.dumps(street)).replace("/*TURN*/", str((DEEP if n in DEEP else ORDER).index(n))))
     swap("const allowed = p => p.team === 3 || !players.some(q => q.team === 3 && !q.bot)", "const allowed = p => p.team === 3 || !Instance.GetAllPlayerControllers().some(c => c?.IsConnected() && !c.IsBot() && c.GetPlayerPawn()?.GetTeamNumber() === 3)")        # a guard anywhere on the map counts, not only one who is near this game
     swap("Entities.FindByName(name)", f'Entities.FindByName("{n}_" + name)'); swap("people.set(slot, p = { slot })", "people.set(slot, p = { slot, told: told_.has(slot) || !told_.add(slot) })")        # he walks in and out: the hint comes only once
     swap("if (pawn?.IsValid() && c.IsConnected()) players.push", "if (pawn?.IsValid() && c.IsConnected() && world_.here(pawn)) players.push"); swap('safely("waiting", runWaiting);', 'if (world_.sleeps()) return; safely("waiting", runWaiting);')
@@ -76,11 +80,12 @@ def script(n, q, data):
         swap('"by place in room"', '"by half of the field"'); swap("function lockLobby(on) {", "function lockLobby(on) { return;")
     else:
         swap("mixed(t.length > 1 ? t : all)", "mixed(t.length ? t : all)"); swap("Nobody is in the waiting room\"", "Nobody stands on the field\""); swap("In the room (", "On the field ("); swap("Nobody is in the waiting room. ", "Nobody is on the field. ")
-        swap('"walk into the waiting room", "press E at the golden desk"]', '"stand on the field to play", "guards: press E at the desk", "", `${lobbyList().length} ready`]'); swap("function lockLobby(on) {", "function lockLobby(on) { return;")        # nothing to lock: the field is open to the street
+        if n != 'casino': swap('"walk into the waiting room", "press E at the golden desk"]', '"stand on the field to play", "guards: press E at the desk", "", `${lobbyList().length} ready`]')
+        swap("function lockLobby(on) {", "function lockLobby(on) { return;")        # nothing to lock: the field is open to the street
     if n == "lasers": swap('visible("fence", options.adv.fence === "on");', 'visible("fence", options.adv.fence === "on" && running());'); swap("> A + 120", "> A + 40")        # without a game everybody walks over the glass
     if n == "longjump": swap("function look() {", 'function look() { visible("fence", running());')
     js = js.replace("walk into the waiting room. The golden desk starts it.", "stand on the field. A guard starts it at the desk.")
-    assert len(re.findall(r"FindBy\w+\(", js)) == 1; put(f"maps/scripts/d1_{n}.js", js)
+    assert len(re.findall(r"FindBy\w+\(", js)) == 1; put(f"maps/scripts/{prefix(n)}{n}.js", js)
 def colors(src):
     """the square: floor, pit, clock and the four big signs. The signs stand on columns, so that people walk below them"""
     def swap(old, new): nonlocal src; assert src.count(old) == 1, (src.count(old), old[:60]); src = src.replace(old, new)
