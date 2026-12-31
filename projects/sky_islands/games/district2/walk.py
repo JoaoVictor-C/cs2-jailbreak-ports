@@ -22,7 +22,7 @@ routes={
  'cryptN':((-1280,-268,0),(-1280,-703,-240)),
  'crypt':((-1470,-1140,-240),(-1280,-848,-240)),
 }
-# Test as a prisoner without a human guard on the server, then the doors open for everybody.
+# Join the guards for these two, the doors stay shut for prisoners.
 for c in climbs:
     routes[c.name]=((*c.at(-60),0),(*c.at(c.end+50),224))
 if __name__=='__main__':

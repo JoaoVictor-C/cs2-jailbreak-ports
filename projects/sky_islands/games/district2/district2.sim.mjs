@@ -97,7 +97,7 @@ for (const d of JSON.parse(fs.readFileSync(`${DIR}district2.js`,"utf8").match(/^
     w.fire("OnRoundStart");
     if (!joined) ok(d.name+" is shut in a new round",shut(w));
     const alone=world(),solo=alone.join(); alone.fire("OnRoundStart"); put(solo,-60); alone.tick(1);
-    ok(d.name+" lets a lone tester in",open(alone));
+    ok(d.name+" stays shut for a prisoner without guards",shut(alone));
 }
 console.log(good+" ok, "+bad+" failed")
 if(bad) process.exitCode=1

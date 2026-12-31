@@ -25,16 +25,14 @@ function reset() {
 }
 // Two barred doors at the foot of the guard stairs. A guard opens them by walking up to them,
 // from both sides. While somebody stands in the opening they stay open, so nobody is stuck in the bars.
-// Without a human guard on the server everybody may pass, for tests, like the armory of District 1.
+// Prisoners never open them, also without a guard on the server (João, 2026-12-31).
 function gates(men, now, dt) {
-    const alone=!Instance.GetAllPlayerControllers().some(c =>
-        c?.IsConnected() && !c.IsBot() && c.GetPlayerPawn()?.GetTeamNumber()===3);
     for (const d of doors) {
         for (const {x,y,z,team} of men) {
             const far=Math.hypot(x-d.at[0],y-d.at[1]);
             if (z<-20 || z>120) continue;
             const inside=far<64 && Math.abs((x-d.at[0])*d.way[0]+(y-d.at[1])*d.way[1])<22;
-            if (far<120 && (alone || team===3) || inside && d.open>0) d.until=now+1;
+            if (far<120 && team===3 || inside && d.open>0) d.until=now+1;
         }
         const open=Math.max(0,Math.min(1,d.open+(now<d.until ? dt : -dt)/.4));
         if (open!==d.open) swing(d,open);

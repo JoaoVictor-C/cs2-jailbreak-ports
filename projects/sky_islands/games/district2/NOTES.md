@@ -23,7 +23,7 @@ For quick field tests load `map_workshop jail_sky_games district2`. This version
 
 Climb the three wooden flights around the Founder. Press E in the hoist for an 18 second ride up. Step out to the east for the well or go around the shaft to the west for the chapel. The spiral of 38 jumps offers a risky second ascent.
 
-Guards go up from the square by two stairs in its southern corners, southwest and southeast. A barred door closes each one. It slides into the wall for a guard, from both sides, and stays open while somebody stands in it. A prisoner who is quick can slip in behind a guard. With no human guard on the server the doors open for everybody, for tests. The bridge over the alley between the Dig and the Silo is the only one to the outer drift.
+Guards go up from the square by two stairs in its southern corners, southwest and southeast. A barred door closes each one. It slides into the wall for a guard, from both sides, and stays open while somebody stands in it. A prisoner who is quick can slip in behind a guard. Prisoners never open them, also when no guard is on the server. The bridge over the alley between the Dig and the Silo is the only one to the outer drift.
 
 The attic stair west of the theatre leads onto the drift. At the first turn on the Founder stairs, a broken plank points toward the guard route. The crypt connects the southwest alley to Bath Street.
 
