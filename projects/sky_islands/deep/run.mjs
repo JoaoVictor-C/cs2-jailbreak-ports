@@ -1,0 +1,4 @@
+import fs from 'fs'; import { check } from './checks.js'; import { exportJson } from './export.js';
+const id = process.argv[2], D = (await import(`./${id}.js`)).default(); console.log(id, D.solids.length, 'solids'); let t = Date.now(); const C = check(D); console.log((Date.now() - t) / 1000, 's');
+fs.writeFileSync(new URL(`./out/${id}_check.json`, import.meta.url), JSON.stringify(C)); exportJson(id, D, C);
+console.log(C.problems.join('\n')); for (const a in C.times) console.log(a.slice(0, 22).padEnd(23), Object.values(C.times[a]).map(v => String(v).padStart(5)).join(' ')); console.log(JSON.stringify(C.ways)); for (const k in C.guards) console.log(k, k === 'streets' || k === 'best' ? JSON.stringify(C.guards[k]) : JSON.stringify({ ...C.guards[k], blind: undefined })); console.log('guards between games', JSON.stringify(C.guardTimes)); console.log(C.info, JSON.stringify(C.areas));
