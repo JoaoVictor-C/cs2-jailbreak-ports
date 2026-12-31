@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import sys, json, re
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from common import Game, M, OUT, put
-import world, vmap as vm
+import world, vmap as vm, descent
 
 maps=Path(OUT)/'maps'
 offset=(6200,800,-1936)
@@ -69,7 +69,7 @@ def crossing():
                      (6050,6364,660,1180),(6364,6582,910,1180)]:
         block(x,y,32,X,Y,64)
         for a in (y,Y-14):
-            if x in (6050,6364) and a==y: continue
+            if x in (4490,6050,6364) and a==y: continue
             block(x,a,64,X,a+14,96,cap)
             block(x,a,96,X,a+14,99,metal)
     def rail(x,y,X,Y):
@@ -80,6 +80,9 @@ def crossing():
         for y in (562,1038):
             block(x-9,y-16,64,x+23,y+16,298,cap)
         block(x-12,538,298,x+26,1062,320,metal)
+    rail(4490,540,4654,554)
+    rail(4906,540,5070,554)
+    descent.build(b)
     rail(6050,660,6364,674)
     rail(6050,926,6064,1166)
     # A continuous rim around the well. The south approach stays open
@@ -94,6 +97,7 @@ def crossing():
         block(x-9,650,225,x+9,950,298,M('deep_shade'))
         block(x-10,650,221,x+10,950,225,metal)
         b.text(word,(x+(-11 if face else 11),800,260),face,.5,'255 231 168 255')
+    b.text('STAIRS  >     /     WELL  AHEAD',(4479,800,237),180,.22,'255 229 163 255')
     # Small pools of light down the long spans, set in the railing.
     for x in (3610,4180,5400,5900):
         for y in (667,933):

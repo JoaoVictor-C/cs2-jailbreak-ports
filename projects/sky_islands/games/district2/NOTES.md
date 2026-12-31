@@ -4,7 +4,11 @@ In the three centuries after the jails rose, feathers buried the streets up to t
 
 ## Play
 
-Load `map_workshop jail_sky_games under_feathers` in the local tools session for the full start. Prisoners begin in the original flying jails. Head east from the chapel on the upper level. Follow the bridge to the far end, take the left fork around the hoist and drop through the round well.
+Load `map_workshop jail_sky_games under_feathers` in the local tools session for the full start. Prisoners begin in the original flying jails. [Follow the route from Lasers](../under_feathers/routes.png). From the east court, follow the arrows along the south wall of Lasers. Turn left at the corner and take the bridge on your right.
+
+- **Group route** — Turn right at the first overhead sign. Follow City Stairs down three flights to the south edge of the square. The same route leads back to the sanctuary.
+- **Fast drop** — Continue straight across the bridge, take the left fork around the hoist and drop through the round well.
+- **Hoist** — Use the shaft on the far side of the bridge or climb the Founder from below.
 
 For quick field tests load `map_workshop jail_sky_games district2`. This version starts prisoners in the square and guards on the drift. Its upper landing ends at the hoist.
 
@@ -50,6 +54,8 @@ Use `python district2/walk.py` without the flag on the standalone city. The walk
 
 ## In-game views
 
-[Chapel crossing](pictures/01_crossing.jpg) · [Well](pictures/02_well.jpg) · [Founder](pictures/03_square.jpg) · [Rooftops](pictures/04_city.jpg) · [West street](pictures/21_west.jpg)
+[Chapel sign](pictures/29_chapel.jpg) · [Bridge fork](pictures/22_fork.jpg) · [City Stairs](pictures/26_descent.jpg) · [Turn](pictures/24_turn.jpg) · [Arrival](pictures/25_arrival.jpg)
+
+[Well](pictures/02_well.jpg) · [Founder](pictures/03_square.jpg) · [Rooftops](pictures/04_city.jpg) · [West street](pictures/21_west.jpg)
 
 [Bath house](pictures/10_bath.jpg) · [Theatre](pictures/11_theatre.jpg) · [Dig](pictures/12_dig.jpg) · [Silo](pictures/13_silo.jpg)
