@@ -46,3 +46,6 @@ Texture scale of the imported brick walls: 128 units per repeat (`measure_uv` re
 
 ## Surf ramps **[confirmed in game, 2026-12-24]**
 Use the original pieces as separate `convex_single` meshes inside a `func_brush`. One welded clip mesh (`physicsType` `mesh`) stopped players dead at the joints: 15 of 160 launches, 30 of 160 with a finer curve, against 0 of 160 for separate pieces. All about surf: `7-surf-and-movement.md`.
+
+## Lift and cable car: `func_movelinear` carries people (measured in the game, 2027-01-02)
+`movedir` = pitch and yaw of the way (pitch 90 = down), `movedistance`, `speed`, `startposition` 0, `authoredposition` 2 (drawn where it starts). Inputs `Open` and `Close`. A player stood on it for 1008 units straight down and up (speed 260) and for 2927 units diagonally (speed 400) and was exactly on it at both ends. Example: `mover()` in `projects/jb_miragem/build_jb_miragem.py`.

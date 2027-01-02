@@ -2,7 +2,7 @@
     blender -b -P scene.py -- OUT VIEW[,VIEW] [samples] [width]        views: see VIEWS at the end. Textures and furniture: work/polyhaven (CC0)"""
 import bpy, glob, math, os, random, sys
 from mathutils import Matrix, Vector, noise
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); from layout import *
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); from layout_v2 import *
 A = sys.argv[sys.argv.index("--") + 1:]; OUT, WANT = A[0], A[1].split(","); SAMPLES = int(A[2]) if len(A) > 2 else 96; WIDTH = int(A[3]) if len(A) > 3 else 1600
 CACHE = os.path.join(HERE, "../../work/polyhaven"); S = .0254; rnd = random.Random(7); bpy.ops.wm.read_factory_settings(use_empty=True); SC = bpy.context.scene; COL = SC.collection
 sin, cos, pi = math.sin, math.cos, math.pi; rad = math.radians; T = Matrix.Identity(4)

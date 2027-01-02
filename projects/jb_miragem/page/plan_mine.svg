@@ -1,20 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8300 8500" font-family="Georgia,serif"><rect width="100%" height="100%" fill="#3b3340"/>
-<polygon points="3700,3000 5100,3000 5100,1600 3700,1600" fill="#f5ead2" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
-<polygon points="3520,2300 3512,2218 3488,2139 3449,2067 3397,2003 3333,1951 3261,1912 3182,1888 3100,1880 3018,1888 2939,1912 2867,1951 2803,2003 2751,2067 2712,2139 2688,2218 2680,2300 2688,2382 2712,2461 2751,2533 2803,2597 2867,2649 2939,2688 3018,2712 3100,2720 3182,2712 3261,2688 3333,2649 3397,2597 3449,2533 3488,2461 3512,2382" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
-<polygon points="5400,3600 7900,3600 7900,1000 5400,1000" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
-<polygon points="200,8300 6400,8300 6400,3800 200,3800" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
-<polygon points="3800,1400 5000,1400 5000,200 3800,200" fill="#ffffff" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
-<path d="M3650,2300 L3450,2300" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
-<path d="M5050,2300 L5460,2300" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
-<path d="M4400,1650 L4400,1350" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
-<path d="M4400,2950 L4400,3860" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
-<polygon points="4070,2800 4230,2800 4230,2640 4070,2640" fill="#c8963e" stroke="#17302f" stroke-width="10"/>
-<text x="4270" y="2766" font-size="130" fill="#17302f" text-anchor="start">Lift</text>
-<text x="4400" y="2358" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Mine hall</text>
-<text x="3100" y="2358" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Big shaft</text>
-<text x="6650" y="2358" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Crystal cave</text>
-<text x="3300" y="6108" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Stone slides</text>
-<text x="4400" y="858" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Engine shed</text>
-<path d="M7120 8370 h1000" stroke="#f5ead2" stroke-width="18"/>
-<text x="7620" y="8314" font-size="125" fill="#f5ead2" text-anchor="middle">4 s of running</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8800 11300" font-family="Georgia,serif"><rect width="100%" height="100%" fill="#3b3340"/>
+<polygon points="4200,4200 5600,4200 5600,2800 4200,2800" fill="#f5ead2" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<polygon points="4140,3500 4128,3375 4091,3255 4032,3144 3953,3047 3856,2968 3745,2909 3625,2872 3500,2860 3375,2872 3255,2909 3144,2968 3047,3047 2968,3144 2909,3255 2872,3375 2860,3500 2872,3625 2909,3745 2968,3856 3047,3953 3144,4032 3255,4091 3375,4128 3500,4140 3625,4128 3745,4091 3856,4032 3953,3953 4032,3856 4091,3745 4128,3625" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<polygon points="5900,4900 8600,4900 8600,2100 5900,2100" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<polygon points="300,11100 7100,11100 7100,5000 300,5000" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<polygon points="3200,2600 5800,2600 5800,200 3200,200" fill="#ffffff" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<polygon points="150,4800 2750,4800 2750,2200 150,2200" fill="#ffffff" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<path d="M4250,3500 L4100,3500" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M5550,3500 L5960,3500" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M4900,2850 L4900,2550" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M4900,4150 L4900,5060" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M2900,3500 L2700,3500" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<polygon points="4570,3952 4730,3952 4730,3792 4570,3792" fill="#c8963e" stroke="#17302f" stroke-width="10"/>
+<text x="4770" y="3918" font-size="130" fill="#17302f" text-anchor="start">Lift</text>
+<polygon points="3340,300 3339,288 3335,276 3330,266 3322,256 3312,248 3302,243 3290,239 3278,238 3266,239 3254,243 3244,248 3234,256 3226,266 3221,276 3217,288 3216,300 3217,312 3221,324 3226,334 3234,344 3244,352 3254,357 3266,361 3278,362 3290,361 3302,357 3312,352 3322,344 3330,334 3335,324 3339,312" fill="#ffd75e" stroke="#17302f" stroke-width="14"/>
+<polygon points="2734,4650 2733,4638 2729,4626 2724,4616 2716,4606 2706,4598 2696,4593 2684,4589 2672,4588 2660,4589 2648,4593 2638,4598 2628,4606 2620,4616 2615,4626 2611,4638 2610,4650 2611,4662 2615,4674 2620,4684 2628,4694 2638,4702 2648,4707 2660,4711 2672,4712 2684,4711 2696,4707 2706,4702 2716,4694 2724,4684 2729,4674 2733,4662" fill="#ffd75e" stroke="#17302f" stroke-width="14"/>
+<polygon points="5584,2900 5583,2888 5579,2876 5574,2866 5566,2856 5556,2848 5546,2843 5534,2839 5522,2838 5510,2839 5498,2843 5488,2848 5478,2856 5470,2866 5465,2876 5461,2888 5460,2900 5461,2912 5465,2924 5470,2934 5478,2944 5488,2952 5498,2957 5510,2961 5522,2962 5534,2961 5546,2957 5556,2952 5566,2944 5574,2934 5579,2924 5583,2912" fill="#ffd75e" stroke="#17302f" stroke-width="14"/>
+<text x="4900" y="3558" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Mine hall</text>
+<text x="3500" y="3558" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Big shaft</text>
+<text x="7250" y="3558" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Crystal cave</text>
+<text x="3700" y="8108" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Stone slides</text>
+<text x="4500" y="1458" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Engine shed</text>
+<text x="1450" y="3308" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Gem cathedral</text>
+<path d="M7620 11170 h1000" stroke="#f5ead2" stroke-width="18"/>
+<text x="8120" y="11114" font-size="125" fill="#f5ead2" text-anchor="middle">4 s of running</text>
 </svg>
