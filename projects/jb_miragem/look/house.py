@@ -176,7 +176,7 @@ def rooms(k):
         if W: dress(k, W, z, q["top"], s)
         if tunnel or q["n"] == "DROPPER": continue
         near = [f.buffer(.4) for f, z0, z1, m in gray.SOLID if z0 <= z + 1 and z1 > z + 1 and not any(h[1] < (z0 + z1) / 2 < h[2] and (h[3] is None or m in h[3]) and h[0].intersection(f).area > .5 * f.area for h in k.hidden)] + [f.buffer(.6) for f, z0, z1 in gray.OPEN if z0 < z - 1 and z1 >= z] + [w["p"] for w in gray.SPACE if w["z"] < z - 1 and w["top"] >= z and w is not q] + [f.buffer(.1) for f, zz in done if zz == z]
-        fl = p.difference(unary_union([n for n in near if n.intersects(p)])); doors = [f for f, z0, z1 in gray.OPEN if abs(z0 - z) < 2 and z1 > z + 60 and f.distance(p) < 1]; fl = unary_union([fl, *[d.difference(unary_union([n for n in near if n.intersects(d)])) for d in doors if not any(w["p"].contains(d) for w in gray.SPACE)]]).buffer(0)
+        fl = p.difference(unary_union([n for n in near if n.intersects(p)])); doors = [f for f, z0, z1 in gray.OPEN if abs(z0 - z) < 2 and z1 > z + 60 and f.distance(p) < 1]; fl = unary_union([fl, *[d.difference(unary_union([n for n in near if n.intersects(d)])) for d in doors if not any(w["p"].contains(d) and abs(w["z"] - z) < 2 for w in gray.SPACE)]]).buffer(0)
         if s["floor"]: k.floor(fl, z, s["floor"], s.get("floor_turn", 0), scale=s.get("floor_scale", 1.))
         done.append((fl, z))
         if s["ceiling"]:
@@ -252,7 +252,7 @@ def moving(k):
     """the looks of everything the script moves: {name: meshes}"""
     g = k.gray; out = {}; B = lambda p: tuple(round(v, 2) for v in p.bounds)
     for c in g.CELL: x0, y0, x1, y1 = B(c["p"]); out[c["n"]] = k.loose(lambda: leaf(k, x0, y0, x1, y1, c["z0"], c["z1"], "walnut"))
-    for d in g.GATE: x0, y0, x1, y1 = B(d["p"]); out[d["n"]] = k.loose(lambda: leaf(k, x0, y0, x1, y1, d["z0"], d["z1"], "iron_sea" if d["kind"] == "staff" else "walnut_dark"))
+    for d in g.GATE: x0, y0, x1, y1 = B(d["p"]); out[d["n"]] = k.loose(lambda: leaf(k, x0, y0, x1, y1, d["z0"], d["z1"], "iron_sea" if d["kind"] == "staff" else "walnut"))
     for l in g.LID:
         x0, y0, x1, y1 = B(l["p"]); z0, z1 = l["z0"], l["z1"]
         def make():

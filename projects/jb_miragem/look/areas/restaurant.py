@@ -167,7 +167,7 @@ def passage(k):
     k.lathe(910, 345, 121.5, [(0, 0), (5, 1.2), (8.5, 4.4), (9.4, 7)], "lit_soft", 20); k.lathe(910, 345, 127.4, [(10.4, 0), (11, .8), (11, 2.5)], "brass", 20); k.lamp(910, 345, 108, 600, 420, WARM)
 def thresholds(k):
     """marble in the openings of the wing (house.rooms leaves them out: it thinks they belong to the guest floor above)"""
-    for u0, v0, u1, v1 in ((620, 192, 760, 208), (880, 300, 896, 390), (1010, 460, 1100, 476)): k.floor(Polygon([E(*p) for p in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]), 0, "marble_sea", TURN)
+    for u0, v0, u1, v1 in ((620, 192, 760, 208), (880, 300, 896, 390), (1010, 460, 1100, 476)): k.floor(Polygon([E(*p) for p in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]), 0, "marble_sea", TURN, up=1.4)
     room = k.space("RESTAURANT")["p"].buffer(1.5, join_style=2); [k.slab(p.difference(room), a, b, "carpet_wine") for p, a, b in STEPS]        # the steps of the stairs to the guest floor, without the corner that came through our wall
 STEPS = [(p, a, b) for p, a, b, m in gray.SOLID if a == 176 and m in ("carpet", "floor") and p.intersects(next(q for q in gray.SPACE if q["n"] == "RESTAURANT")["p"])]
 def plan(k):

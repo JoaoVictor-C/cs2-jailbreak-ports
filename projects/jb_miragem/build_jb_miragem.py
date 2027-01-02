@@ -16,7 +16,10 @@ k_.area = "water"
 for q in b.parts(b.WATER) + b.parts(b.pl("cave").intersection(rect(2000, -1650, 2500, -900))): (k_.slab(q, -289, -288, "water", bottom="materials/tools/toolsnodraw.vmat") if "water" not in k_.took else None)
 # ---------------------------------------------------------------- what the script moves
 for L in (b.CELL, b.LID, b.GATE): [g.brush(c["n"], k_.parts[c["n"]], at=c["at"]) for c in L]
-for d in b.GATE: x, y, z = d["at"]; n = (0, 1) if d["face"] else (1, 0); [g.text(d["words"] + ("" if d["kind"] == "staff" else "  (guards: E)"), (x + k * 12 * n[0], y + k * 12 * n[1], z + 6), d["face"] + (0 if k > 0 else 180), .3, name="words_" + d["n"], size=44) for k in (-1, 1)]
+for d in b.GATE:        # the name on both sides of the door, as wide as the door allows, and who opens it
+    x, y, z = d["at"]; n = (0, 1) if d["face"] else (1, 0); q = d["p"].bounds; w = max(q[2] - q[0], q[3] - q[1]); px = min(.3, (w - 34) / (len(d["words"]) * 44 * .68)); t = min(q[2] - q[0], q[3] - q[1]) / 2 + 3.2
+    for k in (-1, 1):
+        for words, up, size in ((d["words"], 17, px), ("GUARDS: E", -7.4, .12)) if d["kind"] != "staff" else ((d["words"], 17, px),): g.text(words, (x + k * t * n[0], y + k * t * n[1], z + up), d["face"] + (0 if k > 0 else 180), size, "246 214 140 255", name="words_" + d["n"], size=44)
 def mover(name, meshes, at, to, speed):
     """a platform between two places, people ride on it: Open = to the end, Close = back (base.fgd, func_movelinear)"""
     v = [to[i] - at[i] for i in range(3)]; l = math.hypot(*v); k = g.b.link(g.b.brush_entity(dict(classname="func_movelinear", targetname=name, movedir=f"{-math.degrees(math.asin(v[2] / l)):.4f} {math.degrees(math.atan2(v[1], v[0])) if math.hypot(v[0], v[1]) > 1 else 0:.4f} 0", spawnflags=0, startposition=0, authoredposition=2, speed=speed, movedistance=round(l, 2), blockdamage=0, rendercolor="255 255 255", renderamt=255, lightmapstatic=0, disableshadows=1), meshes)); set_origin(g.E[k], *at); return dict(n=name, seconds=round(l / speed + 1, 1))

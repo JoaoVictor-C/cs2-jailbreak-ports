@@ -24,6 +24,7 @@ yaw = lambda f: math.degrees(math.atan2(f[2], -f[3]))        # where a wall look
 def plan(k):
     for x, y, *_ in POTS: k.hide(x - 64, y - 64, x + 64, y + 64, 0, 130 if y != 130 else 129, mats=("trim", "wood")); k.hide(x - 64, y - 64, x + 64, y + 64, 129, 230, mats=("garden",), clip=False)        # pot and trunk still stop people, the leaves do not
     k.hide(-382, -332, -208, -158, 0, 40, mats=("sofa",)); k.hide(178, 148, 302, 192, 0, 40, mats=("sofa",))
+    k.hide(660, -252, 724, -158, -5, -3, mats=("step",))        # the lowest step of the stairs: stairs_carpet draws it, twice would flicker at its ends
     gray.FRONTS[:] = [q for q in gray.FRONTS if q[:2] != (90, -540)]        # these false windows of the south wall lie on top of the real glass windows
 def arch_(a, b, z0, z1): r = (b - a) / 2; return Polygon([(a, z0), (b, z0), *[((a + b) / 2 + r * math.cos(math.pi * i / 16), z1 - r + r * math.sin(math.pi * i / 16)) for i in range(17)]])
 under = lambda p: p.buffer(-1.2, join_style=2)        # the frame lies inside the outline, the field ends below it

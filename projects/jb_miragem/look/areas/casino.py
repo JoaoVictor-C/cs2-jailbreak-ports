@@ -210,7 +210,7 @@ def club_things(k):
 WARM = "255 214 160"
 def club_light(k):
     k.lamp(0, 0, -32, 60000, 1700, "255 244 224")        # the day in the Eye: the edge of the shaft makes a round pool on the star
-    for a in range(45, 360, 90): k.lamp(300 * math.cos(math.radians(a)), 300 * math.sin(math.radians(a)), -226, 15000, 1700, WARM)
+    for a in range(45, 360, 90): k.lamp(300 * math.cos(math.radians(a)), 300 * math.sin(math.radians(a)), -226, 10500, 1700, WARM)
     for i in (0, 2, 10, 14, 18, 22, 26, 32, 36, 42, 46): d = inward(i); k.lamp(*add(V[i], d, 52), -318, 3800, 1400, WARM)
     for i in (24, 26): f, L = bay(i); k.lamp(*k.on(f, L * .6, 44, Z + 104), 2200, 600, WARM)
     d = inward(18); p = add(V[18], d, 125); k.prop("mi_casino_lamp", *p, TOP - .6, deg(d), .62); k.lamp(*p, TOP - 224, 3500, 800, WARM)

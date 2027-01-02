@@ -1,6 +1,6 @@
 # Hotel Miragem (idea name `jb_miragem`)
 
-**State (2027-01-02): GRAY version 4 can be walked in CS2: `map_workshop jail_sky_games jb_miragem`.** João about version 3: "This doesn't feel much like a hotel (the last one felt like one)". He was right, and it was not the missing decoration: the old one was gray too. Version 3 had no reception, no corridor with rooms, halls everywhere. Version 4 has a real hotel in the middle (see "What makes it a hotel"). Round and secrets: [JAIL.md](JAIL.md). He asked for a complete remake: "the only thing I want is a hotel, underground and outside ... don't take anything from the older map". Preview with pictures (still version 2): <https://claude.ai/artifact/1qFE1kpei4XpTNvs6c8Ecs> (source in `page/`).
+**State (2027-01-02, afternoon): all 14 areas are modeled and lit, `map_workshop jail_sky_games jb_miragem`. The games are not in it yet, signs show their places. João has not walked through this version yet.** The plan under it is gray version 4. João about version 3: "This doesn't feel much like a hotel (the last one felt like one)". He was right, and it was not the missing decoration: the old one was gray too. Version 3 had no reception, no corridor with rooms, halls everywhere. Version 4 has a real hotel in the middle (see "What makes it a hotel"). Round and secrets: [JAIL.md](JAIL.md). He asked for a complete remake: "the only thing I want is a hotel, underground and outside ... don't take anything from the older map". Preview with pictures (still version 2): <https://claude.ai/artifact/1qFE1kpei4XpTNvs6c8Ecs> (source in `page/`).
 
 **The idea:** mountains of Brazil, 1 May 1946. The day before, [Decree-Law 9.215](https://planalto.gov.br/ccivil_03/decreto-lei/Del9215.htm) closed all casinos. Police raided the big casino hotel, the rain took the bridge. Guests = prisoners, police = guards, the casino moved under the hotel.
 **To remember:** one beam of light falls through the glass roof of the Palm Court, the glass in its floor ("the Eye") and onto the wheel of the casino below.
@@ -34,7 +34,12 @@ João: "Model everything now ... Make it as beautiful as you can", and: "There a
 | `python look/models_build.py AREA [NAMES]`, `look/catalogue.py WORD` | own models, list of all models |
 | **`python look/check_place.py AREA`** | floats? in a wall? in a door? walk-through or invisible? flickers? a light without a lamp? Must say 0. `check_place.py selftest` = ten mistakes on purpose, it must find ten |
 | `python look/check_holes.py AREA` | can people look through a wall, floor or ceiling somewhere? |
+| `python look/check_floor.py [AREA]` | what do people stand on in every doorway and room? Must not say `lawn_light`, `white` or `NOTHING` in a door that people walk through (windows: `white` is the sill). Water, shafts and furniture also show up, they are fine |
+| `python look/game_views.py OUT.txt [AREA ...]` | the camera places of all areas (150) for `projects/jb_hotel_cs2/design/look.py`, which takes the pictures in CS2 |
+| `python look/count_light.py [AREA]` | how many faces get baked light: too many = "Too many charts" |
 | `KEEP=1 bash build.sh good` | compile the map as it was written last. `MIRAGEM_SKIP="halls"` leaves an area out |
+
+Open: the compiler says once "Flat Hull, 9 vertices": one very thin shape gets no collision. No shape in the source is flat (all areas and the parts of `build_jb_miragem.py` measured), so `build.sh` reports one and stops from two on.
 
 Lessons: (1) the frames of ALL doors and windows stood inside the opening, not around it: a sign in one line of `house.py`. Whole pictures looked fine, a picture from one step away showed it at once. **Look at joints from near first, because the shell repeats in every room.** (2) At most 3 previews or checks at the same time (1 GB each, they wait for a seat), 7 agents at most: 14 used up the limit in 20 minutes. (3) CS2 shows lamps and wood more orange than Blender: `lamps=(.45, ...)` in `MAP` makes all lamps whiter.
 

@@ -22,7 +22,7 @@ FINE = ["water stands in an opening",        # the lake reaches into the three w
     "run through lake_vase",        # 41 up on a post that is solid itself, only the leaves stand over
     "run through lit_soft (17 x 17 x 17)",        # lamps under the snake house, 147 above the lawn (the check takes the floor of another room, -96)
     "run through lake_stone",        # only those at the shore: solid they would be a step from the lake up to the lawn. All others are solid
-    '"OLD BATHS"', '"HOTEL  MIRAGEM"', '"CABINS"']        # words of the hotel, not of this area
+    '"CABINS"']        # words of the hotel, not of this area
 # ---------------------------------------------------------------- tools
 def batch(k, make):
     """many parts as few meshes: everything that make() builds and that has the same kind"""
@@ -272,7 +272,7 @@ def loaf(k):
 def split(k):
     """inside the rock: the game climbs up here, so the walls stay flat"""
     P = [(-500, -4352), (-500, -4730), (-800, -4730), (-800, -5870), (400, -5870), (400, -4730), (100, -4730), (100, -4352)]; [k.plate((*a, (b[0] - a[0]) / l, (b[1] - a[1]) / l), rect(.2, 300.5, l - .2, 4499), 0, 2, "lake_granite", wall=True) for a, b in zip(P, P[1:]) for l in [math.dist(a, b)]]
-    for x, y, s in ((-800, -5000, 1), (-800, -5600, 1), (400, -5000, -1), (400, -5600, -1)): k.box((x + s * 1, y - 6, 400), (x + s * 17, y + 6, 424), "iron_sea", 1); k.tube([(x + s * 15, y, 410), (x + s * 30, y, 414), (x + s * 34, y, 424)], 1.2, "iron_sea", 6); k.ball(x + s * 34, y, 431, 8, "lit_soft", 14, 8); k.lamp(x + s * 52, y, 436, 2200, 1100)
+    for x, y, s in ((-800, -5000, 1), (-800, -5600, 1), (400, -5000, -1), (400, -5600, -1)): k.box((x + s * 1, y - 6, 400), (x + s * 17, y + 6, 424), "iron_sea", 1); k.tube([(x + s * 15, y, 410), (x + s * 30, y, 414), (x + s * 34, y, 424)], 1.2, "iron_sea", 6); k.ball(x + s * 34, y, 431, 8, "lit_soft", 14, 8); k.lamp(x + s * 52, y, 436, 5200, 1500)
 def summit(k):
     """who comes up here may make a last wish"""
     z = 4500; temple(k, -200, -6090, z + 1, 104, 140, 2); R = random.Random(8)
