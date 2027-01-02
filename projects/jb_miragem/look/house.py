@@ -19,8 +19,10 @@ STYLES = {        # by the kind of the room (the color in gray.py). An area over
 GROUNDS = {"COURT": "calcada", "ROAD": "asphalt", "FAIR": "sand", "CAMP": "wild", "GROUND": "lawn_light", "TERRACE": "flags", "LOW": "lawn"}        # the open air. An area changes it with STYLES = {"COURT": dict(floor=...)}, floor=None: it does this floor itself
 OUTSIDE = dict(wall="facade", skirt=None, dado=("blocks", 60), fit=140, rail="white", cornice=None, eaves="white", casing="white", casing_w=7, sash="iron_sea", jamb="white", bars=None)
 BLOCKS = dict(wall="ivory", jail="ivory", lobby="ivory", staff="iron_sea", casino="walnut_dark", garden="hedge", free="concrete", floor="marble", step="marble", rail="iron_white", wood="walnut", jetty="deck", rock="rock_dark", column="marble", roof="roof_clay", iron="iron", grille="iron", brick="brick", boat="iron_white", closed="walnut", shine="brass", trim="white", window="lit_soft", door="walnut", linen="linen", sofa="velvet_sea", carpet="carpet_wine", bed="velvet_sea", pool="mosaic_sea", terrace="terrace", stone="blocks", court="marble", glass="glass")        # the gray blocks, until an area hides them
+WAYS = {(-580, 120): dict(wall="ivory", floor="marble", ceiling="white"), (416, 584): dict(wall="walnut", floor="granite", ceiling="walnut"), (-1020, 150): dict(wall="walnut", floor="granite", ceiling="walnut"),
+    (880, 60): dict(wall="iron_sea", floor="granite", ceiling="iron_sea")}        # short ways behind guard doors: raw stone in a fine frame looked broken
 def style(gray, q):
-    a = {**BASE, **STYLES.get(q["c"], {})}; a.update(STYLES.get(q["n"], {})); [a.update(STYLES[w]) for w in ("ROOM *",) if q["n"].startswith("ROOM ") and w in STYLES and q["n"] not in STYLES]; return a
+    a = {**BASE, **STYLES.get(q["c"], {})}; a.update(STYLES.get(q["n"], {})); [a.update(STYLES[w]) for w in ("ROOM *",) if q["n"].startswith("ROOM ") and w in STYLES and q["n"] not in STYLES]; x0, y0 = q["p"].bounds[:2]; a.update(WAYS.get((round(x0), round(y0)), {}) if q["n"] == "WAY" else {}); return a
 def inner(gray, q):
     """the floor of a room without the walls that stand in it"""
     w = [p for p, z0, z1, m in gray.SOLID if m == "wall" and z0 <= q["z"] + 1 and z1 >= q["top"] - 1]; p = q["p"].difference(unary_union(w).buffer(.05)) if w else q["p"]; return p.buffer(0)
@@ -219,12 +221,28 @@ def front(k, f, at, a0, a1, z0, z1, balcony=False, casing="white", pane="pane_da
     for s in (-.9, .9): k.box_on(F, s * 1.1 - .9, s * 1.1 + .9, .9, 2.6, z0, z1, sash)
     k.box_on(F, -w, w, .9, 2.2, z0 + (z1 - z0) * .66 - .9, z0 + (z1 - z0) * .66 + .9, sash)
     if balcony: k.box_on(F, -w - 22, w + 22, 0, 44, z0 - 24, z0 - 16, casing); a = [k.on(F, s, d, z0 - 16) for s, d in ((w + 20, 1), (w + 20, 42), (-w - 20, 42), (-w - 20, 1))]; k.rail(a, "iron_sea", 36, "iron", 6, posts=False)
+GROOVE = dict(walnut="walnut_dark", walnut_dark="ink", door_sea="sea_deep", ivory="ochre", white="stone")
+def leaf_face(k, f, a, b, z0, h, d, mat, deep=.9, lock=1, metal="brass", kick=True):
+    """one side of a real door: stiles and rails (grain along each), sunk panels with a moulding, a dark line and a raised field, brass plate with knob and keyhole.
+    a < b along the wall, d = the front of the stiles, deep = how far the panels lie behind. lock = 1: the knob is at b, -1: at a, 0: none"""
+    w = b - a; sw = 5.4 if w > 50 else 4.4; hw = 4.6; cols = 2 if w > 58 else 1; rows = ((10.5, 35.5), (43.5, h - 6.5)); dark = GROOVE.get(mat, mat) if GROOVE.get(mat, mat) in k.reg else mat; up = (-f[3], f[2], 0); P = lambda s, z: k.on(f, s, d - deep, z0 + z)
+    for s0, s1 in ((a, a + sw), (b - sw, b)): k.box_on(f, s0, s1, d - deep, d, z0, z0 + h, mat)
+    for c0, c1 in ((0, rows[0][0]), (rows[0][1], rows[1][0]), (rows[1][1], h)): k.box_on(f, a + sw, b - sw, d - deep, d, z0 + c0, z0 + c1, mat)
+    for z_, y_ in rows:
+        cw = (w - 2 * sw - (cols - 1) * hw) / cols; [k.box_on(f, a + sw + cw, a + sw + cw + hw, d - deep, d, z0 + z_, z0 + y_, mat) for _ in range(cols - 1)]
+        for c in range(cols):
+            s0 = a + sw + c * (cw + hw); s1 = s0 + cw; ring = lambda m: [P(s1 - m, z_ + m), P(s0 + m, z_ + m), P(s0 + m, y_ - m), P(s1 - m, y_ - m)]
+            k.plate(f, rect(s0, z0 + z_, s1, z0 + y_), d - deep, d - deep + .06, dark, wall=True); k.sweep(ring(0), [(0, 0), (0, deep + .28), (.5, deep + .34), (1.1, deep - .1), (1.5, .32), (1.5, 0)], mat, up, closed=True)
+            k.sweep(ring(2.5), [(0, 0), (0, .16), (2.2, .62), (2.2, 0)], mat, up, closed=True, smooth=None); k.plate(f, rect(s0 + 4.7, z0 + z_ + 4.7, s1 - 4.7, z0 + y_ - 4.7), d - deep + .05, d - deep + .62, mat, turn=1, at=(c * 31 + 17, 9))
+    if kick: k.plate(f, rect(a + 1, z0 + 1, b - 1, z0 + 9), d, d + .18, metal); [k.box_on(f, s - .3, s + .3, d + .18, d + .3, z0 + z - .3, z0 + z + .3, "iron") for s in (a + 2, b - 2) for z in (2, 8)]
+    if lock:
+        s = b - sw / 2 if lock > 0 else a + sw / 2; z = z0 + 40; k.plate(f, rect(s - .7, z - 5.4, s + .7, z + 2.6).buffer(.55, 4), d, d + .3, metal); k.tube([k.on(f, s, d + .3, z), k.on(f, s, d + .75, z)], 1.15, metal, 16); k.tube([k.on(f, s, d + .7, z), k.on(f, s, d + 2, z)], .5, metal, 10); k.ball(*k.on(f, s, d + 2.9, z), 1.3, metal, 18, 12)
+        k.plate(f, Point(s, z - 3).buffer(.38, 4).union(rect(s - .17, z - 4.2, s + .17, z - 3)), d + .3, d + .34, "ink")
 def door(k, x, y, z, f, n="", mat="walnut", casing="walnut"):
-    """a closed door leaf with frame, panels, brass handle and number"""
-    F = wall_frame((f + 180) % 360, y if f in (90, 270) else x, x if f in (90, 270) else y); P = lambda s, h: k.on(F, s, 0, z + h); k.plate(F, rect(-38, z, 38, z + 110), .1, 1.2, mat); k.sweep([P(38, 0), P(38, 110), P(-38, 110), P(-38, 0)], [(a, b * 1.2) for a, b in CASING], casing, (-F[3], F[2], 0))
-    for a, b in ((6, 46), (52, 104)): [k.sweep([P(s0, a), P(s0, b), P(s1, b), P(s1, a)], [(0, 1), (0, 2.4), (1.6, 1.9), (2.4, 1)], mat, (-F[3], F[2], 0), closed=True) for s0, s1 in ((32, 3), (-3, -32))]
-    k.ball(*k.on(F, -33, 3.6, z + 44), 1.7, "brass", 10, 6)
-    if n: k.plate(F, rect(-9, z + 74, 9, z + 84), 1.2, 1.8, "brass"); k.text(n, *k.on(F, 0, 2, z + 79), f, 17 if len(n) < 4 else 11, "40 26 16 255")
+    """a closed door with frame, hinges, number"""
+    F = wall_frame((f + 180) % 360, y if f in (90, 270) else x, x if f in (90, 270) else y); P = lambda s, h: k.on(F, s, 0, z + h); k.plate(F, rect(-38, z, 38, z + 110), .1, .5, mat); k.sweep([P(38, 0), P(38, 110), P(-38, 110), P(-38, 0)], [(a, b * 1.2) for a, b in CASING], casing, (-F[3], F[2], 0))
+    leaf_face(k, F, -37.8, 37.8, z + .3, 109.4, 1.3, mat, .8, -1); [k.tube([k.on(F, 37.9, 1.5, z + h - 2.2), k.on(F, 37.9, 1.5, z + h + 2.2)], .42, "brass", 10) for h in (14, 58, 98)]
+    if n: k.plate(F, rect(-9, z + 74, 9, z + 84), .9, 1.8, "brass"); k.text(n, *k.on(F, 0, 2, z + 79), f, 17 if len(n) < 4 else 11, "40 26 16 255")
 WARM = "255 232 200"
 def lamps(k):
     """rooms that no area has lit itself (LIT = {...} in the area): plain lamps in rows, without a model"""
@@ -239,20 +257,26 @@ def lamps(k):
     for x, y, z, lm, r in k.gray.LAMP:
         q = next((q for q in k.gray.SPACE if q["z"] <= z <= q["top"] and q["p"].contains(Point(x, y))), None)
         if not (q and q["n"] in k.lit) and not any(h[0].contains(Point(x, y)) and h[1] < z < h[2] for h in k.dark): k.lamp(x, y, z, lm * .7, r, WARM)
-def leaf(k, x0, y0, x1, y1, z0, z1, mat, metal="brass", panels=((.05, .42), (.48, .95))):
-    """a door leaf with panels on both sides, as thick as the box"""
-    lx = x1 - x0 > y1 - y0; w, t = (x1 - x0, y1 - y0) if lx else (y1 - y0, x1 - x0); h = z1 - z0; m = ((x0 + x1) / 2, (y0 + y1) / 2); n = max(1, round(w / 75)); k.box((x0, y0, z0), (x1, y1, z1), mat, solid=True)
-    for s in (-1, 1):
-        f = (m[0], m[1], s, 0) if lx else (m[0], m[1], 0, s); up = (-f[3], f[2], 0); P = lambda a, b: k.on(f, a, t / 2, z0 + b)
+def leaf(k, x0, y0, x1, y1, z0, z1, mat, metal="brass"):
+    """a door that moves, both sides. Wider than 105: two wings with a seam in the middle. Nothing but the knobs stands out of the box"""
+    lx = x1 - x0 > y1 - y0; w, t = (x1 - x0, y1 - y0) if lx else (y1 - y0, x1 - x0); h = z1 - z0; m = ((x0 + x1) / 2, (y0 + y1) / 2); n = 2 if w > 105 else 1; deep = .9; c = deep; k.box((x0 + .02, y0 + (c if lx else .02), z0), (x1 - .02, y1 - (c if lx else .02), z1), mat, solid=True) if lx else k.box((x0 + c, y0 + .02, z0), (x1 - c, y1 - .02, z1), mat, solid=True)
+    for q in (-1, 1):
+        f = (m[0], m[1], q, 0) if lx else (m[0], m[1], 0, q)
         for i in range(n):
-            a = -w / 2 + w * i / n; b = a + w / n; k.box_on(f, a + .2, b - .2, t / 2, t / 2 + .5, z0 + .5, z0 + 9, metal)
-            for c, d in panels: k.sweep([P(b - 7, h * c + 5), P(b - 7, h * d), P(a + 7, h * d), P(a + 7, h * c + 5)], [(0, 0), (0, 1.2), (1.4, .9), (2.4, .1), (2.4, 0)], mat, up, closed=True)
-        k.tube([k.on(f, w / 2 - 5, t / 2 + v, z0 + u) for v, u in ((0, 40), (2.4, 41), (2.4, 51), (0, 52))], .55, metal, 8)
+            a = -w / 2 + w * i / n; b = a + w / n; e = .22 if n == 2 else 0; leaf_face(k, f, a + (e if i else 0), b - (0 if i else e), z0, h, t / 2, mat, deep, (1 if i == 0 else -1) if n == 2 else q, metal)
+def plaque(d, w):
+    """size of the letters and half the width of the name plate of a guard door (the builder uses it too)"""
+    px = min(.26, (w - 34) / (len(d["words"]) * 44 * .68)); return px, min(w / 2 - 8, len(d["words"]) * 44 * .68 * px / 2 + 7)
 def moving(k):
     """the looks of everything the script moves: {name: meshes}"""
     g = k.gray; out = {}; B = lambda p: tuple(round(v, 2) for v in p.bounds)
     for c in g.CELL: x0, y0, x1, y1 = B(c["p"]); out[c["n"]] = k.loose(lambda: leaf(k, x0, y0, x1, y1, c["z0"], c["z1"], "walnut"))
-    for d in g.GATE: x0, y0, x1, y1 = B(d["p"]); out[d["n"]] = k.loose(lambda: leaf(k, x0, y0, x1, y1, d["z0"], d["z1"], "iron_sea" if d["kind"] == "staff" else "walnut"))
+    def guarded(d):
+        """the door and a dark enamel plate with a brass edge for its name (the words come from the builder, SIGN_Z in the middle of the leaf)"""
+        x0, y0, x1, y1 = B(d["p"]); leaf(k, x0, y0, x1, y1, d["z0"], d["z1"], "door_sea" if d["kind"] == "staff" else "walnut"); lx = x1 - x0 > y1 - y0; w, t = (x1 - x0, y1 - y0) if lx else (y1 - y0, x1 - x0); _, half = plaque(d, w); z = d["at"][2]
+        lo, hi = (-7, 20) if d["kind"] != "staff" else (2, 19)
+        for q in (-1, 1): f = (d["at"][0], d["at"][1], q, 0) if lx else (d["at"][0], d["at"][1], 0, q); k.plate(f, rect(-half, z + lo, half, z + hi), t / 2 - .6, t / 2 + .35, "brass"); k.plate(f, rect(-half + .7, z + lo + .7, half - .7, z + hi - .7), t / 2 + .3, t / 2 + .55, "ink")
+    for d in g.GATE: out[d["n"]] = k.loose(lambda: guarded(d))
     for l in g.LID:
         x0, y0, x1, y1 = B(l["p"]); z0, z1 = l["z0"], l["z1"]
         def make():
@@ -286,4 +310,4 @@ def panes(k):
     """glass for the preview (in the map every pane can be shot, build_jb_miragem.py makes them)"""
     for p, z0, z1 in k.gray.GLASS: q = k.gray.flat(p, z0, z1); k.slab(q[0], q[1], q[2], "glass_sea" if z1 - z0 < 40 else "glass")
     if "water" not in k.took: [k.slab(c, -289, -288, "water") for c in tiles(k.gray.WATER, 4096)]
-MAP = dict(sky="materials/skybox/cs_italy_s2_skybox_2.vmat", skylight="1", post="lighting/postprocessing/cs_italy_s2_prefab/cs_italy_s2_postprocess.vpost", exposure=(.7, 1.6), lamps=(.45, 1.), light=dict(brightness="2.0", color="255 236 208", skyintensity=".9"))        # the light of the map itself. lamps = (how much whiter, how much stronger) for all lamps of all areas
+MAP = dict(sky="materials/skybox/cs_italy_s2_skybox_2.vmat", skylight="1", post="lighting/postprocessing/cs_italy_s2_prefab/cs_italy_s2_postprocess.vpost", exposure=(.7, 1.6), lamps=(.45, 1.), light=dict(brightness="2.0", color="255 236 208", skyintensity="1.1"))        # the light of the map itself. lamps = (how much whiter, how much stronger) for all lamps of all areas

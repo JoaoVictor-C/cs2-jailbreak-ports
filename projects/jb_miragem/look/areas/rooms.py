@@ -5,6 +5,7 @@ import math, random
 import shapely
 from shapely.geometry import Point, Polygon, LineString, box as rect
 import gray as b, layout
+import house
 from kit import CASING_, CORNICE, PICTURE, RAIL, SKIRT
 BOX = ((-2930, -1000, -10), (1330, 1270, 520)); M = "mi_rooms_"; WARM = "255 226 186"; STOP = "materials/tools/toolsplayerclip.vmat"
 VIEWS = dict(corridor=(-2000, 905, 64, 2, 0, 80), corridor_west=(-1150, 940, 64, 2, 186, 80), room101=(-2780, 770, 64, 8, 290, 95), room104=(-1860, 770, 64, 8, 300, 95), room108=(-2590, 1050, 64, 8, 50, 95), room112=(-1440, 1050, 64, 8, 40, 95), upper=(-1500, 905, 240, 2, 180, 80), post=(-620, 400, 240, 4, 130, 95), post_map=(-760, 520, 240, 4, 275, 90), east=(480, 700, 240, 2, 0, 80), lounge=(690, 330, 352, 6, 200, 100), linen=(1040, -215, 352, 8, 62, 95), upper_doors=(-2230, 905, 240, 2, 130, 90), room_door=(-2590, 740, 64, 4, 75, 90), guest_hall=(590, -215, 352, 4, 335, 90), royal=(660, -10, 352, 4, 20, 95))
@@ -137,10 +138,10 @@ RIBS = (-2700, -2440, -2170, -1762, -1480, -1190, -910, -630); LAMPS = (-2570, -
 def shut(k):
     """the doors of the rooms nobody opens. Thick enough to stand in front of the panels and the rail of the wall"""
     for x, y, z, a, n in k.gray.SHUT:
-        f = (x, y, 1, 0) if a == 90 else (x, y, -1, 0); up = (-f[3], f[2], 0); P = lambda s, h: k.on(f, s, 0, z + h); k.plate(f, rect(-38.5, z + 1, 38.5, z + 110.5), 0, 4.7, "walnut", wall=True)
+        f = (x, y, 1, 0) if a == 90 else (x, y, -1, 0); up = (-f[3], f[2], 0); P = lambda s, h: k.on(f, s, 0, z + h); k.plate(f, rect(-38.5, z + 1, 38.5, z + 110.5), 0, 3.9, "walnut", wall=True)
         k.sweep([P(38, 1), P(38, 110), P(-38, 110), P(-38, 1)], [(q, b + 4.2 if b else 0) for q, b in CASING_(8.4)], "walnut", up); k.box_on(f, -47.4, 47.4, 0, 7.6, z + 118.4, z + 120.4, "walnut")
-        for lo, hi in ((16, 48), (56, 104)): k.sweep([P(30, lo), P(30, hi), P(-30, hi), P(-30, lo)], [(0, 4.6), (0, 5.9), (1.4, 5.6), (2.6, 4.8), (2.6, 4.6)], "walnut", up, closed=True)
-        k.box_on(f, -36, 36, 4.6, 5.1, z + 2, z + 11, "brass_old"); k.ball(*k.on(f, -34, 6.6, z + 51), 1.9, "brass", 10, 6); plaque(k, n, f, -59 if n in ("211", "214") else 59, z + 84, 24 if len(n) < 4 else 13)
+        house.leaf_face(k, f, -38, 38, z + 1, 109.4, 4.8, "walnut", .8, -1); [k.tube([k.on(f, 37.6, 5, z + h - 2.2), k.on(f, 37.6, 5, z + h + 2.2)], .45, "brass", 10) for h in (14, 58, 98)]
+        plaque(k, n, f, -59 if n in ("211", "214") else 59, z + 84, 24 if len(n) < 4 else 13)
 def corridor(k, z):
     y0, y1 = b.CORR; top = z + 160; f = frame4((-2900, y0, -556, y1)); S, N = f["s"], f["n"]; us = lambda x: x + 2900; un = lambda x: -556 - x; runner(k, -2856, -572, 910, z, 112, "rooms_runner_wine" if z else "rooms_runner")
     for i, x in enumerate(RIBS[:-1] + ((-690,) if z else (-630,))):        # upstairs the last one stands beside the door of the police
@@ -170,9 +171,9 @@ def post(k):
     """The one thing: the plan of the whole hotel on the wall, with red strings to every place where a guest is missing."""
     x0, y0, x1, y1 = -884, 90, -576, 790; z = 176; F = frame4((x0, y0, x1, y1)); W, N, S, E_ = F["w"], F["n"], F["s"], F["e"]; way = lambda f, a, c, z0, z1: [k.on(f, q, .1, h) for q, h in ((c, z0), (c, z1), (a, z1), (a, z0))]; un = lambda f: (-f[3], f[2], 0)
     def board(f, a, c, z0, z1): k.plate(f, rect(a - 1, z0 - 1, c + 1, z1 + 1), .02, .3, "felt", wall=True); k.sweep(way(f, a, c, z0, z1), [(0, 0), (0, 2.2), (-1.2, 2.8), (-3.4, 2.4), (-4, 0)], "walnut", un(f), closed=True)
-    board(W, y1 - 748, y1 - 322, 210, 292); board(N, x1 + 676, x1 + 876, 214, 292)
-    k.many([((-884.2, y - 12 + d - .5, 238.6), (-869.5, y - 12 + d + .5, 239.8)) for y in range(340, 760, 48) for d in (-7, 9)], "brass")        # two pegs for every gun
-    k.many([((x + d - .4, 775, (236 if i % 2 else 260) - 5.6), (x + d + .4, 790.2, (236 if i % 2 else 260) - 4.6)) for i, x in enumerate(range(-866, -660, 31)) for d in (-4, 4)], "brass")
+    board(W, y1 - 780, y1 - 374, 210, 292); board(N, x1 + 652, x1 + 866, 214, 292)
+    k.many([((-884.2, y - 12 + d - .5, 238.6), (-869.5, y - 12 + d + .5, 239.8)) for y in range(392, 745, 44) for d in (-7, 9)], "brass")        # two pegs for every gun
+    k.many([((x + d - .4, 775, (236 if i % 2 else 260) - 5.6), (x + d + .4, 790.2, (236 if i % 2 else 260) - 4.6)) for i, x in enumerate(range(-846, -659, 31)) for d in (-4, 4)], "brass")
     for s, n in ((y1 - 225, "CABINS"), (y1 - 350, "BIG BELL")): k.plate(W, rect(s - 17, 253, s + 17, 263), .25, .7, "brass", wall=True); k.text(n, *k.on(W, s, 1.7, 258), 0, 18, "60 36 22 255")
     for f, a, c in (((-684, 430, 0, 1), 0, 308), ((-676, 738, 0, -1), 0, 308)): k.plate(f, rect(a + .1, z + 1.2, c - .1, z + 34.9), .1, .9, "panel_walnut", at=(0, z + 35), fit=(44, 35), wall=True)
     k.plate((-680, 430, 1, 0), rect(-4.9, z + 1.2, 4.9, z + 34.9), -.9, -.1, "walnut")        # the low wall at the stairs
@@ -236,6 +237,13 @@ def linen(k, Nf, Sf):
     for u in (1010, 1108): gput(k, M + "linenshelf", u, 209.1, 0, 90, stop=None); x, y = E(u, 218); k.box((x - 46, y - 9, ZG), (x + 46, y + 9, ZG + 84), STOP, yaw=TU, solid=True)
     for u, v, a in ((975, 420, 10), (980, 470, -14), (1150, 560, 40)): gput(k, M + "basket", u, v, 0, a, stop=(28, 36, 30))
     c = hang(k, M + "bowl", 1090, 440, 1.4, 30); k.lamp(*c, TG - 78, 3600, 640, WARM)
+def jambs(k):
+    """walnut lining in the doorways of the cells, in front of and behind the slot where the leaf slides (before: a white strip of wall at both sides of every door)"""
+    for n, c in enumerate(k.gray.CELL):
+        x0, y0, x1, y1 = c["p"].bounds; x0, x1 = x0 + 1, x1 - 1; a, b = next((p.bounds[1] + 1, p.bounds[3] - 1) for p, lo, hi in k.gray.OPEN if lo == c["z0"] and abs(p.bounds[0] - x0) < 1.5 and p.bounds[1] < y0 and p.bounds[3] > y1)
+        for lo, hi in ((a - 1.55, y0 - .15), (y1 + .15, b + 1.55)):
+            for u, v in ((x0, x0 + 1.7), (x1 - 1.7, x1)): k.box((u, lo, c["z0"] + 1), (v, hi, c["z1"] - .05), "walnut")
+            k.box((x0 + 1.7, lo, c["z1"] - 1.7), (x1 - 1.7, hi, c["z1"] - .05), "walnut")
 def build(k):
     for n in ROOMS: guest_room(k, n); globals()["g" + n](k, Room(k, n))
-    shut(k); corridor(k, 0); corridor(k, 176); east(k); post(k); passage(k); guest_floor(k)
+    jambs(k); shut(k); corridor(k, 0); corridor(k, 176); east(k); post(k); passage(k); guest_floor(k)

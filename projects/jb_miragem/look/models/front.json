@@ -1,13 +1,13 @@
 {
- "mi_front_arched": {"model": "models/miragem/front_front_arched.vmdl", "tris": 720, "lo": [-0.9, -53.0, -8.9], "hi": [8.8, 53.0, 113.0], "hulls": 0},
- "mi_front_awning": {"model": "models/miragem/front_front_awning.vmdl", "tris": 632, "lo": [-0.49, -58.96, -48.5], "hi": [44.0, 58.96, 0.0], "hulls": 0},
- "mi_front_balcony": {"model": "models/miragem/front_front_balcony.vmdl", "tris": 3052, "lo": [-0.7, -69.4, -44.0], "hi": [46.0, 69.4, 115.0], "hulls": 0},
- "mi_front_capital": {"model": "models/miragem/front_front_capital.vmdl", "tris": 1176, "lo": [-0.5, -24.0, 0.0], "hi": [14.5, 24.0, 39.6], "hulls": 0},
- "mi_front_dormer": {"model": "models/miragem/front_front_dormer.vmdl", "tris": 468, "lo": [-75.0, -37.0, -15.0], "hi": [11.0, 37.0, 86.5], "hulls": 0},
- "mi_front_fountain": {"model": "models/miragem/front_front_fountain.vmdl", "tris": 7264, "lo": [-153.0, -153.0, 0.0], "hi": [153.0, 153.0, 190.4], "hulls": 0},
+ "mi_front_arched": {"model": "models/miragem/front_front_arched.vmdl", "tris": 832, "lo": [-0.9, -53.0, -8.9], "hi": [8.8, 53.0, 113.0], "hulls": 0},
+ "mi_front_awning": {"model": "models/miragem/front_front_awning.vmdl", "tris": 1208, "lo": [-0.49, -59.13, -48.5], "hi": [44.0, 59.13, 0.0], "hulls": 0},
+ "mi_front_balcony": {"model": "models/miragem/front_front_balcony.vmdl", "tris": 4300, "lo": [-0.7, -69.4, -44.0], "hi": [46.0, 69.4, 115.0], "hulls": 0},
+ "mi_front_capital": {"model": "models/miragem/front_front_capital.vmdl", "tris": 7140, "lo": [-0.5, -24.0, 0.0], "hi": [14.5, 24.0, 39.6], "hulls": 0},
+ "mi_front_dormer": {"model": "models/miragem/front_front_dormer.vmdl", "tris": 1748, "lo": [-75.0, -37.0, -15.0], "hi": [11.0, 37.0, 86.5], "hulls": 0},
+ "mi_front_fountain": {"model": "models/miragem/front_front_fountain.vmdl", "tris": 27104, "lo": [-153.0, -153.0, 0.0], "hi": [153.0, 153.0, 190.4], "hulls": 0},
  "mi_front_frame": {"model": "models/miragem/front_front_frame.vmdl", "tris": 1332, "lo": [-0.2, -86.0, -13.1], "hi": [11.2, 86.0, 115.0], "hulls": 0},
  "mi_front_frame84": {"model": "models/miragem/front_front_frame84.vmdl", "tris": 1332, "lo": [-0.2, -86.0, -13.1], "hi": [11.2, 86.0, 105.0], "hulls": 0},
- "mi_front_lantern": {"model": "models/miragem/front_front_lantern.vmdl", "tris": 3038, "lo": [-12.0, -30.6, 0.0], "hi": [12.0, 30.6, 171.67], "hulls": 0},
- "mi_front_rail": {"model": "models/miragem/front_front_rail.vmdl", "tris": 1904, "lo": [-0.7, -78.4, -34.0], "hi": [33.4, 78.4, 43.0], "hulls": 0},
+ "mi_front_lantern": {"model": "models/miragem/front_front_lantern.vmdl", "tris": 18262, "lo": [-12.0, -30.58, 0.0], "hi": [12.0, 30.58, 171.67], "hulls": 0},
+ "mi_front_rail": {"model": "models/miragem/front_front_rail.vmdl", "tris": 3104, "lo": [-0.7, -78.4, -34.0], "hi": [33.4, 78.4, 43.0], "hulls": 0},
  "mi_front_window": {"model": "models/miragem/front_front_window.vmdl", "tris": 1452, "lo": [-0.2, -78.0, -13.1], "hi": [11.2, 78.0, 115.0], "hulls": 0}
 }

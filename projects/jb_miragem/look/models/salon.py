@@ -2,7 +2,7 @@
 from kit import *
 TAU = 2 * math.pi
 ease = lambda t: t * t * (3 - 2 * t)
-def drape(k, side, W, top, tie, bottom, mat, folds=7, trim="gilded", tied=.24, foot=.42, deep=6., n=34, back=1.2, at=7):
+def drape(k, side, W, top, tie, bottom, mat, folds=7, trim="gilded", tied=.24, foot=.42, deep=6., n=34, back=1.8, at=7):
     """a curtain pulled to one side. It hangs from top(u) (u = 0 at the frame, 1 in the middle of the window), is held together at the height tie and falls to bottom. side = 1: its frame lies at y = 0 and the cloth goes to +y"""
     U = [i / (n - 1) for i in range(n)]; V = [0, .05, .13, .24, .38, .52, .64, .73, .8, .84, .9, .96, 1]
     def point(u, v, off):
@@ -24,9 +24,9 @@ def loge_l(k): drape(k, 1, **loge)
 @model("salon_loge_r", budget=2400, sharp=70)
 def loge_r(k): drape(k, -1, **loge)
 @model("salon_stage_l", budget=4200, sharp=70)
-def stage_l(k): drape(k, 1, 300, lambda u: 424, 128, 1, "velvet_sea", 11, tied=.3, foot=.4, deep=9, n=54, at=12)
+def stage_l(k): drape(k, 1, 300, lambda u: 424, 128, 1, "velvet_sea", 11, tied=.3, foot=.4, deep=9, n=66, at=12, back=3.6)
 @model("salon_stage_r", budget=4200, sharp=70)
-def stage_r(k): drape(k, -1, 300, lambda u: 424, 128, 1, "velvet_sea", 10.6, tied=.3, foot=.4, deep=9, n=54, at=12)
+def stage_r(k): drape(k, -1, 300, lambda u: 424, 128, 1, "velvet_sea", 10.6, tied=.3, foot=.4, deep=9, n=66, at=12, back=3.6)
 def swag(k, W, H, mat, trim="gilded", rows=5, n=18):
     """one bow of cloth between two points, top at z = 0"""
     M = rows * 4 + 1
@@ -100,7 +100,7 @@ def chair(k):
     k.hull_box((-1, 0, 10), (18, 17, 20)); k.hull_box((-9.6, 0, 27), (4, 16, 20))
 def table(k, glasses, lamp=True):
     n = 44; R = lambda z, a, i: (26.5 + (30 - z) * .16 + (1.9 * math.sin(a * 11) + .8 * math.sin(a * 5)) * (30 - z) / 30); rows = [[(R(z, a, i) * math.cos(a), R(z, a, i) * math.sin(a), z) for i in range(n) for a in [TAU * i / n]] for z in (.4, 8, 18, 27)]
-    k.loft(rows + [[(26 * math.cos(TAU * i / n), 26 * math.sin(TAU * i / n), 29.8) for i in range(n)], [(24.8 * math.cos(TAU * i / n), 24.8 * math.sin(TAU * i / n), 30.4) for i in range(n)]], "linen"); k.cyl((0, 0, 30.3), 15, .35, "velvet_coral", 28, .1)
+    k.loft(rows + [[(26 * math.cos(TAU * i / n), 26 * math.sin(TAU * i / n), 29.8) for i in range(n)], [(24.8 * math.cos(TAU * i / n), 24.8 * math.sin(TAU * i / n), 30.4) for i in range(n)]], "cloth"); k.cyl((0, 0, 30.3), 15, .35, "velvet_coral", 28, .1)
     if lamp: k.lathe([(4, 30.6), (4, 31.2), (1.2, 32), (.6, 34), (.9, 37), (.5, 41)], "gilded", 14); k.lathe([(6.4, 39), (3.2, 47), (.01, 47.3)], "lit_soft", 18); k.ring((0, 0, 39), 6.4, .35, "gilded", 18, 5)
     for x, y, lying in glasses:
         g = k.group(lambda: k.lathe([(1.5, 0), (1.4, .25), (.25, .6), (.22, 3.6), (1.4, 4.4), (2.3, 5.4), (2.35, 6.4)], "glass_sea", 10)); [(p.turn(0, 97, 50).move(x, y, 32.9) if lying else p.move(x, y, 30.45)) for p in g]

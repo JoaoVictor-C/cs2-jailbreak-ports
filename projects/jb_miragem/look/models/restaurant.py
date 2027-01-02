@@ -42,7 +42,7 @@ def table(k, seed):
     R = random.Random(seed); N = 72; S = squircle(25.4, 8, N); ph = R.uniform(0, 6); rings = [[(x * q, y * q, 30) for x, y, *_ in S] for q in (.5, .97)]; rings.append([(x, y, 29.6) for x, y, *_ in S])
     for z, d in ((25, .5), (17, 1.1), (9, 1.7)):        # the cloth falls in folds, deeper to the hem, the corners hang a little lower and wider
         rings.append([(x + c * (d * (1 + sin(18 * 2 * pi * i / N + ph) * .75)), y + s * (d * (1 + sin(18 * 2 * pi * i / N + ph) * .75)), z - (1.9 * abs(sin(2 * (2 * pi * i / N))) ** 3 if z < 12 else 0)) for i, (x, y, c, s) in enumerate(S)])
-    rings.append([(x * .9, y * .9, 9.4) for x, y, *_ in S]); rings.append([(x * .9, y * .9, 28.6) for x, y, *_ in S]); k.loft(rings, "linen")
+    rings.append([(x * .9, y * .9, 9.4) for x, y, *_ in S]); rings.append([(x * .9, y * .9, 28.6) for x, y, *_ in S]); k.loft(rings, "cloth")
     k.box((0, 0, 27.5), (44, 44, 2), "walnut")
     for a in (-1, 1):
         for b in (-1, 1): k.cyl((a * 18, b * 18, .4), 1.1, 26.6, "walnut", 10, r2=1.6); k.cyl((a * 18, b * 18, 0), 1.25, 1.6, "brass", 10)
@@ -86,7 +86,7 @@ def arcs(y, z, a, b, x, r=2.5): return [(x, y + sx * (a - r + r * cos(t)), z + s
 @model("restaurant_buffet_a", budget=14000, sharp=42)
 def buffet_a(k):
     """the cold one: silver domes, tiers with cake, fruit"""
-    side_body(k, 132, 26, 36, 4); k.box((13, 0, 36.1), (18, 124, .35), "linen", .1, 1); z = 36.27
+    side_body(k, 132, 26, 36, 4); k.box((13, 0, 36.1), (18, 124, .35), "cloth", .1, 1); z = 36.27
     cloche(k, 13, -48, z); cloche(k, 13, -29, z, 6)
     for q, r in ((.2, 8), (7.5, 6), (14, 4)): k.lathe([(0, q), (r, q + .35), (r * 1.02, q + .9), (r * .9, q + .6), (0, q + .55)], "porcelain", 22, (13, -6, z))
     k.cyl((13, -6, z + .3), .45, 19, "brass", 8); k.ring((13, -6, z + 20), 1.1, .25, "brass", 12, 5, (90, 0, 0))
@@ -98,7 +98,7 @@ def buffet_a(k):
 @model("restaurant_buffet_b", budget=14000, sharp=42)
 def buffet_b(k):
     """the warm one: coffee urns, cups, juice"""
-    side_body(k, 120, 26, 36, 4); k.box((13, 0, 36.1), (18, 112, .35), "linen", .1, 1); z = 36.27
+    side_body(k, 120, 26, 36, 4); k.box((13, 0, 36.1), (18, 112, .35), "cloth", .1, 1); z = 36.27
     for y in (-43, -25): k.lathe([(4.6, 0), (5, .6), (3.2, 1.4), (3, 3), (5.4, 5.6), (6, 10), (5.6, 15), (4, 18), (4.3, 18.8), (2.5, 20.4), (.5, 21), (.9, 22), (0, 22.8)], "copper", 24, (12, y, z)); k.tube([(17.6, y, z + 6.4), (20, y, z + 6.4), (20.4, y, z + 5)], .5, "brass", 8); k.box((19.3, y, z + 7.6), (.5, 2, .8), "walnut_dark", .2, 1); [k.tube([(12, y + s * 5.6, z + 13.6), (12, y + s * 8, z + 13), (12, y + s * 7.6, z + 9), (12, y + s * 5.8, z + 8.6)], .4, "brass", 6) for s in (-1, 1)]; k.ring((12, y, z + 15.1), 5.55, .25, "brass", 24, 5)
     for i in range(10): cup(k, 9 + 7 * (i % 2), -9 + 7 * (i // 2), z, 30 * i, False)
     for i, y in enumerate((29, 36)): k.lathe([(2.4, 0), (2.9, 3), (2.1, 6.4), (1.5, 8.5), (1.9, 10), (1.6, 10), (1.2, 8.5), (0, 8)], "glass_amber" if i else "glass", 14, (12, y, z)); k.tube([(12 - 1.5, y, z + 9.4), (12 - 4.4, y, z + 8.5), (12 - 4.2, y, z + 4), (12 - 2.6, y, z + 2.6)], .3, "glass_amber" if i else "glass", 6)
@@ -234,7 +234,7 @@ def linen(k):
                 a = 2 * pi * i / n; fold = sin(7 * a + p[0] + 3.2 * t) + .7 * sin(12 * a + p[1] - 5 * t) + .5 * sin(19 * a + p[2] + 4 * t); e = 1 + .09 * sin(3 * a + p[3]) + .05 * sin(5 * a + p[4]); c = r * t * e * (1 + .035 * fold * min(1, 2.2 * t)); zz = h * (1 - t ** 1.55) + 1.15 * fold * sin(pi * min(1, t * 1.02)) ** .8 + (1.6 * abs(sin(4 * a + p[5] + 2 * t)) if t < .8 else 0); row.append((x + c * cos(a), y + c * sin(a), z + (max(.9 * (1 + .6 * sin(13 * a + p[6])), zz) if j else 0)))
             rings.append(row)
         k.loft(rings, mat)
-    heap(0, 0, 0, 30, 19, "linen", 1); heap(-5, 4, 10, 19, 17, "porcelain", 2, 48, 9); heap(13, -11, 3.5, 16, 14, "stripe_sea", 3, 44, 8); heap(9, 15, 3, 14, 13, "linen", 4, 44, 8); heap(-17, -13, 1, 14, 13, "stripe_rose", 6, 44, 8)
+    heap(0, 0, 0, 30, 19, "linen", 1); heap(-5, 4, 10, 19, 17, "linen", 2, 48, 9); heap(13, -11, 3.5, 16, 14, "stripe_sea", 3, 44, 8); heap(9, 15, 3, 14, 13, "linen", 4, 44, 8); heap(-17, -13, 1, 14, 13, "stripe_rose", 6, 44, 8)
 @model("restaurant_hamper", budget=6000, sharp=50)
 def hamper(k):
     """canvas hamper on wheels, 48 x 48 x 40 with its load"""
@@ -247,8 +247,8 @@ def sheet(k, w, h, mat, seed, x=0):
     """linen over a line at z = 0: it hangs down in front and a little behind"""
     R = random.Random(seed); p = R.uniform(0, 6); n = max(8, round(w / 3)); rings = []
     for j in range(n + 1):
-        y = -w / 2 + w * j / n; f = lambda d: (.5 + d * .018) * sin(y * .42 + p) + d * .01 * sin(y * .15 + p * 2); P = [(-1.1 + f(h * .3) * .5, -h * .3), (-.9, -h * .12), (-.7, -.6), (0, .6), (.7, -.6), (1 + f(h * .2), -h * .2), (1.1 + f(h * .55), -h * .55), (1.2 + f(h), -h + .8 * sin(y * .2 + p))]
-        rings.append([(x + a, y, z) for a, z in P] + [(x + a * 1 + (.35 if i < 3 else -.35 if i > 3 else 0), y, z - (.5 if i == 3 else 0)) for i, (a, z) in reversed(list(enumerate(P)))])
+        y = -w / 2 + w * j / n; f = lambda d: (.5 + d * .018) * sin(y * .42 + p) + d * .01 * sin(y * .15 + p * 2); P = [(-1.9 + f(h * .3) * .5, -h * .3), (-1.5, -h * .12), (-.7, -.6), (0, .6), (.7, -.6), (1.7 + f(h * .2) * .8, -h * .2), (1.6 + f(h * .55), -h * .55), (1.6 + f(h), -h + .8 * sin(y * .2 + p))]
+        rings.append([(x + a, y, z) for a, z in P] + [(x + a + (.7 if i < 3 else -.7 if i > 3 else 0), y, z - (.5 if i == 3 else 0)) for i, (a, z) in reversed(list(enumerate(P)))])
     k.loft(rings, mat)
     for y in (-w / 2 + 2, 0, w / 2 - 2): k.box((x, y, .6), (2.6, .9, 2.6), "oak", .2, 1)
 @model("restaurant_sheet", budget=2500, sharp=70)
@@ -317,7 +317,7 @@ def backbar(k):
         a = pi * (i + .5) / 17; r0, r1 = 25, (62 if i % 2 else 54); q = .055; f = lambda r, t: (r * cos(t), 52 + r * sin(t)); k.loft([[(x, *f(r, t)) for r, t in ((r0, a - q * .8), (r1, a - q), (r1, a + q), (r0, a + q * .8))] for x in (1.5, 3.2)], "gilded" if i % 2 else "brass")
     k.lathe([(25.4, 0), (25.4, 3), (23.4, 4.4), (21.6, 4.4), (21.4, 2), (0, 2)], "brass", 48, (1.5, 0, 52), (0, 90, 0)) if False else None
     A = [pi * i / 24 for i in range(25)]; k.loft([[(x, r * cos(a), 52 + r * sin(a)) for x, r in ((1.5, 22), (4.6, 22), (4.6, 25.5), (1.5, 25.5))] for a in A], "brass"); k.loft([[(x, 21.9 * cos(a), 52 + 21.9 * sin(a)) for a in A] for x in (1.5, 3)], "lit_soft"); k.box((4.4, 0, 50), (6, 126, 4), "walnut", .5); k.box((7.6, 0, 50), (.6, 124, 1), "brass", .2, 1)
-    for i in range(13): y = -54 + 9 * i; (bottle(k, 8, y, 30.8, ("glass_amber", "glass_sea", "leather_sea")[i % 3], 14 + (i * 5) % 4, 1.9) if abs(y) > 20 else wine(k, 9 - 4 * (i % 2), y, 30.8, 8))
+    for i in range(13): y = -54 + 9 * i; (bottle(k, 8, y, 30.8, ("glass_amber", "glass_sea", "cellars_bottle")[i % 3], 14 + (i * 5) % 4, 1.9) if abs(y) > 20 else wine(k, 9 - 4 * (i % 2), y, 30.8, 8))
     k.hull_box((7.5, 0, 77), (15, L, 154))
 @model("restaurant_stool", budget=1600, sharp=45)
 def stool(k): """30 high, sea green leather, brass"""; k.lathe([(8.6, 0), (8.8, .6), (7, 1.5), (2, 2.4), (1.4, 4), (1.3, 24), (2.4, 25.4)], "brass", 24); k.ring((0, 0, 9), 7.2, .55, "brass", 24, 6); [k.tube([(1, 0, 9), (7.2, 0, 9)], .4, "brass", 6).turn(z=a) for a in (0, 120, 240)]; k.cyl((0, 0, 25), 8.6, 1.6, "walnut", 24, .3); k.lathe([(9.4, 26.4), (9.8, 27.2), (9.6, 29), (8.4, 30), (4, 30.4), (0, 30.5)], "leather_sea", 28); k.ring((0, 0, 26.9), 9.75, .3, "brass", 28, 5)

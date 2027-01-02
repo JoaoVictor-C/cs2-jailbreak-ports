@@ -36,6 +36,9 @@ João: "Model everything now ... Make it as beautiful as you can", and: "There a
 | `python look/check_holes.py AREA` | can people look through a wall, floor or ceiling somewhere? |
 | `python look/check_floor.py [AREA]` | what do people stand on in every doorway and room? Must not say `lawn_light`, `white` or `NOTHING` in a door that people walk through (windows: `white` is the sill). Water, shafts and furniture also show up, they are fine |
 | `python look/game_views.py OUT.txt [AREA ...]` | the camera places of all areas (150) for `projects/jb_hotel_cs2/design/look.py`, which takes the pictures in CS2 |
+| `python look/near_views.py OUT.txt AREA ...` | camera places from one step away for every own model (and `doors`): furniture is judged from near, not in pictures of rooms |
+| `bash look/build_models.sh [AREA ...]` | all own models again (after a change in `finer_blender.py`), 2 areas side by side, 8 minutes |
+| `python look/check_models.py [WORD]` | after compiling: size, direction, collision and materials of every model in the CS2 files |
 | `python look/count_light.py [AREA]` | how many faces get baked light: too many = "Too many charts" |
 | `KEEP=1 bash build.sh good` | compile the map as it was written last. `MIRAGEM_SKIP="halls"` leaves an area out |
 

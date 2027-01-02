@@ -487,15 +487,18 @@ def hedge(k):
         for y, face in ((2182 - 3.6, 270), (2238 + 3.6, 90)): k.text("NORTH GROUNDS", m, y, 183, face, 30, "246 226 180 255")
     for y, a, xs in ((2236, 90, (-800, -690, -250, 730, 1290, 2450, 3330, -1900, -3100)), (2184, 270, (-760, -240, 760, 1260, -1400, -2650))):
         for i, x in enumerate(xs): k.prop("models/anubis/foliage/ivy02a_flowers0" + str(1 + i % 2), x, y, 262 - 7 * (i % 3), a, 1.25 + .15 * (i % 2), solid=False)
+def paved(k):
+    """where the halls stand on cobbles. horizon.py leaves its gravel out here"""
+    halls = unary_union([rect(SX0, SY0, SX1, SY1), rect(CX0, CY0, CX1, CY1), rect(KX0, KY0, KX1, KY1)]); R = house.places(k.gray)["ROAD"][0].buffer(1); way = unary_union([rect(SX0, 2600, CX1, SY0 + 2), rect(SX1, 2600, CX0, KY0), rect(KX0 - 60, SY1, CX1, KY0), rect(KX1, CY1, 2299.5, KY1), rect(KX1, CY1, CX1, 4749.5), rect(KX0 - 60, KY0, KX0, KY1)]).difference(halls.buffer(.2)).difference(R); F = house.places(k.gray)["FAIR"][0]; way = way.difference(F); return way
 def paving(k):
-    halls = unary_union([rect(SX0, SY0, SX1, SY1), rect(CX0, CY0, CX1, CY1), rect(KX0, KY0, KX1, KY1)]); R = house.places(k.gray)["ROAD"][0].buffer(1); way = unary_union([rect(SX0, 2600, CX1, SY0 + 2), rect(SX1, 2600, CX0, KY0), rect(KX0 - 60, SY1, CX1, KY0), rect(KX1, CY1, 2299.5, KY1), rect(KX1, CY1, CX1, 4749.5), rect(KX0 - 60, KY0, KX0, KY1)]).difference(halls.buffer(.2)).difference(R); F = house.places(k.gray)["FAIR"][0]; way = way.difference(F); rim = way.difference(way.buffer(-26, join_style=2))
+    way = paved(k); rim = way.difference(way.buffer(-26, join_style=2))
     own = lambda p: [affinity.translate(t, -37, -37) for t in house.tiles(affinity.translate(p, 37, 37))]        # other seams than the lawn has
     with one(k):
         for t in own(way.difference(rim)): k.floor(t, 0, "cobble", up=1.5)
         for t in own(rim): k.floor(t, 0, "flags", up=1.5)
         for x, y in ((-200, 4560),): [k.floor(Point(x, y).buffer(r0, 10).difference(Point(x, y).buffer(r1, 10)), 0, m, up=2) for r0, r1, m in ((120, 108, "terracotta"), (70, 1, "calcada"))]
         k.floor((3534, 1110, 3699, 1710), 0, "cobble", up=1.5); k.floor((5341, 1110, 5500, 1710), 0, "cobble", up=1.5)
-        for a, b in GX: k.floor((a, 2226, b, 2241), 0, "flags", up=1.5); k.floor((a, 2140, b, 2194), 0, "flags", up=1.5) if False else None
+        for a, b in GX: k.floor(rect(a, 2194.2, b, 2300).difference(house.places(k.gray)["ROAD"][0].buffer(.1)), 0, "flags", up=1.75)        # under the gate and up to the road
     L = (((-384 + 26, 3000), 0), ((-384 + 26, 4000), 0), ((-42, 3000), 180), ((-42, 4000), 180), ((-2000, 4342), 90), ((-900, 4342), 90), ((500, 4442), 90), ((1700, 4442), 90))
     for (x, y), a in L: k.prop("street_lamp_01", x, y, 0, a + 90); k.lamp(x + 24 * math.cos(math.radians(a)), y + 24 * math.sin(math.radians(a)), 132, 700, 520)
     for x, y, a in ((-384 + 22, 2900, 0), (-38, 2860, 180), (-384 + 22, 4120, 0), (-38, 3760, 180), (-2240, 4338, 90), (-700, 4338, 90), (1450, 4438, 90)): k.prop("painted_wooden_bench", x, y, 0, a)

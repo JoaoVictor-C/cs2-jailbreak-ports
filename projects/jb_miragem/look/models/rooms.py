@@ -33,7 +33,7 @@ def put(k, n, x=0, y=0, z=0, a=0, tilt=0): [p.turn(y=tilt).turn(z=a).move(x, y, 
 def glass(k, x, y, z, kind="wine", mat="glass"):
     rows = [(1.3, 0), (1.3, .12), (.18, .35), (.15, 2.4), (.5, 2.8), (1.15, 3.6), (1.25, 4.6), (1.1, 5.6)] if kind == "wine" else [(.9, 0), (.95, .1), (.12, .3), (.1, 2.6), (.45, 3.2), (.75, 4.6), (.72, 7)] if kind == "flute" else [(1.1, 0), (1.25, 3.2)]
     k.lathe(rows, mat, 10, (x, y, z))
-def bottle(k, x, y, z, mat="leather_sea", h=11, turn=(0, 0, 0)): k.lathe([(1.5, 0), (1.55, .3), (1.55, h * .55), (1.2, h * .68), (.55, h * .8), (.5, h * .97), (.62, h * .975), (.6, h)], mat, 12, (x, y, z), turn)
+def bottle(k, x, y, z, mat="cellars_bottle", h=11, turn=(0, 0, 0)): k.lathe([(1.5, 0), (1.55, .3), (1.55, h * .55), (1.2, h * .68), (.55, h * .8), (.5, h * .97), (.62, h * .975), (.6, h)], mat, 12, (x, y, z), turn)
 # ---------------------------------------------------------------- beds with their night table. _n / _s: the table stands on the other side
 def night(k, s, wood, shade):
     """night table with lamp, clock, book: u 86 to 108 of the gray room"""
@@ -161,13 +161,22 @@ def sconce(k):
     for z, r in ((0, 1.6), (2, 3.4), (5, 5.4), (8.4, 6.9), (11, 7.4)): R.append([(.4 + (r * .8) * max(0, sin(pi * i / 16)) * (1 + .05 * (i % 2)), -r * cos(pi * i / 16), z - 1.5) for i in range(17)])
     k.loft(R, "lit_soft"); k.tube([(.6 + 7.5 * .8 * sin(pi * i / 16), -7.5 * cos(pi * i / 16), 9.6) for i in range(17)], .35, "brass", 6)
 # ---------------------------------------------------------------- an open door leaf, 78 x 110, hinge at the origin, the leaf along +x
-@model("rooms_door", budget=2200)
+@model("rooms_door", budget=3400)
 def door(k):
-    k.box((39, 0, 55.3), (78, 2.6, 109.4), "walnut", .25, 1)
+    """the same door as house.leaf_face: stiles and rails, sunk panels with a raised field, knob and keyhole plate"""
+    W, H, Z = 78, 109.4, .6; rows = ((10.5, 35.5), (43.5, H - 6.5)); k.box((W / 2, 0, Z + H / 2), (W - 2, 1, H - 2), "walnut_dark", 0)
+    for x in (2.7, W - 2.7): k.box((x, 0, Z + H / 2), (5.4, 2.8, H), "walnut", .2, 1)
+    for a, b in ((0, 10.5), (35.5, 43.5), (H - 6.5, H)): k.box((W / 2, 0, Z + (a + b) / 2), (W - 10.8, 2.78, b - a), "walnut", .2, 1)
+    for a, b in rows:
+        k.box((W / 2, 0, Z + (a + b) / 2), (4.6, 2.76, b - a), "walnut", .2, 1)
+        for c in (-1, 1):
+            m = W / 2 + c * (2.3 + 31.3 / 2); w, h, z = 31.3, b - a, Z + (a + b) / 2
+            for s in (-1, 1):
+                k.box((m, s * .78, z), (w - 5, .7, h - 5), "walnut", .32, 1)
+                for u in (-1, 1): k.box((m + u * (w / 2 - .55), s * .95, z), (1.1, .9, h), "walnut", .35, 2); k.box((m, s * .94, z + u * (h / 2 - .55)), (w - 2.2, .88, 1.1), "walnut", .35, 2)
     for s in (-1, 1):
-        for x in (21.5, 56.5):
-            for z, h in ((8, 38), (52, 50)): n = len(k.parts); field(k, (0, 0, 0), 29, h, "walnut", 1, 2.2); [p.turn(z=90 * s).move(x, s * 1.25, z) for p in k.parts[n:]]
-        k.cyl((72.5, s * 1.2, 46), 1.5, .5, "brass", 14, .1, (-90 * s, 0, 0)); k.ball((72.5, s * 3.6, 46), 1.45, "brass", 12, 8); k.box((72.5, s * 1.5, 40.5), (2.6, .4, 9), "brass", .1); k.box((39, s * 1.5, 5), (72, .4, 6), "brass_old", .1)
+        k.box((W / 2, s * 1.48, Z + 5), (W - 3, .2, 8), "brass", .05); k.box((W - 2.7, s * 1.5, 39.2), (2.3, .34, 8.6), "brass", .12, 2); k.cyl((W - 2.7, s * 1.62, 41), 1.05, .5, "brass", 18, .15, (-90 * s, 0, 0)); k.cyl((W - 2.7, s * 2, 41), .5, 1.6, "brass", 12, 0, (-90 * s, 0, 0)); k.ball((W - 2.7, s * 4.1, 41), 1.3, "brass", 18, 12); k.box((W - 2.7, s * 1.7, 37.4), (.4, .04, 1.3), "ink", 0)
+    for z in (14, 58, 98): k.cyl((.1, -1.5, z - 2.2), .45, 4.4, "brass", 10)
 # ---------------------------------------------------------------- what the guests left. Origin = where it stands
 @model("rooms_tripod", budget=2600)
 def tripod(k):
@@ -215,8 +224,8 @@ def globe(k):
 @model("rooms_champagne", budget=3000)
 def champagne(k):
     """106, just married: champagne in its bucket, two glasses, a bouquet. For a desk"""
-    k.lathe([(3.6, 0), (3.8, .5), (4.9, 9), (5.3, 9.4), (5, 9.5), (4.5, 8.6), (0, 8)], "steel", 20, (10, -4, 0)); k.ring((10, -9.4, 7.4), 1.1, .2, "steel", 10, 5, (90, 0, 0)); bottle(k, 11, -4.5, 3, "leather_sea", 13, (14, 18, 0)); n = len(k.parts); glass(k, 0, 0, 0, "flute"); put(k, n, 17, 6, 0); n = len(k.parts); glass(k, 0, 0, 0, "flute"); put(k, n, 14, 10, .9, 30, 86); R = random.Random(2)
-    for i in range(9): a, b = R.uniform(0, 6.3), R.uniform(0, 1); p = (8 + 2.6 * b * cos(a), 20 + 3 * b * sin(a) - 2, 4.2 + 1.4 * (1 - b)); k.ball(p, 1.3, ("coral", "white", "rose")[i % 3], 8, 5); k.tube([p, (11, 9.5, .8)], .18, "hedge", 5)
+    k.lathe([(3.6, 0), (3.8, .5), (4.9, 9), (5.3, 9.4), (5, 9.5), (4.5, 8.6), (0, 8)], "steel", 20, (10, -4, 0)); k.ring((10, -9.4, 7.4), 1.1, .2, "steel", 10, 5, (90, 0, 0)); bottle(k, 11, -4.5, 3, "cellars_bottle", 13, (14, 18, 0)); n = len(k.parts); glass(k, 0, 0, 0, "flute"); put(k, n, 17, 6, 0); n = len(k.parts); glass(k, 0, 0, 0, "flute"); put(k, n, 14, 10, .9, 30, 86); R = random.Random(2)
+    for i in range(9): a, b = R.uniform(0, 6.3), R.uniform(0, 1); p = (8 + 2.6 * b * cos(a), 20 + 3 * b * sin(a) - 2, 4.2 + 1.4 * (1 - b)); k.blossom((p[0], p[1], p[2] + .5), 1.6, ("coral", "white", "rose")[i % 3], (R.uniform(-30, 30), R.uniform(-30, 30), 0)); k.tube([p, (11, 9.5, .8)], .18, "hedge", 5)
     k.loft([[(8 + 4 * cos(a), 18 + 4 * sin(a), 3.6) for a in [2 * pi * i / 12 for i in range(12)]], [(11 + .8 * cos(a), 10 + .8 * sin(a), .9) for a in [2 * pi * i / 12 for i in range(12)]]], "linen")
 @model("rooms_telescope", budget=2600)
 def telescope(k):
@@ -235,8 +244,8 @@ def typewriter(k):
 @model("rooms_bass", budget=4200)
 def bass(k):
     """109, the musician: a double bass, 72 high, leans back to -x a little; its bow beside it"""
-    out = []; P = [(0, 7), (9, 8), (13, 14), (12.6, 21), (8.8, 27), (8.4, 31), (10.4, 36), (9.6, 42), (5, 45), (1.6, 48)]; c = curve([(a, b, 0) for a, b in P], 26); side = [(p.x, p.y) for p in c]; O = side + [(-a, b) for a, b in side[::-1][1:-1]]
-    k.plate([(x, y) for x, y in O], 6.5, "rosewood", 1, (-3.2, 0, 0), (90, 0, 90), 2); k.box((4.4, 0, 52), (1.6, 2, 38), "walnut_dark", .5); k.box((2.6, 0, 58), (2, 2.4, 28), "rosewood", .6); k.tube([(2.6, 0, 70), (2.4, 0, 74), (.6, 0, 76), (-1, 0, 74.6), (-.4, 0, 73.2)], [1.2, 1, .9, .8, .6], "rosewood", 8); [k.tube([(2.4, -3.6, z), (2.4, 3.6, z)], .3, "brass", 6) for z in (68.4, 71)]
+    H = [(0, 5), (6, 5.6), (11.4, 9), (13.4, 15), (12.4, 21), (8.8, 25.5), (8, 29), (9.2, 33), (10.4, 37), (9.6, 42.4), (6, 46), (1.6, 48)]
+    k.plate(H + [(-y, z) for y, z in H[:0:-1]], 6.5, "rosewood", .5, (-3.2, 0, 0), (90, 0, 90)); k.box((4.4, 0, 52), (1.6, 2, 38), "walnut_dark", .5); k.box((2.6, 0, 58), (2, 2.4, 28), "rosewood", .6); k.tube([(2.6, 0, 70), (2.4, 0, 74), (.6, 0, 76), (-1, 0, 74.6), (-.4, 0, 73.2)], [1.2, 1, .9, .8, .6], "rosewood", 8); [k.tube([(2.4, -3.6, z), (2.4, 3.6, z)], .3, "brass", 6) for z in (68.4, 71)]
     k.box((5.6, 0, 22.5), (3.4, 5.6, 1), "oak", .3); k.box((4.4, 0, 13.5), (1, 3.4, 10), "walnut_dark", .4); [k.tube([(5, y * .7, 17), (7.2, y, 23), (5.4, y * .5, 69)], .1, "steel", 4) for y in (-1.6, -.5, .5, 1.6)]; k.cyl((0, 0, 0), .4, 8, "steel", 8)
     for s in (-1, 1): k.tube([(3.45, s * 4.6, 26), (3.5, s * 5.2, 25), (3.5, s * 4.7, 22), (3.5, s * 5.6, 19), (3.45, s * 6.2, 18)], .28, "black", 5)
     [p.turn(y=-9).move(0, 0, 0) for p in k.parts]; k.tube([(8, 16, .6), (-9, 19, 30)], .35, "rosewood", 6)
@@ -295,11 +304,17 @@ def suitcase(k):
     n = len(k.parts); k.box((0, 0, 0), (18, 28, .8), "leather", .2); k.box((0, 0, .55), (16, 26, .3), "stripe_rose"); [k.box((0, s * 13.7, 2), (18, .8, 3.4), "leather", .2) for s in (-1, 1)]; k.box((8.6, 0, 2), (.8, 26.6, 3.4), "leather", .2); [p.move(9, 0, 0).turn(y=-103).move(-9.4, 0, 22.4) for p in k.parts[n:]]
     for i, (x, y, w, d, m) in enumerate(((-3, -6, 9, 12, "linen"), (3, 6, 10, 11, "sealight"), (-3, 7, 8, 10, "coral"), (3, -7, 8, 11, "white"))): k.box((x, y, 19 + i * .5), (w, d, 3.4), m, 1, 3, (0, 0, 7 * (i - 1)))
     cover(k, 4, 15, 6, 23.5, 3.6, "velvet_sea", 6, .4, 5, .5, .4).move(-3, -4, 0); k.box((-1, 2, 24), (6, 4, .8), "leather", .2, 1, (0, 0, 24))
-@model("rooms_shoes", budget=900)
+@model("rooms_shoes", budget=5000)
 def shoes(k):
     """a pair of shoes that somebody put in front of the door to be polished"""
+    L = ((-5.5, .9, 2.2), (-5.2, 1.35, 3.5), (-4.2, 1.6, 3.8), (-2.6, 1.55, 3.6), (-.9, 1.55, 3.3), (.8, 1.75, 2.75), (2.4, 1.95, 2.15), (3.8, 1.9, 1.75), (5, 1.55, 1.5), (5.8, .95, 1.15), (6.1, .4, .8)); side = lambda x, s: .18 * math.sin((x + 5.5) / 11.6 * pi) * s
     for s, a in ((-1, 4), (1, -9)):
-        n = len(k.parts); k.loft([[(x, w * cos(t) + b, max(.0, z + h * sin(t))) for t in [2 * pi * i / 10 for i in range(10)]] for x, w, h, z, b in ((-5.4, .9, .9, 1.4, 0), (-4.6, 1.6, 2, 2, 0), (-1.5, 1.6, 1.8, 1.8, 0), (2, 2, 1.3, 1.3, .1), (4.4, 1.9, 1, 1, .2), (5.8, .8, .6, .7, .2))], "leather"); k.cyl((-3, 0, 2.6), 1.5, 1.2, "leather", 12, r2=1.7); k.cyl((-3, 0, 3.81), 1.35, .05, "black", 12); put(k, n, 0, s * 2.6, 0, a)
+        n = len(k.parts); R = []
+        for x, w, h in L: R.append([(x, side(x, s) + w * math.copysign(abs(cos(t)) ** .75, cos(t)), .55 + (h - .55) * (max(0, sin(t)) ** .8 if sin(t) > 0 else 0)) for t in [2 * pi * i / 20 for i in range(20)]])
+        k.loft(R, "ink"); out = [(x, side(x, s) + w + .12) for x, w, h in L[1:]][::-1] + [(-5.65, 0)] + [(x, side(x, s) - w - .12) for x, w, h in L[1:]] + [(6.3, side(6, s))]; out = out if sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(out, out[1:] + out[:1])) > 0 else out[::-1]; k.plate(out, .3, "black", .08, (0, 0, .28)); k.plate([(max(-5.6, x), y) for x, y in out if x < -2.4] if False else [(-2.6, -1.5), (-2.6, 1.5), (-4.4, 1.6), (-5.4, 1.1), (-5.55, 0), (-5.4, -1.1), (-4.4, -1.6)][::-1], .5, "black", .06, (0, 0, 0))
+        rim = [(-3.2 + 1.5 * cos(t), side(-3, s) + .9 * sin(t), 3.62 - .16 * cos(t)) for t in [2 * pi * i / 20 for i in range(20)]]; k.tube(rim, .3, "ink", 8, closed=True); k.plate([(x * .96 - .12, y * .96) for x, y, z in rim], .06, "black", 0, (0, 0, 0)).turn(0, 6, 0).move(0, 0, 3.4)
+        for i in range(4): x = -.7 + i * .62; z = 3.28 - .33 * i; k.tube([(x, side(x, s) - .75, z - .22), (x, side(x, s), z + .06), (x, side(x, s) + .75, z - .22)], .09, "ink", 6)
+        put(k, n, 0, s * 2.7, 0, a)
 # ---------------------------------------------------------------- corridors
 @model("rooms_cart", budget=6500)
 def cart(k):
@@ -308,7 +323,7 @@ def cart(k):
         for b in (-1, 1): k.tube([(a * 9.6, b * 17, 3), (a * 9.6, b * 17, 30)], .6, "brass", 8); k.cyl((a * 9.6, b * 17 - .5, 1.6), 1.6, 1, "iron", 12, .2, (-90, 0, 0))
     k.box((0, 0, 9), (20, 35, .9), "walnut", .3); k.box((0, 0, 30), (21, 37, 1), "walnut", .3); cover(k, -11.4, 11.4, 37.6, 31.6, 11, "linen", 8, .4, 3, .4, .05)
     for y, r in ((-10, 5.6), (6, 4.6)): k.lathe([(r + 1, 0), (r + 1.2, .4), (r, .6), (r * .96, 2.2), (r * .7, r * .8), (r * .2, r * .98), (0, r)], "steel", 24, (1, y, 32.1)); k.ball((1, y, 32.9 + r), .8, "brass", 10, 6)
-    k.lathe([(1.8, 0), (2.6, 2), (2.4, 5), (1.3, 7.4), (1.5, 8), (.3, 9), (0, 9.6)], "steel", 16, (-5, 14, 32.1)); k.tube([(-3, 14, 34.4), (0, 14, 37), (.8, 14, 39)], [.7, .5, .35], "steel", 8); k.ring((-8, 14, 36.6), 1.9, .3, "walnut", 12, 6, (90, 0, 0)); k.lathe([(1.1, 0), (.7, 1), (.9, 5), (1.1, 5.4)], "glass_sea", 12, (6, 14.6, 32.1)); k.tube([(6, 14.6, 33), (6.4, 14.4, 40)], .15, "hedge", 5); k.ball((6.5, 14.4, 40.8), 1.3, "coral", 10, 6)
+    k.lathe([(1.8, 0), (2.6, 2), (2.4, 5), (1.3, 7.4), (1.5, 8), (.3, 9), (0, 9.6)], "steel", 16, (-5, 14, 32.1)); k.tube([(-3, 14, 34.4), (0, 14, 37), (.8, 14, 39)], [.7, .5, .35], "steel", 8); k.ring((-8, 14, 36.6), 1.9, .3, "walnut", 12, 6, (90, 0, 0)); k.lathe([(1.1, 0), (.7, 1), (.9, 5), (1.1, 5.4)], "glass_sea", 12, (6, 14.6, 32.1)); k.tube([(6, 14.6, 33), (6.4, 14.4, 40)], .15, "hedge", 5); k.blossom((6.5, 14.4, 40.6), 1.5, "coral", (10, 12, 0))
     k.box((0, -6, 12), (12, 14, 5), "linen", 1.4, 3); k.box((0, 9, 11), (11, 11, 3), "linen", 1, 3, (0, 0, 10)); bottle(k, -5, -14, 9.5); bottle(k, 1, -14.6, 9.5); k.tube([(-10, -17, 31), (-12.6, -17, 34), (-12.6, 17, 34), (-10, 17, 31)], .6, "brass", 8)
 @model("rooms_console", budget=4200)
 def console(k):
@@ -316,7 +331,7 @@ def console(k):
     out = [(12 * sin(pi * i / 16), -20 * cos(pi * i / 16)) for i in range(17)]; k.plate(out, 1.4, "walnut", .4, (0, 0, 29)); k.plate([(a * .9, b * .92) for a, b in out], 3.6, "walnut", .1, (0, 0, 25.3)); k.plate([(a * .96, b * .96) for a, b in out], .6, "marble", .1, (0, 0, 30.45))
     for x, y in ((1.5, -16), (1.5, 16), (8.6, -6), (8.6, 6)): k.tube(curve([(x * .8, y, 25.4), (x + 1, y * 1.02, 17), (x * .8, y * .95, 5), (x + .8, y * .99, 0)], 8), [1.2, 1.3, 1.2, 1, .8, .7, .65, .7, .9], "walnut", 8)
     k.lathe([(2, 0), (2.2, .5), (1.5, 1.4), (3.4, 5), (3.9, 8), (2.6, 11.6), (1.9, 13), (2.6, 14.2), (2.3, 14.2), (1.5, 12.8)], "sea", 20, (5.4, 0, 31.1)); R = random.Random(6)
-    for i in range(15): a = i * 2.4; r = 1 + 7.6 * (i / 15) ** .7; p = (5.4 + r * .55 * cos(a) + 1, r * sin(a), 56 - r * .9 + R.uniform(-1, 2)); k.tube([(5.4, 0, 44), (5.4 + (p[0] - 5.4) * .5, p[1] * .4, 50), p], .16, "hedge", 4); k.ball(p, R.uniform(1.3, 2.1), ("coral", "white", "rose", "white")[i % 4], 8, 5, size=(1, 1, .75))
+    for i in range(15): a = i * 2.4; r = 1 + 7.6 * (i / 15) ** .7; p = (5.4 + r * .55 * cos(a) + 1, r * sin(a), 56 - r * .9 + R.uniform(-1, 2)); k.tube([(5.4, 0, 44), (5.4 + (p[0] - 5.4) * .5, p[1] * .4, 50), p], .16, "hedge", 4); k.blossom(p, R.uniform(1.7, 2.5), ("coral", "white", "rose", "white")[i % 4], (-(p[1]) * 7, (p[0] - 6.4) * 9, i * 50))
     for i in range(10): a = i * 2.1 + .4; k.ball((5.4 + 3.4 * cos(a) + 1, 5.6 * sin(a), 49 + R.uniform(-2, 2)), 2.2, "hedge", 7, 4, (20 * cos(a), 40, math.degrees(a)), (1.3, .6, .25))
 @model("rooms_plaque", budget=500)
 def plaque(k): k.box((.4, 0, 0), (.8, 17, 9), "brass", .3, 2); k.box((.9, 0, 0), (.3, 14.6, 6.8), "ivory", .1); [k.ball((.9, s * 7.9, t * 3.9), .25, "brass_old", 6, 4) for s in (-1, 1) for t in (-1, 1)]
@@ -358,7 +373,7 @@ def evidence(k):
     k.box((10, 0, 29.3), (20, 70, 1.4), "planks_old", .2)
     for s in (-1, 1): k.tube([(2, s * 30, 0), (18, s * 30, 28.6)], .7, "walnut", 6); k.tube([(18, s * 28.6, 0), (2, s * 28.6, 28.6)], .7, "walnut", 6)
     n = len(k.parts); k.lathe([(6, 0), (12.6, 2), (13, 3), (12.4, 3.6), (10, 2.6), (4, 2.2), (1.4, 3.6), (.8, 5.6), (0, 6.4)], "walnut", 32); [k.box((8.6 * cos(a), 8.6 * sin(a), 3), (2.4, 1.3, .5), "coral" if i % 2 else "black", 0, 1, (0, 0, math.degrees(a))) for i in range(20) for a in [2 * pi * i / 20]]; [k.tube([(0, 0, 5), (4 * cos(a), 4 * sin(a), 5)], .3, "brass", 6) for a in (0, 1.57, 3.14, 4.71)]; [p.turn(y=62).move(4.6, -14, 42) for p in k.parts[n:]]
-    R = random.Random(2); [k.cyl((13 + R.uniform(-3, 3), 4 + 3.2 * i, 30 + .42 * j), 1.45, .4, ("coral", "sea", "white", "ochre")[i], 12, .07) for i in range(4) for j in range(3 + 2 * i)]; k.box((9, 24, 33), (10, 14, 6), "iron_sea", .4); k.tube([(9, 21, 36), (9, 21, 38), (9, 27, 38), (9, 27, 36)], .3, "steel", 6); [bottle(k, 5 + 3 * (i % 2), 6 + 3.6 * i, 30, ("leather_sea", "glass_amber")[i % 2], 11) for i in range(3)]
+    R = random.Random(2); [k.cyl((13 + R.uniform(-3, 3), 4 + 3.2 * i, 30 + .42 * j), 1.45, .4, ("coral", "sea", "white", "ochre")[i], 12, .07) for i in range(4) for j in range(3 + 2 * i)]; k.box((9, 24, 33), (10, 14, 6), "iron_sea", .4); k.tube([(9, 21, 36), (9, 21, 38), (9, 27, 38), (9, 27, 36)], .3, "steel", 6); [bottle(k, 5 + 3 * (i % 2), 6 + 3.6 * i, 30, ("cellars_bottle", "glass_amber")[i % 2], 11) for i in range(3)]
     for y in (-26, 1, 15, 29): k.box((19.6, y, 31.6), (.1, 4.6, 3), "paper", 0, 1, (0, -20, 0))
 # ---------------------------------------------------------------- the old guest floor
 @model("rooms_fireplace", budget=9000, sharp=45)
@@ -438,4 +453,4 @@ def basket(k):
 @model("rooms_frame", budget=700)
 def frame(k):
     """gold picture frame 36 x 28 (inside 30 x 22), x = 0 is the wall, origin = its middle"""
-    for s in (-1, 1): k.box((1, s * 16.4, 0), (2, 3.6, 28.4), "gilded", .7, 2); k.box((.98, 0, s * 12.4), (1.96, 29.4, 3.6), "gilded", .7, 2)
+    C = [(x, [(y * (15 + w), z * (11 + w)) for y, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))]) for x, w in ((0, 0), (0, 3.6), (1.1, 3.6), (1.5, 3.2), (2.3, 3), (2.5, 2.5), (2.2, 1.9), (1.3, 1.5), (1.15, .9), (1.5, .7), (1.5, .3), (1.1, 0))]; k.loft([[(x, y, z) for y, z in q] for x, q in C], "gilded", closed=True)        # a carved moulding with real mitres

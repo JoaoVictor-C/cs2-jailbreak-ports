@@ -265,9 +265,9 @@ def tree(k, R, x, y, z, big=1., kind=None):
     if m in PALMS and math.dist((x, y), (5422, 2582)) < 90: return        # this one stood in the crown of its neighbour
     k.prop(m, x, y, z - 6, *q, tint=c)
 def garden(k):
-    R = random.Random(21); free, A, ways = free_ground(k); lawn = A["GROUND"][0]; used = [b[:2] for b in BEDS if b[2]]
+    R = random.Random(21); free, A, ways = free_ground(k); lawn = A["GROUND"][0]; used = [b[:2] for b in BEDS if b[2]]; from areas import north; stone = north.paved(k).buffer(.5)
     for w in unary_union([w.buffer(56, cap_style=2) for w in ways]).buffer(.1).geoms if hasattr(unary_union([w.buffer(56, cap_style=2) for w in ways]), "geoms") else ():
-        p = w.intersection(lawn.buffer(-.5)); [k.slab(q, .1, 1.6, "gravel") for q in polys(p.buffer(-6))]; [k.slab(q, .1, 3, "blocks") for q in polys(p.difference(p.buffer(-5.8)).intersection(unary_union(ways).buffer(56.2).difference(unary_union(ways).buffer(50.2)).buffer(.05)))]
+        p = w.intersection(lawn.buffer(-.5)).difference(stone); [k.slab(q, .1, 1.6, "gravel") for q in polys(p.buffer(-6))]; [k.slab(q, .1, 3, "blocks") for q in polys(p.difference(p.buffer(-5.8)).intersection(unary_union(ways).buffer(56.2).difference(unary_union(ways).buffer(50.2)).buffer(.05)))]
     ok = lambda x, y, d, f=free: f.contains(Point(x, y)) and all(math.dist((x, y), q) > d for q in used)
     def under(x, y, n, r):
         for _ in range(n):

@@ -91,7 +91,7 @@ def main():
     # ---- openings where people walk
     for p, a, b in gray.OPEN:
         if b - a < 72 or id(p) in {id(q[0]) for q in gray.GLASS} or p.area < 200 or p.area > 60000: continue
-        x0, y0, x1, y1 = p.bounds; c = list(p.minimum_rotated_rectangle.exterior.coords); core = p.buffer(-7) if min(math.dist(c[0], c[1]), math.dist(c[1], c[2])) > 20 else p
+        x0, y0, x1, y1 = p.bounds; c = list(p.minimum_rotated_rectangle.exterior.coords); core = p.buffer(-7) if min(math.dist(c[0], c[1]), math.dist(c[1], c[2])) > 20 else p if p.buffer(-3).is_empty else p.buffer(-3)        # a lining up to 3 thick may stand at the edge
         for j in np.nonzero((lo[:, 0] < x1) & (hi[:, 0] > x0) & (lo[:, 1] < y1) & (hi[:, 1] > y0) & (lo[:, 2] < a + 90) & (hi[:, 2] > a + 4))[0]:
             if not mine(obj[j][2]) or obj[j][1] == "tool": continue
             V, T = obj[j][3], obj[j][4]; C = np.concatenate([V, V[T].mean(1), (V[T[:, 0]] + V[T[:, 1]]) / 2, (V[T[:, 1]] + V[T[:, 2]]) / 2]); C = C[(C[:, 2] > a + 4) & (C[:, 2] < a + 90)]

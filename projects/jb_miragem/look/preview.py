@@ -48,7 +48,7 @@ def vmat(path):
     return dict(name=path, color=pic(c), tint=col, normal=pic(get("TextureNormal")), roughmap=pic(get("TextureRoughness")), rough=num(get("TextureRoughness"), .6), metalmap=pic(get("TextureMetalness")), metal=num(get("TextureMetalness"), 1. if K.get("F_METALNESS_TEXTURE") == "1" else 0.), alphamap=pic(tr), alpha=bool(tr), blend=K.get("F_BLEND_MODE") == "1", alphav=num(tr, 1.), glow=float(K.get("g_flSelfIllumScale", 1)) if K.get("F_SELF_ILLUM") == "1" else 1.2 if "unlit" in K.get("Shader", "") else 0)
 def obj(path):
     """one of our own models: [(points, uv, triangles, material)]"""
-    from library import C; import re; t = open(f"{C}/{path}", encoding="utf8").read(); f = re.search(r'RenderMeshFile"[^}]*?filename = "([^"]+)"', t)[1]; remap = dict(re.findall(r'from = "([^"]+?)(?:\.vmat)?" to = "([^"]+)"', t)); key = os.path.join(OUT, path.replace("/", "_") + ".pkl"); src = f"{C}/{f}"
+    from library import C; import re; t = open(f"{C}/{path}", encoding="utf8").read(); f = re.search(r'RenderMeshFile"[^}]*?filename = "([^"]+)"', t)[1]; remap = dict(re.findall(r'from = "([^"]+?)(?:\.vmat)?" to = "([^"]+)"', t)); key = os.path.join(OUT, path.replace("/", "_") + ".pkl"); src = f"{C}/{f}".replace(".fbx", ".obj"); remap = {n: re.sub(r"models/[a-z0-9_]+?__([a-z0-9_]+)\.vmat$", r"m_\1.vmat", m) for n, m in remap.items()}        # the game reads the .fbx (baked shadow), the .obj beside it has the same shape
     if os.path.exists(key) and os.path.getmtime(key) > max(os.path.getmtime(src), os.path.getmtime(f"{C}/{path}")): return pickle.load(open(key, "rb"))
     V, T, G, now = [], [], {}, None
     for l in open(src):

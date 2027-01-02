@@ -179,7 +179,7 @@ def gold(k):
             for j in range(ny): bar((i - (nx - 1) / 2) * 9.5, (j - (ny - 1) / 2) * 4.1 + (k.R.uniform(-.1, .1)), z + l * 2.19, k.R.uniform(-1.5, 1.5) if l < 4 else 20 * (j - 1))
     k.hull_box((0, 0, 8), (30, 40, 16))
 @model("casino_sack", budget=800, sharp=50)
-def sack(k): k.pillow((0, 0, 7), (14, 16, 14.4), "linen", n=18, rows=9, square=.75); k.lathe([(3.4, 12.4), (1.7, 14.6), (3, 17.4), (2.2, 17.6), (.01, 15.6)], "linen", 12); k.ring((0, 0, 14.7), 1.8, .4, "leather", 12, 6)
+def sack(k): k.pillow((0, 0, 7), (14, 16, 14.4), "canvas", n=18, rows=9, square=.75); k.lathe([(3.4, 12.4), (1.7, 14.6), (3, 17.4), (2.2, 17.6), (.01, 15.6)], "canvas", 12); k.ring((0, 0, 14.7), 1.8, .4, "leather", 12, 6)
 @model("casino_bulbs", budget=900, sharp=40)
 def sign(k):
     """arrow of bulbs on the wall, points down, 40 wide, 56 high, zero = its middle on the wall"""

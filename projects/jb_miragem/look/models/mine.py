@@ -100,7 +100,7 @@ def loco(k):
 @model("mine_truss", sharp=35, budget=2500)
 def truss(k):
     """timber frame of the lift hall, 1400 wide along x, from the floor at 0 to the ceiling at 500. Its posts stand against the walls"""
-    M, I = "planks_old", "iron"; L = 698; k.box((0, 0, 392), (2 * L, 20, 24), M, 1.2); k.box((0, 0, 478), (900, 18, 20), M, 1.2)
+    M, I = "timber", "iron"; L = 698; k.box((0, 0, 392), (2 * L, 20, 24), M, 1.2); k.box((0, 0, 478), (900, 18, 20), M, 1.2)
     for s in (-1, 1):
         k.box((s * (L - 11), 0, 191), (20, 22, 378), M, 1.4); k.box((s * (L - 12), 0, 7), (24, 26, 14), "granite", 1.2)
         for a, b, w in (((L - 20, 250), (L - 190, 381), 16), ((L - 22, 403), (440, 480), 16), ((300, 403), (190, 470), 13), ((90, 403), (190, 470), 13)):
@@ -110,12 +110,12 @@ def truss(k):
 @model("mine_set", sharp=35, budget=700)
 def tset(k):
     """timber frame of a tunnel: 100 wide along x, 158 high. Only 7 deep, so that nobody bumps into it"""
-    M = "planks_old"; k.box((0, 0, 147), (101, 13, 12), M, 1); k.box((0, 0, 155.5), (101, 24, 5), "planks_dark", .4)
+    M = "timber"; k.box((0, 0, 147), (101, 13, 12), M, 1); k.box((0, 0, 155.5), (101, 24, 5), "planks_dark", .4)
     for s in (-1, 1): k.box((s * 47, 0, 70), (7, 11, 144), M, .9); k.box((s * 37, 0, 132), (27, 8, 6), M, .7, turn=(0, s * 48, 0))
 @model("mine_rib", sharp=35, budget=900)
 def rib(k):
     """one rib of the big shaft: post at the wall (x = 0), beam under the ceiling to the hub. +x = to the middle, 348 high, 575 long"""
-    M = "planks_old"; k.box((8, 0, 162), (14, 15, 324), M, 1.2); k.box((8, 0, 8), (18, 20, 16), "granite", 1.2); k.box((288, 0, 334), (574, 14, 24), M, 1.2); l = math.hypot(150, 112); k.box((84, 0, 268), (l, 11, 13), M, 1, turn=(0, -math.degrees(math.atan2(112, 150)), 0))
+    M = "timber"; k.box((8, 0, 162), (14, 15, 324), M, 1.2); k.box((8, 0, 8), (18, 20, 16), "granite", 1.2); k.box((288, 0, 334), (574, 14, 24), M, 1.2); l = math.hypot(150, 112); k.box((84, 0, 268), (l, 11, 13), M, 1, turn=(0, -math.degrees(math.atan2(112, 150)), 0))
     for x in (10, 156): [k.box((x, y, 330), (5, 1.6, 34), "iron", .3) for y in (-7.5, 7.5)]
 @model("mine_steel", sharp=35, budget=3500)
 def steel(k):

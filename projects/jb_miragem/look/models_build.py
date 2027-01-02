@@ -9,7 +9,7 @@ import glob, json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 if __name__ == "__main__":
     import materials as mats; area = sys.argv[1]; only = sys.argv[2] if len(sys.argv) > 2 else "all"; L = os.path.join(os.environ["TEMP"], "miragem_look", "models_" + area); os.makedirs(L, exist_ok=True); J = f"{HERE}/models/{area}.json"; reg = mats.registry(); json.dump({n: dict(q, file=f"{mats.C}/{mats.DIR}/{n}_color.png") for n, q in reg.items()}, open(f"{L}/mats.json", "w")); open(f"{L}/todo.json", "w").write("{}")
-    b = sorted(glob.glob("C:/Program Files/Blender Foundation/Blender 5*/blender.exe"))[-1]; r = subprocess.run([b, "-b", "--factory-startup", "--python-exit-code", "7", "-P", f"{HERE}/models_blender.py", "--", mats.C, L, only, area], capture_output=True, text=True, errors="replace"); print("\n".join(l for l in r.stdout.splitlines() if l.startswith(("MODEL", "PROBLEM"))))
+    b = sorted(glob.glob("C:/Program Files/Blender Foundation/Blender 5*/blender.exe"))[-1]; r = subprocess.run([b, "-b", "--factory-startup", "--python-exit-code", "7", "-P", f"{HERE}/models_blender.py", "--", mats.C, L, only, area], capture_output=True, text=True, errors="replace"); print("\n".join(l for l in r.stdout.splitlines() if l.startswith(("MODEL", "PROBLEM", "SECONDS"))))
     if r.returncode: sys.exit((r.stdout + r.stderr)[-2500:])
     old = json.load(open(J)) if os.path.exists(J) else {}; new = json.load(open(f"{L}/new.json")); old = {**old, **new} if only != "all" else new; open(J, "w", newline="\n").write("{\n" + ",\n".join(f' "{k}": {json.dumps(v)}' for k, v in sorted(old.items())) + "\n}\n")
     from PIL import Image, ImageDraw; S = []
