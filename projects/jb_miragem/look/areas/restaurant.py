@@ -96,7 +96,7 @@ def ceiling_(k, room, z):
     k.sweep([(*p, z + .1) for p in list(shapely.geometry.polygon.orient(room).exterior.coords)[:-1]], CORNICE(1.15), "white", closed=True, wall=True)
 def floor_(k, room):
     """a border of stone: ivory, a dark green line, then the wood"""
-    a, b, c = room.buffer(-.1), room.buffer(-26, join_style=2), room.buffer(-33, join_style=2); k.floor(a.difference(b), 0, "marble", TURN, up=1.4); k.floor(b.difference(c), 0, "marble_sea", TURN, up=1.5)
+    a, b, c = room.buffer(-.4), room.buffer(-26, join_style=2), room.buffer(-33, join_style=2); k.floor(a.difference(b), 0, "marble", TURN, up=1.4); k.floor(b.difference(c), 0, "marble_sea", TURN, up=1.5)
 def arcade(k, f, top):
     """three arches, behind them Serra, lake and sea at dawn in painted plaster, one layer .6 in front of the other"""
     A = ((298, 416), (434, 600), (618, 736)); SP = 150; holes = [Polygon(arched(a, b, 24, SP, 24)) for a, b in A]; see = unary_union(holes).buffer(1); D = 10; WH = "white"; k.plate(f, rect(288, 0, 745, top - 12).difference(unary_union(holes)), .1, D, WH, side=WH)

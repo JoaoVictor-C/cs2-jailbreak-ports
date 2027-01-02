@@ -18,7 +18,8 @@ MATERIALS = dict(
 
 WARM, COLD, FIRE = "255 218 172", "196 230 255", "255 138 52"
 BARREL = 32.9
-FINE = ["run through iron (1601", "the next thing is 34 away",        # the girders below the vault, 230 above the floor. The glow of the fire in front of the boiler
+FINE = ["FLOATS cellars_red, 25 x 1 x 31",        # the needle of the dial over the mine lift, held by the brass ball in its middle
+    "run through iron (1601", "the next thing is 34 away",        # the girders below the vault, 230 above the floor. The glow of the fire in front of the boiler
     "IN A DOOR: water", "IN A DOOR: iron",                            # the gates to the lake: water stands in them, the third one has bars for ever (a solid gray block)
     "IN A DOOR: deck",                                                    # boards on the jetty, which reaches 10 into the wall of the gates
     "people run through cellars_rock (200 x", "people run through tile_white (170", "people run through brick_dark (14 x 110"]        # round heads of gates and passages, 90 and more above the floor, and the rock between the gates under water
@@ -108,7 +109,7 @@ def boiler(k):
         y0 = -276 if x == -1190 else Y0; girder(k, x, y0 - .5, x, Y1 + .5, -178, T - .2, G)
         for y, s in ((y0, 1), (Y1, -1)):        # a column at the wall with a foot, and a knee under the beam
             if x == -1190 and s > 0: continue
-            y_ = lambda d: y + s * d; k.many([((x - a, min(y_(b), y_(c)), Z + 4), (x + a, max(y_(b), y_(c)), -178.1)) for a, b, c in ((5, -.4, 2.6), (1, 2.5, 6.1), (5, 6, 8))], G); k.box((x - 8, y_(-.8), Z + .1), (x + 8, y_(10.5), Z + 5.5), "cellars_green", .6); g = (x - 1.2, y, 0, 1) if s > 0 else (x + 1.2, y, 0, -1); k.plate(g, Polygon([(7, -222), (7, -177.6), (52, -177.6), (52, -181), (10, -224)]), -2.4, 0, G)
+            y_ = lambda d: y + s * d; k.many([((x - a, min(y_(b), y_(c)), Z + 4), (x + a, max(y_(b), y_(c)), -178.1)) for a, b, c in ((5, -.4, 3.), (1, 2.5, 6.1), (5, 6, 8))], G); k.box((x - 8, y_(-.8), Z + .1), (x + 8, y_(10.5), Z + 5.5), "cellars_green", .6); g = (x - 1.2, y, 0, 1) if s > 0 else (x + 1.2, y, 0, -1); k.plate(g, Polygon([(7, -222), (7, -177.6), (52, -177.6), (52, -181), (10, -224)]), -2.4, 0, G)
     for a, b in zip([X0, *xs], [*xs, X1]): vault(k, a + (1.3 if a != X0 else 0), b - (1.3 if b != X1 else 0), Y0, Y1, -173, 17, T - .8, "brick_white", "y")
     k.floor(rect(-1336, -184, -1184, 144), Z, "plate", up=1.4); q = rect(-2708, -448, -1392, 328); k.floor(q.difference(q.buffer(-7, join_style=2)), Z, "tile_wine", up=1.4)        # iron plates before the fires, a line around the course
     for y in (57, -97):

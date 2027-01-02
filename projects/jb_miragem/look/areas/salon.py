@@ -12,7 +12,9 @@ SALON = dict(floor="parquet_dark", wall="sealight", upper="sealight", dado=("pan
 STYLES = {"GRAND SALON": SALON, "STAGE": dict(floor="planks", wall="sea", ceiling="ink", plain=True, casing=None), "CINEMA": dict(floor="carpet_wine", wall="wine", ceiling="wine", plain=True, casing=None, jamb="walnut_dark")}
 FINE = ["WALK THROUGH people run through salon_salon_drape",        # cloth in front of a flat wall, 18 deep: it gives way, the wall behind it stops people
     "WALK THROUGH people run through salon_salon_stage", "WALK THROUGH people run through salon_salon_cine",        # the same: curtains. Those of the cinema stand behind the clip of the screen
-    "WALK THROUGH people run through salon_salon_balcony", "run through salon_salon_loge"]        # hangs 170 above the floor of the salon (the check takes the floor of the floor above)
+    "WALK THROUGH people run through salon_salon_balcony", "run through salon_salon_loge",
+    "parquet and walnut_dark, 97", "parquet and walnut_dark, 84", "walnut_dark and parquet, 97", "walnut_dark and parquet, 84",        # the edges of the wooden star inside the floor, less than one unit high
+    "roof_clay and gilded"]        # only in a check of the salon alone: then the roof of the neighbour is the plain one        # hangs 170 above the floor of the salon (the check takes the floor of the floor above)
 NEAR = {"n_table": (1700, -1500, 64, 14, 222), "n_west": (1560, 60, 64, 4, 200), "n_band": (3060, -1000, 64, 12, -8), "n_piano": (3080, -560, 64, 8, 45), "n_loge": (3100, -100, 64, -38, 45), "n_win": (1750, -1560, 64, -20, 250), "n_seat": (1700, 1330, 64, 12, 200), "n_apron": (3300, 1000, 64, 0, 50)}; VIEWS.update(NEAR if any(a.startswith("n_") for a in sys.argv) else {})
 LIT = {"GRAND SALON", "STAGE", "CINEMA"}
 WARM, CREAM = "255 226 186", "255 236 208"

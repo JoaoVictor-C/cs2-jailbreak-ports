@@ -166,7 +166,7 @@ def east(k):
     for x, a in ((640, 1), (740, -1)): L = [(x + a * 3.4, 616, 176 + 36), (x + a * 3.4, 428, 288 + 36)]; k.tube(L, 1.2, "walnut", 8); [k.tube([(x - a * .3, y, h - 3), (x + a * 3.2, y, h - 1)], .5, "brass", 6) for t in (.08, .5, .92) for y, h in ((616 - 188 * t, 212 + 112 * t),)]
 # ---------------------------------------------------------------- the police post: staff room of the hotel, taken over at three in the morning
 def post(k):
-    k.prop("mi_cellars_bulkhead", -584, 560, 205, 180, probed=False); k.lamp(-602, 560, 205, 1800, 480, WARM); k.prop("mi_cellars_bulkhead", -676, 660, 110, 0, probed=False); k.lamp(-658, 660, 110, 1500, 420, WARM)        # the stairs were black
+    k.prop("mi_cellars_bulkhead", -576.4, 560, 205, 180, probed=False); k.lamp(-596, 560, 205, 1800, 480, WARM); k.prop("mi_cellars_bulkhead", -676, 660, 110, 0, probed=False); k.lamp(-658, 660, 110, 1500, 420, WARM)        # the stairs were black
     """The one thing: the plan of the whole hotel on the wall, with red strings to every place where a guest is missing."""
     x0, y0, x1, y1 = -884, 90, -576, 790; z = 176; F = frame4((x0, y0, x1, y1)); W, N, S, E_ = F["w"], F["n"], F["s"], F["e"]; way = lambda f, a, c, z0, z1: [k.on(f, q, .1, h) for q, h in ((c, z0), (c, z1), (a, z1), (a, z0))]; un = lambda f: (-f[3], f[2], 0)
     def board(f, a, c, z0, z1): k.plate(f, rect(a - 1, z0 - 1, c + 1, z1 + 1), .02, .3, "felt", wall=True); k.sweep(way(f, a, c, z0, z1), [(0, 0), (0, 2.2), (-1.2, 2.8), (-3.4, 2.4), (-4, 0)], "walnut", un(f), closed=True)

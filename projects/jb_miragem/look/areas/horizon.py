@@ -299,7 +299,16 @@ def bed(k, R, x, y, rx, ry, middle):
     for i in range(n): a = 2 * math.pi * i / n; k.prop("models/foliage/flowers/violet/flower_violet_2", x + (rx - 32) * math.cos(a), y + (ry - 32) * math.sin(a), 3, R.uniform(0, 360), R.uniform(.9, 1.15))
     n = round((rx + ry) / 24)
     for i in range(n): a = 2 * math.pi * i / n + .3; k.prop("models/foliage/weeds/ground_tall_plant_flowers_01b", x + rx * .46 * math.cos(a), y + ry * .46 * math.sin(a), 3, R.uniform(0, 360), R.uniform(.55, .75))
+def fence(k):
+    """nobody swims into the hills and the rock of the chapel: an invisible wall stands along the water line"""
+    W = k.gray.WATER.buffer(-12); c = 110; cells = [rect(x, y, x + c, y + c) for x in range(X0, X1, c) for y in range(Y0, 400, c) if W.contains(Point(x + c / 2, y + c / 2)) and (height(x + c / 2, y + c / 2) or -999) > -262]
+    land_ = unary_union(cells).buffer(.1).simplify(c * .8); L = land_.boundary.intersection(W); n = 0
+    for l in getattr(L, "geoms", [L]):
+        for a, b in zip(l.coords, l.coords[1:]):
+            d = math.dist(a, b)
+            if d > 4: k.slab(LineString((a, b)).buffer(5, cap_style=3, join_style=2), -740, 1500, "materials/tools/toolsplayerclip.vmat", solid=True); n += 1
+    return n
 def build(k):
-    TRI.clear(); GRID.clear(); HOUSES.clear(); land(k); cliff(k); chapel(k)
+    TRI.clear(); GRID.clear(); HOUSES.clear(); land(k); cliff(k); chapel(k); fence(k); GRID.clear()
     for x, y, top, rx, ry, kind, more in DOMES: dome(k, x, y, top, rx, ry, f"horizon_granite{kind}", green=f"horizon_green{kind + 1}", **more)
     forests(k); church(k); town(k); shore_woods(k); garden(k)

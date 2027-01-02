@@ -26,6 +26,7 @@ import numpy as np, shapely
 from shapely.geometry import LineString, Point, Polygon, box as rect
 from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, "..", "..", "sky_islands", "games"), os.path.join(HERE, "..", "..", "sky_islands", "games", "district2")]
+import re
 from meshgen import normal
 from stone import pieces
 import materials as mats
@@ -45,6 +46,7 @@ def CASING_(w): q = w / 8.4; return [(a * q, b * (.6 + .4 * q)) for a, b in CASI
 BELT = [(0, -7), (2, -6.5), (2.6, -4), (5, -2.6), (6, -1), (6, 2), (5, 3), (0, 5)]        # a band of stone around a house
 EAVES = [(0, -22), (2.5, -21), (3, -15), (6, -13), (7.5, -8), (15, -5.5), (16, -3), (18, 0), (18, 4), (0, 4)]
 ROUND = lambda r, n=8: [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+PLANT = re.compile(r"foliage|plant|_tree|tree_|treeline|palm_tree|flower|grass|bush|hedge_|leaves|leaf|agave|jacaranda|reed|fern|lily|beech|acacia|bougain|lake_bed|ivy")
 class Kit:
     def __init__(self, g, gray, box=None):
         self.g, self.gray, self.box_, self.area = g, gray, box, ""; self.reg = mats.registry(); self.lib = {**json.load(open(LIB)), **{n: q for f in sorted(glob.glob(OWN)) for n, q in json.load(open(f)).items()}}; self.R = random.Random(11); self.hidden, self.hidden_text, self.counts = [], [], {}; self.made = []; self.loose_ = None; self.lit = set(); self.owner = {}; self.covers = []
@@ -275,7 +277,9 @@ class Kit:
         if self.far([(x - 200, y - 200, z - 200), (x + 200, y + 200, z + 500)]): return None
         q = self.lib.get(name); path = q["model"] if q else name if name.startswith(("models/", "weapons/")) else f"models/{name}"; path = path if path.endswith(".vmdl") else path + ".vmdl"
         if not q and "/" not in name: raise KeyError(f"no model {name!r}. Do you mean {difflib.get_close_matches(name, self.lib, 4)}?")
-        if probed is None: probed = bool(q) and max(b - a for a, b in zip(q["lo"], q["hi"])) * size < 30
+        big = max(b - a for a, b in zip(q["lo"], q["hi"])) * size if q else 999; T = q["tris"] if q else 0
+        if PLANT.search(path) or T > 1000 and big < 170 or T > 400 and big < 100: probed = True        # thousands of leaves and round legs fill the lightmap ("Too many charts"), see count_light.py
+        if probed is None: probed = big < 30
         i = self.g.prop(path, (x, y, z), yaw, size, tilt, tint, probed); s = bool(q and q.get("hulls")) if solid is None else solid; self.made.append((name, q["tris"] if q else 0)); self.counts[self.area + " props"] = self.counts.get(self.area + " props", 0) + 1
         self.owner[i] = self.area
         if s: self.g_set(i, "solid", 6)
