@@ -77,6 +77,9 @@ This is as important as beauty. One chair that hangs 3 units above the floor spo
 - The check does not see everything. Also look from near (1 to 3 steps away) at every kind of thing you placed, at all corners of the room, and where two parts meet.
 - **Wood photos with upright boards** (`planks_old`, `deck`) are in `UPRIGHT` in `finer_blender.py`, all other wood lies. A new photo: look at it first, or a beam looks like a stack of planks. Beams are `timber` (drawn, one solid piece), never a photo of many boards.
 - **Hanging cloth has two skins.** When the folds move each skin on its own way they cut through each other: short dark dashes on the front. Keep them further apart than the fold moves them (sheets: 1.6, stage curtain: 3.6 thick). It looked like a shadow mistake and was the shape.
+- **Grain follows the part, also its bumps.** `k.box_on` turns wood on upright bars by itself since 2027-01-02 (before, every door stile had sideways grain). In a texture with wood turn color, roughness AND height.
+- **The baked shadow reaches only 11 units** (`shade()` in `finer_blender.py`). With 26 it counted walls and things above, which the light of the map knows already, and white bedding became gray.
+- CS2 that runs with `-tools` compiles changed textures by itself: do not change materials while it takes pictures (the picture script stops).
 - The lining of a door opening (`rooms.jambs`) may be 3 thick, `check_place.py` allows that.
 
 ## Check your work

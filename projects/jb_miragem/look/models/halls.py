@@ -111,11 +111,11 @@ def cloth(k, L, W, bumps, mat, seed, trim="brass"):
     for g, z, w in ((1.07, 0, 7), (1.05, .03, 7), (1.02, .25, 6), (.995, .55, 4.5), (.97, .85, 2.4)): rings.append([(x * g + math.cos(a) * w * fold(a), y * g + math.sin(a) * w * fold(a), e * z + (.3 if z == 0 else 0)) for a, e in zip(A, edge) for x, y in [sq(a)]])
     for g in (.9, .78, .66, .54, .42, .3, .18, .08): rings.append([(x * g, y * g, H(x * g, y * g) + 1.6 * fold(a) * g) for a in A for x, y in [sq(a)]])
     k.loft(rings + [[(0, 0, H(0, 0))]], mat); k.tube([(x * 1.02 + math.cos(a) * (6.4 * fold(a) + 1.2), y * 1.02 + math.sin(a) * (6.4 * fold(a) + 1.2), e * .22) for a, e in zip(A, edge) for x, y in [sq(a)]], 1.3, trim, 5, closed=True); k.hull_box((0, 0, 36), (L, W, 72))
-@model("halls_cloth_a", budget=2600, sharp=60)
+@model("halls_cloth_a", budget=2600, sharp=150)
 def cloth_a(k): cloth(k, 400, 190, [(-110, 0, 80, 120), (40, 10, 90, 190), (150, -10, 55, 90)], "linen", 3, "walnut")
-@model("halls_cloth_b", budget=2600, sharp=60)
+@model("halls_cloth_b", budget=2600, sharp=150)
 def cloth_b(k): cloth(k, 330, 180, [(-60, 0, 110, 150), (100, 0, 60, 200)], "canvas", 8, "walnut")
-@model("halls_cloth_c", budget=2600, sharp=60)
+@model("halls_cloth_c", budget=2600, sharp=150)
 def cloth_c(k): cloth(k, 200, 170, [(0, 0, 70, 130), (-50, 30, 50, 80)], "linen", 12, "walnut")
 def face(k, r, skin_, lip, x=0):
     """a friendly sleeping face on a dome of radius r, looks to +x"""

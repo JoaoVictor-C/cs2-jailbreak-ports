@@ -77,6 +77,6 @@ Furniture is plain blocks: `furnish()`, `bench()`, `palm()` in `gray.py`. Window
 
 ## Open
 - Play it with people: distances, can guards control the two corridors and the open rooms upstairs? Both lifts and the cable car carried one player well (measured in the game 2027-01-02), not yet several who jump or stand in the way.
-- fps, gray version 4 with simple furniture, alone, no vis (2027-01-02, joao-victor): 156 to 180 in the rooms, 145 at the pool, 139 from high in the air. Measure again with furniture: `python tools/fps.py jail_sky_games jb_miragem projects/jb_miragem/views.txt`.
+- fps, gray version 4 with simple furniture, alone, no vis (2027-01-02, joao-victor): 156 to 180 in the rooms, 145 at the pool, 139 from high in the air. With all furniture and the finer models (same PC, 1920x1200, 8x MSAA, highest settings, alone, no vis): 94 on average, 112 to 123 in small rooms, 91 in the lobby, 84 in the palm court and at the pool, 77 from high in the air. The graphics card is the limit. Measure again after the final build with vis: `python tools/fps.py jail_sky_games jb_miragem projects/jb_miragem/views.txt`.
 - Surf has no solution yet, see JAIL.md. Flood (rising water) is not built.
 - After his walk: put the first finished game on its parking place (Colors in the salon), then lobby or one guest room as the first finished room, then new pictures.

@@ -62,8 +62,8 @@ class Fine(kit.Kit):
         L = curved(outline, True); return super().plate([(v.x, v.y) for v in L] if L else outline, h, mat, bevel, at, turn, seg)
     def lathe(self, rows, mat, n=16, at=(0, 0, 0), turn=(0, 0, 0), squash=1, a0=0): return super().lathe(profile(rows) if n >= 10 else rows, mat, sides(max(r for r, _ in rows), n), at, turn, squash, a0)
     def ball(self, at, r, mat, n=16, rows=8, turn=(0, 0, 0), size=(1, 1, 1)):
-        if n < 8: return super().ball(at, r, mat, n, rows, turn, size)        # so few sides are meant: coal, leaves
-        m = min(sides(r, max(n, 10)), 16 if r < 1 else 22 if r < 3 else 56) if n < 16 else sides(r, n); rows = max(rows, min(20, m // 2)); p = kit.Kit.lathe(self, [(r * math.sin(math.pi * i / rows) if 0 < i < rows else 0, -r * math.cos(math.pi * i / rows)) for i in range(rows + 1)], mat, m); p.size(*size).turn(*turn).move(*at); return p
+        plain = n < 8 or n < 16 and mat in ("lake_leaf", "lake_lilac", "hedge")        # so few sides are meant: coal, and the middle of a tree, which nobody sees behind its leaves
+        m = n if plain else min(sides(r, max(n, 10)), 16 if r < 1 else 22 if r < 3 else 56) if n < 16 else sides(r, n); rows = rows if plain else max(rows, min(20, m // 2)); p = kit.Kit.lathe(self, [(r * math.sin(math.pi * i / rows) if 0 < i < rows else 0, -r * math.cos(math.pi * i / rows)) for i in range(rows + 1)], mat, m); p.size(*size).turn(*turn).move(*at); return p
     def ring(self, at, R, r, mat, n=24, m=8, turn=(0, 0, 0), flat=1): return super().ring(at, R, r, mat, sides(R, n), m if r < .4 or m < 6 else max(m, 10 if r < 1 else 14), turn, flat)
     def tube(self, path, r, mat, n=8, closed=False, at=(0, 0, 0), turn=(0, 0, 0)):
         rs = list(r) if isinstance(r, (list, tuple)) else [r] * len(path); big = max(rs)
@@ -109,7 +109,7 @@ def shade(o, path, samples=40):
     import time; t_ = time.time(); me = o.data; c = np.array([v.co[:] for v in me.vertices]); lo, hi = c.min(0), c.max(0); size = float(max(hi - lo)); px = 1024 if size > 120 else 512 if size > 14 else 256
     me.uv_layers.new(name="AO"); me.uv_layers.active = me.uv_layers["AO"]; bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=2.5 / px, area_weight=0., correct_aspect=True, scale_to_bounds=False); bpy.ops.object.mode_set(mode="OBJECT")
-    t_ = tick("unwrap", t_); gpu(); t_ = tick("gpu", t_); s = bpy.context.scene; s.cycles.samples = samples; w = s.world or bpy.data.worlds.new("w"); s.world = w; w.light_settings.distance = min(26, max(4, size * .3)); walls = []
+    t_ = tick("unwrap", t_); gpu(); t_ = tick("gpu", t_); s = bpy.context.scene; s.cycles.samples = samples; w = s.world or bpy.data.worlds.new("w"); s.world = w; w.light_settings.distance = min(11, max(2.5, size * .16)); walls = []        # only joints and feet: the light of the map knows the big shadows already, white cloth got gray
     def wall(m): q = bpy.data.meshes.new("wall"); q.from_pydata([m @ Vector(v) for v in ((-900, -900, 0), (900, -900, 0), (900, 900, 0), (-900, 900, 0))], [], [(0, 1, 2, 3)]); b = bpy.data.objects.new("wall", q); s.collection.objects.link(b); walls.append(b)
     if -1 < lo[2] < 1.5 and size > 8: wall(Matrix.Translation((0, 0, lo[2] - .03)))        # stands on the floor
     if -1.6 < lo[0] < .7 and hi[1] - lo[1] > 3: wall(Matrix.Translation((lo[0] - .03, 0, 0)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))        # its back at the wall

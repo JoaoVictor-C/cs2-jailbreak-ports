@@ -122,7 +122,11 @@ def bars(k, f, a, b, lo, hi, mat, n=None, d=-8):
     for s in (a, b - 3.5): k.box_on(f, s, s + 3.5, *D, lo + 4, hi - 3.5, mat)
     for i in range(1, nx): t = a + (b - a) * i / nx; w = 2 if nx % 2 == 0 and i == nx // 2 else .8; k.box_on(f, t - w, t + w, d - w, d + w, lo + 4, hi - 3.5, mat)
     for i in range(1, nz): t = lo + (hi - lo) * i / nz; w = 1.6 if i == nz - 1 and nz > 2 else .8; k.box_on(f, a + 3.5, b - 3.5, d - w * .9, d + w * .9, t - w, t + w, mat)
-def box_on(k, f, a, b, d0, d1, z0, z1, mat): k.plate(f, rect(a, z0, b, z1), d0, d1, mat) if b - a > .1 else None
+LIES = ("walnut", "oak", "rosewood", "timber", "planks_dark", "planks_white", "planks_sea")        # woods whose grain runs sideways in the picture
+def box_on(k, f, a, b, d0, d1, z0, z1, mat):
+    """a bar on a wall. Wood: the grain runs along it, and every bar is cut from another place of the tree"""
+    wood = mat.startswith(LIES)
+    if b - a > .1: k.plate(f, rect(a, z0, b, z1), d0, d1, mat, turn=int(wood and z1 - z0 > b - a), at=(round(a * 7.3 + z0 * 3.1) % 61, round(a * 5.7 + z0 * 2.3) % 53) if wood else None)
 kit.Kit.box_on = box_on
 # ---------------------------------------------------------------- the shell: what was carved out of the rock
 def facades(gray):

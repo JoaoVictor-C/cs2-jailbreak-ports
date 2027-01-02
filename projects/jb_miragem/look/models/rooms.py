@@ -428,11 +428,11 @@ def ghost(k, P, mat="linen", n=28, seed=1):
     R = random.Random(seed); ph = R.uniform(0, 6); s = lambda v, e: math.copysign(abs(v) ** e, v); rings = []
     for i, (a, b, z, dx) in enumerate(P): w = .09 * (1 - i / (len(P) - 1)) ** 1.5; rings.append([(dx + a * s(cos(t), .6) * (1 + w * sin(7 * t + ph)), b * s(sin(t), .6) * (1 + w * sin(9 * t + ph)), max(0, z + (.9 * sin(3 * t + ph) if 0 < i < len(P) - 2 else 0))) for t in [2 * pi * j / n for j in range(n)]])
     k.loft(rings + [[(P[-1][3], 0, P[-1][2] + .3)]], mat)
-@model("rooms_ghostchair", budget=900, sharp=60)
+@model("rooms_ghostchair", budget=900, sharp=150)
 def ghostchair(k): ghost(k, [(17, 17, 0, 0), (16, 16.4, 9, 0), (15.4, 16, 18, 0), (14.6, 15.4, 24, -.4), (9, 14.4, 27, -5), (6, 13.6, 36, -8), (4.6, 11.6, 41, -8.6), (2, 7, 42.6, -8.8)], seed=2)
-@model("rooms_ghosttable", budget=900, sharp=60)
+@model("rooms_ghosttable", budget=900, sharp=150)
 def ghosttable(k): ghost(k, [(18, 32, 0, 0), (16.6, 30, 12, 0), (16, 29, 26, 0), (15.4, 28.4, 30, 0), (14, 27, 31, 0), (5, 9, 32, 0), (4, 6, 41, 0), (2, 3, 46, 0)], seed=5)
-@model("rooms_ghosttall", budget=900, sharp=60)
+@model("rooms_ghosttall", budget=900, sharp=150)
 def ghosttall(k): ghost(k, [(15, 30, 0, 0), (13.6, 28.6, 20, 0), (13, 27.6, 50, 0), (12.6, 27, 74, 0), (12, 26.4, 79, 0), (8, 20, 80.6, 0)], seed=9)
 @model("rooms_linenshelf", budget=6000)
 def linenshelf(k):
