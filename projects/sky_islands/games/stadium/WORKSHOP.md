@@ -1,7 +1,7 @@
 # Text for the Workshop page
 
 **Title:** Angel Stadium [Test]
-**Addon:** `jail_sky_stadium_ws` (packed by `tools/pack_game.py stadium --from jail_sky_stadium --to jail_sky_stadium_ws`), map `stadium`
+**Addon:** `jail_sky_stadium`, packed by `python tools/pack_game.py stadium` (the first upload, 2026-12-29, was called `jail_sky_stadium_ws`), map `stadium`. The published map file: `C:/Joao/sky_test/stadium_published.vpk`
 **Game mode:** Custom. **Visibility:** Unlisted (João, 2026-12-29, test with friends)
 
 ```

@@ -1,5 +1,5 @@
 # Surf (made 2026-12-28, not played yet)
-`map_workshop jail_sky_classics surf`. Build: `bash projects/sky_islands/games/classics.sh surf` (CS2 may be open with another map). Test: `node projects/sky_islands/games/surf/surf.sim.mjs`.
+`map_workshop jail_sky_games surf`. Build: `bash projects/sky_islands/games/classics.sh surf` (CS2 closed). Test: `node projects/sky_islands/games/surf/surf.sim.mjs`.
 
 Three courses with checkpoints. Practice and race like bhop (same file `course.js`).
 - The courses are made by `ride.py`: a computer rider goes through, the ramps are put where he flies. Every ramp is **one** piece without joints, the speed stays near 900, 1100, 1300.

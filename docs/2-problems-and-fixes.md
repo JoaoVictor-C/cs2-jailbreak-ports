@@ -106,11 +106,16 @@ Cause: the mesh has the same material twice in its `materials` list. The compile
 ### Metal has the color of another room (Undertale, 2026-12-25)
 - Seen: pink guns in a blue armory, normal in other rooms, and `buildcubemaps` changes nothing. Cause: an `env_combined_light_probe_volume` takes one reflection picture at its own position. A big volume over several rooms gives all of them the picture of one room. Fix: one `env_cubemap_box` per room, with its position inside that room (`reflections()` in `tools/rooms.py`). The pictures can be checked: `env_cubemap_array.vtex_c` in the map .vpk is BC6H, 256 x 256, 6 sides per place.
 
+### A bright line on a wall made of pieces (hotel, 2027-01-01)
+The sun shines through the joint between two pieces. Put a closed shell of simple blocks behind the walls (`design/room.py`).
+
 ### A lamp close to a surface burns a spot
 - Old lamps with `_linear_attn` lose light slowly and can hang close to a floor. `light_omni2` loses it with the square of the distance. Hang it higher and make it weaker.
 
 ### Hard diamond-shaped shadow on a slope that nothing can cast (Undertale, 2026-12-25)
 - Cause: the slope is an entity with a slightly bigger copy in the world for the light. The copy was made bigger per axis, away from its middle, so on slopes some corners moved inwards and the entity stuck out through the copy. Fix: move every face straight out along its normal and leave faces against the next piece (`lifted()` in `tools/rooms.py`).
+
+- **A door or panel made by script is black, blue or in a wrong light:** a brush entity without an own origin takes its light from 0 0 0. Give it the origin where it stands (`g.brush(..., at=...)`), hotel 2027-01-01.
 
 ## Geometry and collision
 - **Stray copies at the origin (0,0,0):** the import created 34 small duplicate meshes around the origin ("random door in the middle of nowhere"). Delete world meshes that are centred on the origin. **[confirmed]** On Arcade there were 102, and many were NOT centred on the origin (one was a big invisible floor). They sit in one block near the end of the world's child list. Compare each with the original solids, see `projects/arcade/history/stray_all.py`.
@@ -220,6 +225,8 @@ It happened when CS2 with the tools was opened on the same addon during the buil
 
 ### Harmless messages
 `scripts/detail_prop_types.vdata_c` not found: CS2 does not ship it.
+
+- **Tests over the console (`cs2_console.py`) that lie (2027-01-01):** `noclip 0` and `god` are switches, they can also switch ON. `setpos_exact` switches noclip ON when the spot is partly inside something solid. A test that is cut off in the middle can leave E pressed: then no E works any more until `-use` is sent once more. Answers come late: read the newest line. `off()` in `projects/jb_hotel_cs2/try_in_game.py` checks by falling and by getting hurt.
 
 ## Mistakes made here, do not repeat
 - A `//` comment in the middle of a long line of a script switched off the rest of the line. No error, the scene just never started. Use `/* */`, and test that each scene really happens.

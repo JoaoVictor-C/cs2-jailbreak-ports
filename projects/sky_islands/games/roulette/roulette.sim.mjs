@@ -1,5 +1,5 @@
 // node projects/sky_islands/games/roulette/roulette.sim.mjs   Fake engine: turns, fair draw, needles stop where it was drawn, all modes and settings
-process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_classics";
+process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_games";
 import { parts, kit } from "../survive.sim.mjs"; import { fileURLToPath } from "node:url"; const PART = await parts(fileURLToPath(import.meta.url), 5);
 const floor = (w, p) => { const d = Math.hypot(p.p[0], p.p[1]); return d < MAP.r + 40 || p.p[1] < -540 ? 0 : -1e9; }, { world, ok, errors, set, end, desk, leaving, MAP, dt } = kit("roulette", "ROULETTE", floor, "rules, fieldOf, newTurn, lock");
 const play = (w, limit = 900) => { let t = 0; const g = w.game; let was; while (g.phase !== "off" && t < limit) { w.tick(dt, () => { if (g.stage === "choose" && was !== g.turn) { was = g.turn; for (const p of w.players) if (g.list.includes(w.me(p)) && !w.me(p).out && p.hp > 0) { const a = Math.random() * 6.283, r = 110 + Math.random() * 300; p.p = [r * Math.cos(a), r * Math.sin(a), 0]; } } }); t += dt; } return t; };

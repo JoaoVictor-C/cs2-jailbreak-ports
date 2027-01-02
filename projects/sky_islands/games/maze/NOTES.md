@@ -1,5 +1,5 @@
 # Maze (made 2026-12-28, not played yet)
-`map_workshop jail_sky_classics maze`. Build: `bash projects/sky_islands/games/classics.sh maze` (CS2 may be open with another map). Test: `node projects/sky_islands/games/maze/maze.sim.mjs`.
+`map_workshop jail_sky_games maze`. Build: `bash projects/sky_islands/games/classics.sh maze` (CS2 closed). Test: `node projects/sky_islands/games/maze/maze.sim.mjs`.
 
 11 x 11 fields, new every game, walls come out of the floor. Every 30 s some walls move: they blink before, never on a player, the goal can always be reached.
 - Modes: to the middle, all together, hunted (one to three Minotaurs, our bull model. They are moved by the script, no bots).

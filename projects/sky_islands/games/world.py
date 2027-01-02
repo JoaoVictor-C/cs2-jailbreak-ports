@@ -16,7 +16,7 @@ GAMES = {
     "deathrace": dict(title="DEATHRACE", info="jump with the music", angle=292.5, dx=-1300, box=(-1500, -1700, 4100, 1700), home=(-794, -602, 0, 0), r=42, arrive=[(x, -585 + 43 * k, 4, 0) for k in range(5) for x in (-712, -644)]),
     "wipeout": dict(title="WIPEOUT", info="the water is waiting", angle=337.5, home=(-416, -1010, 180, 0), arrive=row(range(-275, 386, 55), (-1050, -1012), 184, 90)),
     "climb": dict(title="SKY CLIMB", info="up to the moon", angle=22.5, box=(-2300, -2300, 2300, 2300), home=(-359, -436, 0, 300), arrive=[(300, -188, 3, 58), (341, -213, 3, 58), (382, -238, 3, 58), (422, -264, 3, 58), (237, -263, 3, 42), (269, -299, 3, 42), (301, -334, 3, 42), (333, -370, 3, 42), (155, -318, 3, 26), (176, -361, 3, 26), (197, -404, 3, 26), (218, -448, 3, 26)]),        # behind the gate THE TOWER, like the start (João, 2026-12-28)
-    "chess": dict(title="BOARD GAMES", info="chess, checkers and more", angle=67.5, addon="jail_sky_chess", at=(0, 0, 10300), home=(-660, -620, 170, 45), arrive=row(range(-520, 601, 80), (-740,), 174, 90)),
+    "chess": dict(title="BOARD GAMES", info="chess, checkers and more", angle=67.5, at=(0, 0, 10300), home=(-660, -620, 170, 45), arrive=row(range(-520, 601, 80), (-740,), 174, 90)),
 }
 # the board games have their own night sky, a ball of radius 6000, and pieces that float 3700 away (João, 2026-12-27: "too close to the others"). So they are high over the hub, where nothing else is inside that ball
 for n, q in GAMES.items(): q.setdefault("at", ring_(q["angle"], dx=q.get("dx", 0))); q.setdefault("box", BOX); q["low"], q["high"] = -2600, 6600
@@ -110,22 +110,6 @@ def script(n):
     assert len(re.findall(r"FindBy\w+\(", js)) == 1, n + ": another way to find entities"; put(f"maps/scripts/world_{n}.js", js)
 
 def borrow_chess():
-    """the board games live in their own addon: their files come along, source and compiled"""
-    A, G = content("jail_sky_chess"), os.path.join(CS2, "game", "csgo_addons", "jail_sky_chess")
-    for src, dst in ((A, OUT), (G, GAME)):
-        for d in ("materials/chess", "models/chess", "sounds/chess", "panorama/images/custom_game"):
-            if os.path.isdir(os.path.join(src, d)): shutil.copytree(os.path.join(src, d), os.path.join(dst, d), dirs_exist_ok=True)
-    # its night sky: only seen from inside (otherwise a purple ball hangs over the hub), and without the warm haze of the hub
-    p = "materials/chess/sky.vmat"; t = open(os.path.join(A, p), encoding="utf8").read(); assert t.count('\t"F_RENDER_BACKFACES"\t\t"1"\n') == 1; put(p, t.replace('\t"F_RENDER_BACKFACES"\t\t"1"\n', '\t"g_bFogEnabled"\t\t"0"\n'))
-    for f in ("panorama/layout/custom_game/chess.xml", "panorama/styles/custom_game/chess.css"): shutil.copy(os.path.join(A, f), os.path.join(OUT, f))
-    old, own = os.path.join(A, "materials", "sky_games"), os.path.join(OUT, "materials", "sky_games"); text = {f: open(os.path.join(old, f), "rb").read() for f in os.listdir(old)}; same = lambda f: os.path.exists(os.path.join(own, f)) and open(os.path.join(own, f), "rb").read() == text[f]; swap = {}
-    for f in text:       # a material with the same name that looks different in the two addons gets an own name
-        if not f.endswith(".vmat"): continue
-        parts = [f] + [os.path.basename(p) for p in re.findall(r"materials/sky_games/[\w.]+", text[f].decode("utf8"))]
-        if all(same(p) for p in parts): continue
-        body = text[f].decode("utf8")
-        for p in parts[1:]: open(os.path.join(OUT, "materials", "chess", "w_" + p), "wb").write(text[p]); body = body.replace("materials/sky_games/" + p, "materials/chess/w_" + p)
-        put(f"materials/chess/w_{f}", body); swap[f"materials/sky_games/{f}"] = f"materials/chess/w_{f}"
-    GAMES["chess"]["materials"] = swap; p = os.path.join(OUT, "soundevents", "soundevents_addon.vsndevts"); s = open(p, encoding="utf8").read(); block = r'^\t"(\w+)\.\w+" = *\n\t\{\n.*?^\t\}\n'
-    mine = "".join(m[0] for m in re.finditer(block, open(os.path.join(A, "soundevents", "soundevents_addon.vsndevts"), encoding="utf8").read(), re.M | re.S) if m[1] == "Chess"); assert mine
-    s = re.sub(block, lambda m: "" if m[1] == "Chess" else m[0], s, flags=re.M | re.S); k = s.rindex("}"); open(p, "w", encoding="utf8", newline="\n").write(s[:k] + mine + s[k:]); print("chess: files copied, own materials", list(swap))
+    """the night sky of the board games: only seen from inside (otherwise a purple ball hangs over the hub), and without the warm haze of the hub. An own copy, the map chess keeps its sky"""
+    t = open(os.path.join(OUT, "materials", "chess", "sky.vmat"), encoding="utf8").read(); assert t.count('\t"F_RENDER_BACKFACES"\t\t"1"\n') == 1
+    put("materials/chess/hub_sky.vmat", t.replace('\t"F_RENDER_BACKFACES"\t\t"1"\n', '\t"g_bFogEnabled"\t\t"0"\n')); GAMES["chess"]["materials"] = {"materials/chess/sky.vmat": "materials/chess/hub_sky.vmat"}

@@ -1,5 +1,5 @@
 // node projects/sky_islands/games/surf/surf.sim.mjs   Fake engine: the ride of ride.py is played back through the script (parts, time, goal), falls, race, settings. How CS2 slides only the game can show
-process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_classics";
+process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_games";
 import fs from "node:fs"; import { parts, kit } from "../survive.sim.mjs"; import { fileURLToPath } from "node:url"; const PART = await parts(fileURLToPath(import.meta.url), 4), RIDE = JSON.parse(fs.readFileSync(new URL("ride.json", import.meta.url)));
 const floor = (w, p) => { const [x, y, z] = p.p; if (y < -200 && Math.abs(x) < 820) return 0; for (const c of MAP.courses) if (Math.hypot(x - c.goal[0], y - c.goal[1]) < c.goal[3] && z > c.goal[2] - 40) return c.goal[2]; return -1e9; };
 const { world, ok, errors, set, end, desk, leaving, MAP, dt } = kit("surf", "SURF", floor, "track"), NAMES = Object.keys(RIDE);

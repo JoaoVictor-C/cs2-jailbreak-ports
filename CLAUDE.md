@@ -15,7 +15,7 @@ Goal: port the best CS:GO (and some CS 1.6) Jailbreak maps to CS2 **with care**.
 | How each minigame was made | `docs/8-minigames.md` |
 | Own models, sounds, animations by script, clicking on the world, computer players | `docs/10-own-assets-and-games.md` |
 | **Own models with Blender by script** (scale, axes, normals, collision, all measured) | `docs/11-blender-models.md` |
-| **Our own map: islands in the sky** (started 2026-12-26, felipe only) | `projects/sky_islands/TODO.md` (one step at a time), then `PLAN.md` and `map/NOTES.md` |
+| **Our own map: islands in the sky** (started 2026-12-26, built on joao-victor) | `projects/sky_islands/TODO.md` (one step at a time), then `PLAN.md`. Old test maps and plans: `projects/sky_islands/archive/README.md` |
 | **Games of our own map, one by one** (test maps, addon `jail_sky_games`, both PCs: everything is made by the scripts in the repo) | **`projects/sky_islands/games/README.md`: where every game stands**, then `projects/sky_islands/games/GAME/NOTES.md`, ideas and new CS2 features: `projects/sky_islands/CS2_FEATURES.md` |
 | **District 1 of the jailbreak map** (2026-12-29: walkable sanctuary, plaza with the jails, arena with Stadium, Slither and Longjump; the games are reached on foot) | `projects/sky_islands/games/district1/NOTES.md`, plans in `projects/sky_islands/design/` (`district1.py`, `plaza.py`, `arena.py`) |
 | **The Deep, the lost city below our map** (layout Under Feathers, **built by João 2026-12-31** as `district2` and joined with District 1 as `under_feathers`) | `projects/sky_islands/games/district2/NOTES.md`, the design it comes from: `projects/sky_islands/deep/README.md` |
@@ -35,7 +35,7 @@ Run `hostname`, or look for `CS2\content\csgo_addons\jail_electric_revamp`.
 | Original .bsp and BSPSource | `C:\Users\joaoc\Downloads` | no |
 | Undertale: original map, unpacked data, addons `jail_undertale` and `jail_ramp_test` | `C:\Users\joaoc\Downloads\jb_undertale`, `C:\Joao\undertale_import`, CS2 addon folder | no |
 
-The project is in a **private** GitHub repo: `JoaoVictor-C/cs2-jailbreak-ports` (since 2026-12-25). `git pull` before working, commit and push after. Keep it private: Electric Revamp may not be published and parts come from other authors.
+The project is in a **public** GitHub repo: `JoaoVictor-C/cs2-jailbreak-ports` (João's decision, 2026-12-29). `git pull` before working, commit and push after. Everybody can read it: no songs, original maps, models of others, passwords or personal data in a commit.
 **Not in the repo** (see `.gitignore`): original maps and unpacked content (`work/<map>/bsp`, `pak`, `source` ...), songs, and the CS2 addon folders. Those stay on the PC where the map is made, so work on one map on one PC only.
 
 **On joao-victor**, the addon was unpacked on 2026-12-24 from the installed Workshop copy (`steamapps\workshop\content\730\3862083975`), so it can be played. Source exists only for: the script, sound events, the football model and five map prefabs. Script, sound and football changes work here. **Map edits do not:** the main `.vmap`, the nav prefab and the material and model sources are missing, so a map build would fail or overwrite the good map. Compiled files can be decompiled with Source 2 Viewer CLI (ValveResourceFormat); that is how the football source was recovered.
@@ -59,7 +59,7 @@ The project is in a **private** GitHub repo: `JoaoVictor-C/cs2-jailbreak-ports` 
 
 ## Working with João
 - **Small steps: just do them. Big ones** (layout, a new game, the look): think it through with him first (João, 2026-12-26).
-- **Loading a map in the game: always give him `map_workshop ADDON MAP`** (for example `map_workshop jail_sky_islands sky_base`). Plain `map NAME` does not work for addon maps (João, 2026-12-26).
+- **Loading a map in the game: always give him `map_workshop ADDON MAP`** (for example `map_workshop jail_sky_games under_feathers`). Plain `map NAME` does not work for addon maps (João, 2026-12-26).
 - He builds in Hammer, plays, and reports with screenshots. The AI edits files. Short rounds, several fixes per build.
 - Tell him every time **whether a build is needed** and which preset, then list 3 or 4 things to check.
 - **No vis and no nav in test builds**, only in the final build (his rule, 2026-12-25). Bots use the navigation mesh of the installed map.
@@ -115,7 +115,7 @@ bash projects/undertale/all_sims.sh [extras]             Undertale, all games of
 bash projects/sky_islands/games/build.sh colors          Sky islands: one game as its own test map (both PCs, CS2 closed). Same for deathrace, arenas, hub. Tests: node projects/sky_islands/games/GAME/GAME.sim.mjs
 bash projects/sky_islands/games/build.sh hub fine         Sky islands: the hub with ALL games in one map and portals (`hub/HUB.md`, `world.py`). First build the games that changed
 bash projects/sky_islands/games/build_games.sh          Sky islands: all test maps after a pull (CS2 closed)
-bash projects/sky_islands/games/classics.sh GAME         Classic games (addon jail_sky_classics): longjump dropper bhop surf roulette casino maze gartic. 1 minute each. The stadium has its own: stadium/build.sh
+bash projects/sky_islands/games/classics.sh GAME         Classic games: longjump dropper bhop surf roulette casino maze gartic. 1 minute each. The stadium has its own: stadium/build.sh
 python projects/sky_islands/games/pictures/play.py GAME OUT "" 12 "NAME seconds own"   starts a classic game in the running CS2, prints every script problem, takes pictures
 bash projects/sky_islands/games/pictures/pictures.sh wipeout OUT   Sky islands: build one game, start CS2, pictures and fps
 python tools/cs2_shots.py OUT "NAME x y z pitch yaw" ... --before "noclip 1"   pictures from a running CS2 (-tools -netconport 29000, map loaded): NAME.jpg and sheet.jpg. Its window comes to the front. Set the cvars back after it
@@ -131,7 +131,10 @@ node sim/arcade2.test.mjs                               second match: panels, do
 node sim/arcade3.test.mjs                               third match: agar.io, Tron, Spelling Bee, surf times, secrets, help cards
 node sim/arcade4.test.mjs                               fourth match: button pictures, dropper, low gravity, words, typing, tutorial pages
 node sim/arcade5.test.mjs                               fifth match: winner steps, auto bhop, cell games and rewards, secrets
-bash projects/sky_islands/games/chess/build.sh           Board games (own addon jail_sky_chess): generate, simulate, build, check, 1 minute. CS2 may be open with another addon
+bash projects/jb_miragem/build.sh fast                   Hotel Miragem: checks, script test, gray map, 75 s (CS2 closed). Only the checks: python projects/jb_miragem/gray.py
+python projects/jb_miragem/look/check_place.py AREA|all   Hotel Miragem: floating, in a wall, in a door, walk-through, flickering, lamp without light. Must say 0 before João sees a build. check_holes.py = looks through a wall?
+python projects/jb_miragem/look/preview.py AREA           Hotel Miragem: pictures of an area with Blender, 30 s (--at "x y z pitch yaw"). game_views.py OUT.txt = the same views for CS2
+bash projects/sky_islands/games/chess/build.sh           Board games: generate, simulate, build, check, 1 minute (CS2 closed)
 bash projects/sky_islands/games/models/build_models.sh [NAME or GROUP]   Own models: Blender, checks, compile, contact sheet (TEMP/sky_models/sheet.jpg)
 python tools/map_size.py ADDON [ADDON ...]                how heavy is a map? Limit for our own map: 2 GB (João)
 node projects/sky_islands/games/GAME/GAME.sim.mjs         rope, lasers, dodge, tower, kart: 12 parts side by side, 10 s. Shared fake engine: survive.sim.mjs
@@ -145,6 +148,12 @@ Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's import
 ## Next
 Both ports are finished (2026-12-26), their lessons are in `docs/9-next-port.md`. Undertale is on the Workshop for friends. João uploads Arcade himself after `buildcubemaps`.
 
-**Now: our own map**, its games first, one by one (João, 2026-12-26). `projects/sky_islands/PLAN.md`, **work only on what is marked NOW in `projects/sky_islands/TODO.md`**. The first block map was played, its layout will be thought through again. Do not skip the gates in part 10. **Colors is done (2026-12-26). Timer deathrace waits for the play test. The hub look is approved (`games/hub_jail/HUB.md`, heavenly theme, look in `games/heaven.py`). Arenas (`games/arenas/NOTES.md`) and Wipeout (`games/wipeout/NOTES.md`, soft shapes in `foam.py`) wait for the play test too.** Slither is accepted, Sky climb version 2 waits for the play test (2026-12-27). **Since 2026-12-27 `hub` is a hub for all minigames in one map, jailbreak waits (`games/hub/HUB.md`).** **Changing the PC: `games/README.md` says what is missing there.** New games use `games/core.js` and `games/ui.py`.
+**Newest (João, 2027-01-02): Hotel Miragem, a hotel map from zero, nothing of the old building. All 14 areas are modeled (folder `projects/jb_miragem/look`, guide `look/STYLE.md`): `map_workshop jail_sky_games jb_miragem`. The games are not in it yet, their places are marked. State and commands: `projects/jb_miragem/PLAN.md`, secrets, guns and why: `projects/jb_miragem/JAIL.md` (first what it does in a round, then the look). Do not continue the building of `jb_hotel_cs2` below.**
+
+**New direction (João, 2027-01-01): a new map, `jb_hotel_cs2`, that reuses many of our games.** The gray building (version 2, a grown old hotel, not a ring) can be walked: `map_workshop jail_sky_games jb_hotel_cs2`. Plan, commands and state: `projects/jb_hotel_cs2/PLAN.md`. **The look (rules, tools, finished test room `hotel_look`): `projects/jb_hotel_cs2/design/DESIGN.md`. What has to be modeled: `projects/jb_hotel_cs2/MODELS.md`.** The sky map below waits, its games are the parts.
+
+**Before that: our own jailbreak map.** District 1 and the Deep are built and joined (`map_workshop jail_sky_games under_feathers`), João likes it (2027-01-01), a test with real players is missing. **What comes next: `projects/sky_islands/TODO.md`, work only on what is marked NOW there.** Where every map and game stands: `projects/sky_islands/games/README.md`. New games use `games/core.js` and `games/ui.py`.
+
+**Workspaces in CS2 (2027-01-01, João wants few):** `jail_sky_games` = everything of our own map, `jail_arcade`, `jail_electric_revamp`. `tools/pack_game.py` makes one more for an upload: delete it afterwards, the tool makes it again.
 
 Open, for the next map: make a general script engine and generator out of `undertale.js` and `build_full.py`, try `paint_light.py` on a hand made map, and take the fixed paths and room numbers out of Arcade's light tools (`light_compare.py`, `fit_arcade.py`, `make_light_boxes.py`).

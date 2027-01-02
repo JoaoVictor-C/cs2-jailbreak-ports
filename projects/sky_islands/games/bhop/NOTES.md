@@ -1,5 +1,5 @@
 # Bhop (made 2026-12-28, not played yet)
-`map_workshop jail_sky_classics bhop`. Build: `bash projects/sky_islands/games/classics.sh bhop` (CS2 may be open with another map). Test: `node projects/sky_islands/games/bhop/bhop.sim.mjs`.
+`map_workshop jail_sky_games bhop`. Build: `bash projects/sky_islands/games/classics.sh bhop` (CS2 closed). Test: `node projects/sky_islands/games/bhop/bhop.sim.mjs`.
 
 Three courses, out to an island and back: easy, medium, hard. Without a game: free practice with a clock and best times of this map.
 - Hold jump = hop. On hard: every jump by yourself, and the blocks fall after you.

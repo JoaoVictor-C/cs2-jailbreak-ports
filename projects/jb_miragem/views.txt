@@ -1,0 +1,15 @@
+room -2885 782 68 8 -52
+front 300 2080 90 -4 -110
+front_air -700 2500 800 20 -60
+lobby 60 980 70 2 -100
+lobby_gallery -480 980 240 14 -50
+reception 100 760 64 3 15
+palm_court -500 -500 80 2 48
+corridor -860 910 68 2 180
+upper_room -2560 600 240 8 60
+restaurant 470 480 70 5 -40
+bar 860 980 70 4 -60
+lounge 480 430 352 8 -60
+pool -2850 -300 120 8 30
+south_air -900 -2600 900 16 75
+luggage -720 1040 70 8 90

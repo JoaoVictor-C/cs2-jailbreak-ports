@@ -2,7 +2,7 @@
     python projects/sky_islands/games/chess/robot.py OUT_FOLDER [SPEED]        SPEED = host_timescale, 2 = twice as fast"""
 import ctypes, glob, os, shutil, sys, time
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, "../../../../tools")); from cs2_console import Game
-CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; J = CS2 + r"\content\csgo_addons\jail_sky_chess\maps\scripts\chess.js"; out = sys.argv[1]; speed = sys.argv[2] if len(sys.argv) > 2 else "2"; os.makedirs(out, exist_ok=True)
+CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; J = CS2 + r"\content\csgo_addons\jail_sky_games\maps\scripts\chess.js"; out = sys.argv[1]; speed = sys.argv[2] if len(sys.argv) > 2 else "2"; os.makedirs(out, exist_ok=True)
 src = open(J, encoding="utf8").read(); assert "ROBOT" not in src; g = Game(); log = ""; U = ctypes.windll.user32; U.FindWindowW.restype = ctypes.c_void_p; h = ctypes.c_void_p(U.FindWindowW(None, "Counter-Strike 2")); U.keybd_event(0x12, 0, 0, 0); U.SetForegroundWindow(h); U.keybd_event(0x12, 0, 2, 0)
 for c in ("sv_cheats 1", "noclip 0", "cl_drawhud 1", "r_drawpanorama 1", "cl_showfps 1", "mp_warmup_end", "jointeam 2 1"): g.send(c); g.hear(.2)
 g.hear(3)

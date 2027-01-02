@@ -1,0 +1,6 @@
+{
+ "mi_north_booth": {"model": "models/miragem/north_north_booth.vmdl", "tris": 8680, "lo": [-49.0, -78.0, 0.0], "hi": [79.5, 78.0, 190.1], "hulls": 1},
+ "mi_north_carousel": {"model": "models/miragem/north_north_carousel.vmdl", "tris": 80962, "lo": [-166.0, -166.0, 0.0], "hi": [166.0, 166.0, 366.0], "hulls": 1},
+ "mi_north_gondola": {"model": "models/miragem/north_north_gondola.vmdl", "tris": 7264, "lo": [-54.2, -54.2, -131.5], "hi": [54.2, 54.2, 3.98], "hulls": 0},
+ "mi_north_wagon": {"model": "models/miragem/north_north_wagon.vmdl", "tris": 12648, "lo": [-92.0, -42.0, 0.0], "hi": [148.4, 42.0, 147.0], "hulls": 1}
+}

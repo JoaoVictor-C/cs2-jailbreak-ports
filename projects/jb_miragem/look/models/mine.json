@@ -1,0 +1,21 @@
+{
+ "mi_mine_cart": {"model": "models/miragem/mine_mine_cart.vmdl", "tris": 3950, "lo": [-31.8, -20.5, -0.68], "hi": [31.8, 20.5, 51.0], "hulls": 1},
+ "mi_mine_fan_amber": {"model": "models/miragem/mine_mine_fan_amber.vmdl", "tris": 940, "lo": [-440.79, -79.76, -16.01], "hi": [446.54, 87.71, 658.61], "hulls": 1},
+ "mi_mine_fan_sea": {"model": "models/miragem/mine_mine_fan_sea.vmdl", "tris": 940, "lo": [-440.79, -79.76, -16.01], "hi": [446.54, 87.71, 658.61], "hulls": 1},
+ "mi_mine_fan_violet": {"model": "models/miragem/mine_mine_fan_violet.vmdl", "tris": 940, "lo": [-440.79, -79.76, -16.01], "hi": [446.54, 87.71, 658.61], "hulls": 1},
+ "mi_mine_gem_amber": {"model": "models/miragem/mine_mine_gem_amber.vmdl", "tris": 668, "lo": [-180.43, -180.69, -14.69], "hi": [129.64, 231.97, 413.11], "hulls": 1},
+ "mi_mine_gem_sea": {"model": "models/miragem/mine_mine_gem_sea.vmdl", "tris": 668, "lo": [-180.43, -180.69, -14.69], "hi": [129.64, 231.97, 413.11], "hulls": 1},
+ "mi_mine_gem_violet": {"model": "models/miragem/mine_mine_gem_violet.vmdl", "tris": 668, "lo": [-180.43, -180.69, -14.69], "hi": [129.64, 231.97, 413.11], "hulls": 1},
+ "mi_mine_gems_amber": {"model": "models/miragem/mine_mine_gems_amber.vmdl", "tris": 788, "lo": [-65.56, -48.4, -13.17], "hi": [51.51, 81.08, 110.76], "hulls": 0},
+ "mi_mine_gems_sea": {"model": "models/miragem/mine_mine_gems_sea.vmdl", "tris": 788, "lo": [-65.56, -48.4, -13.17], "hi": [51.51, 81.08, 110.76], "hulls": 0},
+ "mi_mine_gems_violet": {"model": "models/miragem/mine_mine_gems_violet.vmdl", "tris": 788, "lo": [-65.56, -48.4, -13.17], "hi": [51.51, 81.08, 110.76], "hulls": 0},
+ "mi_mine_lamp": {"model": "models/miragem/mine_mine_lamp.vmdl", "tris": 4518, "lo": [-16.8, -16.8, -63.76], "hi": [16.8, 16.8, 0.0], "hulls": 0},
+ "mi_mine_lantern": {"model": "models/miragem/mine_mine_lantern.vmdl", "tris": 3334, "lo": [0.0, -5.18, -7.8], "hi": [20.2, 5.18, 18.08], "hulls": 0},
+ "mi_mine_loco": {"model": "models/miragem/mine_mine_loco.vmdl", "tris": 49284, "lo": [-137.5, -49.2, 3.4], "hi": [176.0, 49.2, 160.4], "hulls": 2},
+ "mi_mine_rib": {"model": "models/miragem/mine_mine_rib.vmdl", "tris": 864, "lo": [-1.0, -10.0, 0.0], "hi": [575.0, 10.0, 347.0], "hulls": 0},
+ "mi_mine_set": {"model": "models/miragem/mine_mine_set.vmdl", "tris": 648, "lo": [-50.5, -12.0, -2.0], "hi": [50.5, 12.0, 158.0], "hulls": 0},
+ "mi_mine_steel": {"model": "models/miragem/mine_mine_steel.vmdl", "tris": 816, "lo": [-1300.76, -11.0, 0.0], "hi": [1300.76, 11.0, 109.8], "hulls": 0},
+ "mi_mine_truss": {"model": "models/miragem/mine_mine_truss.vmdl", "tris": 3464, "lo": [-698.0, -13.0, 0.0], "hi": [698.0, 13.0, 489.47], "hulls": 0},
+ "mi_mine_wheel": {"model": "models/miragem/mine_mine_wheel.vmdl", "tris": 4000, "lo": [-97.1, -26.0, -97.1], "hi": [97.1, 26.0, 97.1], "hulls": 0},
+ "mi_mine_winch": {"model": "models/miragem/mine_mine_winch.vmdl", "tris": 31036, "lo": [-75.0, -54.0, 0.0], "hi": [75.0, 63.0, 156.5], "hulls": 2}
+}

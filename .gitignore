@@ -15,3 +15,6 @@ work/*/source/
 .claude/settings.local.json
 projects/arcade/tests/engine_surf_now.js
 projects/arcade/tests/engine_games_now.js
+
+# free CC0 files (Poly Haven), fetched again by projects/jb_hotel_cs2/design/library.py
+work/polyhaven/

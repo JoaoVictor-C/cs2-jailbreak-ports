@@ -12,6 +12,7 @@ Output `OnPressed` / `OnStartTouch` > target `jail_script` > input `RunScriptInp
 ## Rules learned
 - `SetNextThink` must be the **first line** of the loop, and events (`OnActivate`, `OnRoundStart`, `OnPlayerReset`, `OnPlayerJump`, `OnKnifeAttack`) call `wake()` too. Once, the loop did not start and E, trampoline and goal reset were all dead until the next round.
 - Wrap each feature in `safely(...)`. Do the important thing first (reset the ball), extras after (sound, text).
+- **Looking for key presses needs every tick** (`SetNextThink(GetGameTime())`). `WasInputJustPressed` is true in one tick only: a loop with 32 looks per second lost half of all E presses in the hotel (2027-01-01). A test must press for exactly one tick too.
 - Use **one handler per event**. The docs do not say whether a second registration replaces the first.
 - On `OnPlayerReset`, do the work inside `QueueAfterThinks`.
 - A script saved while the game runs loads anew and forgets everybody: who was frozen or had an own camera stays so. Free players that no game knows, every tick (`guard` in `slither.js`).

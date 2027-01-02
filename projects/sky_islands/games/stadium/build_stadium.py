@@ -1,9 +1,9 @@
-"""The stadium, own test map in an own addon (jail_sky_stadium): it can be built while CS2 shows another addon. One field for football, later volleyball and ice hockey: the floor and the things on it are brushes that are switched (floor_NAME, set_NAME), the ground below them stays the same.
+"""The stadium, own test map. One field for football, later volleyball and ice hockey: the floor and the things on it are brushes that are switched (floor_NAME, set_NAME), the ground below them stays the same.
 Field along x, red defends -x. In the south the terrace with waiting room, podium and desk, in the north the stand and the scoreboard.
     python build_stadium.py [--script]      then stadium/build.sh"""
 import math, os, random, shutil, sys
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H, os.path.join(H, "..")]
-import common; common.ADDON = "jail_sky_stadium"; common.OUT = os.environ.get("GAMES_OUT") or os.path.join(common.CS2, "content", "csgo_addons", common.ADDON); common.GAME = os.path.join(common.CS2, "game", "csgo_addons", common.ADDON)
+import common
 from common import *
 import art, ui, ball, heaven as h
 from heaven import MARBLE, GOLD, PAVE, IVORY, SHINE, SOFT, P2

@@ -1,8 +1,8 @@
 #!/bin/bash
 # Stadium test map: generate, simulate, compile, check.   bash projects/sky_islands/games/stadium/build.sh [good|fast|nolight]
-# Own addon jail_sky_stadium, so CS2 may be open with another addon. It stops when the stadium itself is in use. No vis, no nav.
-set -o pipefail; cd "$(dirname "$0")/../../../.."; H=projects/sky_islands/games/stadium; U="C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive"; A=jail_sky_stadium; L=$(mktemp -d); C="$U/content/csgo_addons/$A"; V="$U/game/csgo_addons/$A/maps/stadium.vpk"
-[ -f "$V" ] && ! mv "$V" "$V.try" 2>/dev/null && { echo "THE STADIUM IS OPEN IN CS2, not built"; exit 1; }; [ -f "$V.try" ] && mv "$V.try" "$V"
+# In jail_sky_games like all other games since 2027-01-01, so CS2 must be closed. No vis, no nav.
+set -o pipefail; cd "$(dirname "$0")/../../../.."; H=projects/sky_islands/games/stadium; U="C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive"; A=jail_sky_games; L=$(mktemp -d); C="$U/content/csgo_addons/$A"; V="$U/game/csgo_addons/$A/maps/stadium.vpk"
+tasklist | grep -qi "^cs2.exe" && { echo "CS2 IS OPEN, not built"; exit 1; }
 python $H/build_stadium.py || exit 1; node $H/stadium.sim.mjs > $L/sim 2>&1 & SIM=$!
 run() { "$U/game/bin/win64/resourcecompiler.exe" -nop4 -i "$C/$1" > "$L/$2" 2>&1 < /dev/null; }
 run "materials/sky_games/*.vmat" a0 & P0=$!; run "panorama/styles/custom_game/stadium.css" a1 & P1=$!; run "panorama/layout/custom_game/stadium.xml" a2 & P2=$!; run "soundevents/*.vsndevts" a3 & P3=$!; run "postprocess/*.vpost" a4 & P4=$!

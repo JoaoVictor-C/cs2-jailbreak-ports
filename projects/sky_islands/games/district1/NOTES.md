@@ -58,7 +58,7 @@ Rule of `design/DESIGN.md`, not settled here: the first gun for prisoners at lea
 
 ## The plaza, west of District 1: the heart of the map
 `plaza_ground.py`, outline and check of all sizes in `../../design/plaza.py` (`plaza.png`). Made while João was away ("continue building the map"), **not judged by him**.
-- **Twelve docks with the real jails** (finished models of `../jails`, only read). Eight on the ground, four big ones 450 higher with their own stairs. Same order as `design/layout.py`, turned so that the wide gap looks to District 1, then moved by hand: nothing is on a circle. Gates carry I to XII, like the hall of names and the beds.
+- **Twelve docks with the real jails** (finished models of `../jails`, only read). Eight on the ground, four big ones 450 higher with their own stairs. Same order as `archive/old_plans/layout.py`, turned so that the wide gap looks to District 1, then moved by hand: nothing is on a circle. Gates carry I to XII, like the hall of names and the beds.
 - **The well of the thirteenth:** the monster that was never caught. An eye looks up from the bottom (1000 deep), four golden rings turn over it, five chains, one is broken. Broken bridge over it, the gap is a jump of about 105. Who falls in comes back to the plaza.
 - The great angel floats over it with the halo. Round steps to the upper part (+96), a sun in the floor where everybody has to stand, a fountain, lawns, a ruined row of columns.
 - **Guards:** terrace with OPEN ALL JAILS and a telescope, own bridge from the armory. The button starts the descent sequence early. Otherwise it starts after 15 seconds (`CELLS_WAIT`).

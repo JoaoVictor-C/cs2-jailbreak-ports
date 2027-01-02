@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 6200 4800" font-family="Georgia,serif"><rect width="100%" height="100%" fill="#5d4a3f"/>
+<polygon points="200,2160 2200,2160 2200,1040 200,1040" fill="none" stroke="#c9b6a4" stroke-width="10" stroke-dasharray="40 30"/>
+<polygon points="2560,2140 3520,2140 3520,1296 2560,1296" fill="none" stroke="#c9b6a4" stroke-width="10" stroke-dasharray="40 30"/>
+<polygon points="4080,1600 4072,1417 4047,1238 4005,1064 3949,900 3877,748 3793,610 3697,489 3590,388 3475,307 3354,248 3228,212 3100,200 2972,212 2846,248 2725,307 2610,388 2503,489 2407,610 2323,748 2251,900 2195,1064 2153,1238 2128,1417 2120,1600 2128,1734 2153,1867 2195,1994 2251,2115 2323,2227 2407,2328 2503,2417 2610,2492 2725,2552 2846,2595 2972,2621 3100,2630 3228,2621 3354,2595 3475,2552 3590,2492 3697,2417 3793,2328 3877,2227 3949,2115 4005,1994 4047,1867 4072,1734" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<polygon points="4240,2084 5640,2084 5640,684 4240,684" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<polygon points="540,3660 2140,3660 2140,2176 540,2176" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<polygon points="340,2060 2084,2060 2084,1260 340,1260" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<polygon points="4800,3250 5900,3250 5900,2200 4800,2200" fill="#e79a8a" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<polygon points="2200,4600 4000,4600 4000,3100 2200,3100" fill="#ffffff" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<path d="M2740,600 L2740,300" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M2460,2300 L2100,2300" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M1650,2220 L1650,2000" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M4000,1475 L4290,1475" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M3620,2440 L4840,2440" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M3100,2580 L3100,3160" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M2150,1410 L2040,1410" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M250,3510 L590,3510" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M250,3510 L250,1900" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M2200,790 L1410,790 L1410,1300" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<polygon points="3360,1600 3355,1549 3340,1501 3316,1456 3284,1416 3244,1384 3199,1360 3151,1345 3100,1340 3049,1345 3001,1360 2956,1384 2916,1416 2884,1456 2860,1501 2845,1549 2840,1600 2845,1651 2860,1699 2884,1744 2916,1784 2956,1816 3001,1840 3049,1855 3100,1860 3151,1855 3199,1840 3244,1816 3284,1784 3316,1744 3340,1699 3355,1651" fill="#c8963e" stroke="#17302f" stroke-width="10"/>
+<text x="3100" y="1642" font-size="120" fill="#17302f" text-anchor="middle">Wheel</text>
+<polygon points="1770,2052 1930,2052 1930,1892 1770,1892" fill="#c8963e" stroke="#17302f" stroke-width="10"/>
+<text x="1660" y="2010" font-size="110" fill="#17302f" text-anchor="end">Mine lift</text>
+<polygon points="680,3600 679,3588 675,3576 670,3566 662,3556 652,3548 642,3543 630,3539 618,3538 606,3539 594,3543 584,3548 574,3556 566,3566 561,3576 557,3588 556,3600 557,3612 561,3624 566,3634 574,3644 584,3652 594,3657 606,3661 618,3662 630,3661 642,3657 652,3652 662,3644 670,3634 675,3624 679,3612" fill="#ffd75e" stroke="#17302f" stroke-width="14"/>
+<polygon points="5624,750 5623,738 5619,726 5614,716 5606,706 5596,698 5586,693 5574,689 5562,688 5550,689 5538,693 5528,698 5518,706 5510,716 5505,726 5501,738 5500,750 5501,762 5505,774 5510,784 5518,794 5528,802 5538,807 5550,811 5562,812 5574,811 5586,807 5596,802 5606,794 5614,784 5619,774 5623,762" fill="#ffd75e" stroke="#17302f" stroke-width="14"/>
+<polygon points="3984,4500 3983,4488 3979,4476 3974,4466 3966,4456 3956,4448 3946,4443 3934,4439 3922,4438 3910,4439 3898,4443 3888,4448 3878,4456 3870,4466 3865,4476 3861,4488 3860,4500 3861,4512 3865,4524 3870,4534 3878,4544 3888,4552 3898,4557 3910,4561 3922,4562 3934,4561 3946,4557 3956,4552 3966,4544 3974,4534 3979,4524 3983,4512" fill="#ffd75e" stroke="#17302f" stroke-width="14"/>
+<polygon points="5840,2165 5925,2320 5755,2320" fill="#d6432f" stroke="#17302f" stroke-width="14"/>
+<polygon points="3100,225 3185,380 3015,380" fill="#d6432f" stroke="#17302f" stroke-width="14"/>
+<polygon points="5540,1289 5625,1444 5455,1444" fill="#d6432f" stroke="#17302f" stroke-width="14"/>
+<text x="3100" y="2218" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Midnight Club</text>
+<text x="4940" y="1358" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Vault</text>
+<text x="1340" y="2976" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Wine cellar</text>
+<text x="1212" y="1718" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Boiler room</text>
+<text x="5350" y="2758" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Boat cave</text>
+<text x="3100" y="3908" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Ice cellar</text>
+<path d="M5020 4670 h1000" stroke="#f5ead2" stroke-width="18"/>
+<text x="5520" y="4614" font-size="125" fill="#f5ead2" text-anchor="middle">4 s of running</text>
+</svg>

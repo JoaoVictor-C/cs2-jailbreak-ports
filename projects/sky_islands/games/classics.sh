@@ -1,8 +1,8 @@
 #!/bin/bash
 # Test map of one classic game: generate, simulate, compile, check.   bash projects/sky_islands/games/classics.sh bhop [good|fast|nolight]
-# Own addon jail_sky_classics, so CS2 may be open with another addon. It stops when this map is in use. No vis, no nav.
-set -o pipefail; cd "$(dirname "$0")/../../.."; G=$1; shift; H=projects/sky_islands/games/$G; [ -f $H/build_$G.py ] || { echo "which game?"; exit 1; }; U="C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive"; A=jail_sky_classics; L=$(mktemp -d); C="$U/content/csgo_addons/$A"; V="$U/game/csgo_addons/$A/maps/$G.vpk"
-[ -f "$V" ] && ! mv "$V" "$V.try" 2>/dev/null && { echo "THIS MAP IS OPEN IN CS2, not built"; exit 1; }; [ -f "$V.try" ] && mv "$V.try" "$V"
+# In jail_sky_games like all other games since 2027-01-01, so CS2 must be closed. No vis, no nav.
+set -o pipefail; cd "$(dirname "$0")/../../.."; G=$1; shift; H=projects/sky_islands/games/$G; [ -f $H/build_$G.py ] || { echo "which game?"; exit 1; }; U="C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive"; A=jail_sky_games; L=$(mktemp -d); C="$U/content/csgo_addons/$A"; V="$U/game/csgo_addons/$A/maps/$G.vpk"
+tasklist | grep -qi "^cs2.exe" && { echo "CS2 IS OPEN, not built"; exit 1; }
 python $H/build_$G.py || exit 1; node $H/$G.sim.mjs > $L/sim 2>&1 & SIM=$!
 run() { "$U/game/bin/win64/resourcecompiler.exe" -nop4 -i "$C/$1" > "$L/$2" 2>&1 < /dev/null; }
 run "materials/sky_games/*.vmat" a0 & P0=$!; run "panorama/styles/custom_game/$G.css" a1 & P1=$!; run "panorama/layout/custom_game/$G.xml" a2 & P2=$!; run "soundevents/*.vsndevts" a3 & P3=$!; run "postprocess/*.vpost" a4 & P4=$!

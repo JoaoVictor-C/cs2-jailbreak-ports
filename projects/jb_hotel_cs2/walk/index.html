@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hotel walk</title>
+<meta name="claude:search" content="A first-person 3D walk through a gray model of an old hotel: foyer, glass-roofed court, casino, ballroom, theatre, pool, guest rooms and a hidden underground, and the park around it with free plots for new games. Walk with the left thumb, look with the right, or jump to a room from a list. Evening sky, deep green and brass controls. Also: virtual tour, map viewer, walkthrough.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Mulish:wght@500;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{color-scheme:dark;background:#6a6fa6;color:#fbf3df;font:500 16px/1.4 Mulish,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#view{position:absolute;inset:0;touch-action:none}
+#view canvas{display:block}
+h1{position:absolute;left:16px;top:12px;margin:0;font:400 28px/1.05 Limelight,Georgia,serif;text-shadow:0 2px 6px #0009;pointer-events:none;max-width:calc(100% - 170px)}
+#map{position:absolute;right:12px;top:12px;width:124px;height:124px;border-radius:50%;background:#12372f;border:3px solid #dcb15a}
+button{font:700 16px/1 Mulish,system-ui,sans-serif;color:#12372f;background:#e6c06e;border:0;border-radius:24px;min-height:48px;padding:0 22px;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#open{position:absolute;right:12px;top:146px;width:124px;padding:0}
+#stick{position:absolute;width:120px;height:120px;border-radius:50%;border:3px solid #fbf3dfaa;background:#12372f55;left:28px;bottom:36px;pointer-events:none}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#e6c06e}
+#help{position:absolute;left:50%;bottom:180px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:#12372fee;border-radius:14px;padding:12px 18px;text-align:center;pointer-events:none}
+#list{position:absolute;inset:auto 0 0 0;max-height:72%;overflow-y:auto;background:#12372f;padding:16px 16px 28px;border-radius:22px 22px 0 0}
+#list[hidden],#help[hidden]{display:none}
+#list header{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:-16px;background:#12372f;padding:10px 0}
+h2{font:400 26px/1.05 Limelight,Georgia,serif;margin:0}
+h3{font-size:16px;margin:16px 0 8px;color:#e6c06e}
+#places div{display:flex;flex-wrap:wrap;gap:8px}
+#places button{background:#235547;color:#fbf3df;font-weight:500;padding:0 16px}
+#wait{position:absolute;inset:0;display:grid;place-items:center;background:#12372f;font-size:18px;padding:24px;text-align:center}
+#wait[hidden]{display:none}
+</style></head><body>
+<div id="view"></div><h1 id="room">Hotel walk</h1>
+<canvas id="map" width="248" height="248" aria-label="Small map of this floor"></canvas>
+<button id="open">Places</button><div id="stick"><i></i></div>
+<p id="help">Left thumb: walk. Right thumb: look around.<br>On a computer: W A S D and drag.</p>
+<section id="list" hidden><header><h2>Go to a place</h2><button id="close">Close</button></header><div id="places"></div></section>
+<div id="wait">Loading the hotel</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),wait=$('wait');
+const fail=t=>{wait.hidden=false;wait.textContent=t};
+// ---- start
+fetch('building.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(start).catch(e=>{console.error(e);fail('The hotel could not be loaded. Please open the page again.')});
+function start(D){
+const solids=D.filter(r=>r.k==='solid'||r.k==='glass'||r.k==='clip'),rooms=D.filter(r=>r.k==='room');
+// ---- 3D: everything of one kind becomes one mesh
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));$('view').append(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,4,14000);cam.up.set(0,0,1);
+const SKY=new THREE.Color('#8f86b4');scene.background=SKY;
+function mesh(rows,opt={}){
+  const P=[],N=[],C=[],col=new THREE.Color();
+  const tri=(a,b,c,n)=>{P.push(...a,...b,...c);for(let i=0;i<3;i++){N.push(...n);C.push(col.r,col.g,col.b)}};
+  for(const r of rows){col.set(r.c||'#bfe3f2');
+    const V=r.p.map(q=>q.map(([x,y])=>new THREE.Vector2(x,y)));if(THREE.ShapeUtils.isClockWise(V[0]))V[0].reverse();V.slice(1).forEach(h=>{if(!THREE.ShapeUtils.isClockWise(h))h.reverse()});
+    const F=THREE.ShapeUtils.triangulateShape(V[0],V.slice(1)),A=V.flat();
+    for(const [i,j,k] of F){const t=z=>[i,j,k].map(m=>[A[m].x,A[m].y,z]);
+      if(r.k==='flat'){const q=t(r.a);tri(q[0],q[1],q[2],[0,0,1])}else{let q=t(r.b);tri(q[0],q[1],q[2],[0,0,1]);q=t(r.a);tri(q[0],q[2],q[1],[0,0,-1])}}
+    if(r.k!=='flat')for(const ring of V)ring.forEach((a,i)=>{const b=ring[(i+1)%ring.length],l=Math.hypot(b.x-a.x,b.y-a.y)||1,n=[(b.y-a.y)/l,(a.x-b.x)/l,0];
+      tri([a.x,a.y,r.a],[b.x,b.y,r.a],[b.x,b.y,r.b],n);tri([a.x,a.y,r.a],[b.x,b.y,r.b],[a.x,a.y,r.b],n)})}
+  const g=new THREE.BufferGeometry();for(const [n,v] of [['position',P],['normal',N],['color',C]])g.setAttribute(n,new THREE.Float32BufferAttribute(v,3));
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:!!opt.glass,depthWrite:!opt.glass,uniforms:{sky:{value:SKY}},
+  vertexShader:'attribute vec3 color;varying vec3 p,n,c;varying float d;void main(){p=position;n=normal;c=color;vec4 e=modelViewMatrix*vec4(p,1.);d=length(e.xyz);gl_Position=projectionMatrix*e;}',
+  // light from one side, thin lines every 128 units like the grid in the game
+  fragmentShader:opt.glass?'varying vec3 p,n,c;varying float d;void main(){gl_FragColor=vec4(.78,.9,.98,.16);}':
+  'uniform vec3 sky;varying vec3 p,n,c;varying float d;float line(float v){float w=fwidth(v)+.4;float f=abs(mod(v+64.,128.)-64.);return (1.-smoothstep(w,w*2.,f))*(1.-smoothstep(6.,20.,w));}void main(){float s=n.z>.5?1.:n.z<-.5?.62:.80+.13*n.x-.10*n.y;s*=.84+.36*exp(-d/800.);float g=0.;if(abs(n.z)>.5)g=max(line(p.x),line(p.y));else g=max(line(p.z+24.),abs(n.x)>.7?line(p.y):line(p.x));vec3 k=c*s*(1.-.17*g);k=mix(k,sky,.55*smoothstep(1500.,9000.,d));gl_FragColor=vec4(k,1.);}',extensions:{derivatives:true}}));
+  m.frustumCulled=false;scene.add(m);return m}
+const ground={k:'flat',p:[[[-9000,-9000],[11000,-9000],[11000,10000],[-9000,10000]],...D.filter(r=>r.n==='GROUNDS').map(r=>r.p[0][0])],a:-18,c:'#5d6066'};
+// the iron fence: bars and two rails out of one line
+const fence=D.filter(r=>r.k==='fence').flatMap(r=>{const [x,y]=r.a,l=Math.hypot(r.b[0]-x,r.b[1]-y),u=(r.b[0]-x)/l,v=(r.b[1]-y)/l,n=Math.max(1,Math.round(l/r.gap)),bar=(s,e,w,a,b)=>({k:'deco',c:'#23272b',a,b,p:[[[s,-w],[e,-w],[e,w],[s,w]].map(([i,j])=>[x+u*i-v*j,y+v*i+u*j])]});
+  return [...Array(n).keys()].map(i=>bar(l*(i+.5)/n-1.5,l*(i+.5)/n+1.5,1.5,r.lo,r.hi)).concat([r.lo+14,r.hi-16].map(z=>bar(0,l,2.4,z,z+4)))});
+mesh(D.filter(r=>r.k==='solid'||r.k==='deco'||r.k==='flat').concat(ground,fence));mesh(D.filter(r=>r.k==='glass'),{glass:1});
+for(const r of D)if(r.k==='text'){
+  const c=document.createElement('canvas'),x=c.getContext('2d'),F='700 52px Mulish,system-ui,sans-serif';x.font=F;c.width=Math.ceil(x.measureText(r.t).width)+28;c.height=72;x.font=F;x.fillStyle='#12372f';x.fillRect(0,0,c.width,72);x.fillStyle='#fbf3df';x.textBaseline='middle';x.fillText(r.t,14,38);
+  const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;const m=new THREE.Mesh(new THREE.PlaneGeometry(r.s*c.width/72,r.s),new THREE.MeshBasicMaterial({map:t}));
+  const a=r.f*Math.PI/180;m.matrixAutoUpdate=false;const X=new THREE.Vector3(-Math.sin(a),Math.cos(a),0),Y=new THREE.Vector3(0,0,1),Z=new THREE.Vector3(Math.cos(a),Math.sin(a),0);m.matrix.makeBasis(X,Y,Z).setPosition(r.x+Z.x,r.y+Z.y,r.z);scene.add(m)}
+// ---- walking: a body 32 wide and 72 high, steps up to 18, like the game
+const CELL=256,grid=new Map();
+for(const s of solids){const X=s.p[0].map(q=>q[0]),Y=s.p[0].map(q=>q[1]);s.box=[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)];
+  for(let i=Math.floor((s.box[0]-20)/CELL);i<=(s.box[2]+20)/CELL;i++)for(let j=Math.floor((s.box[1]-20)/CELL);j<=(s.box[3]+20)/CELL;j++){const k=i+','+j;grid.has(k)||grid.set(k,[]);grid.get(k).push(s)}}
+function inside(p,x,y){let c=false;for(const r of p)for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[d,e]=r[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c}
+function touches(s,x,y,R){if(x<s.box[0]-R||x>s.box[2]+R||y<s.box[1]-R||y>s.box[3]+R)return false;if(inside(s.p,x,y))return true;
+  for(const r of s.p)for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[j],dx=r[i][0]-a,dy=r[i][1]-b,t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)));if((a+dx*t-x)**2+(b+dy*t-y)**2<R*R)return true}return false}
+const R=13,TALL=72,STEP=18.5;
+/** floor below the body at x, y, or null where a wall or a low ceiling is in the way */
+function floor(x,y,z){let f=-1e9;const L=(grid.get(Math.floor(x/CELL)+','+Math.floor(y/CELL))||[]).filter(s=>s.a<z+TALL+STEP&&touches(s,x,y,R));
+  for(const s of L)if(s.b<=z+STEP)f=Math.max(f,s.b);const feet=Math.max(z,f);for(const s of L)if(s.b>z+STEP&&s.a<feet+TALL)return null;return f<-9e8?-18:f}
+const me={x:0,y:0,z:0,yaw:0,pitch:0,fall:0,eye:0};
+function walk(dx,dy,dt){const l=Math.hypot(dx,dy);
+  if(l>1e-6)for(const a of [0,.35,-.35,.7,-.7,1.05,-1.05,1.35,-1.35]){const c=Math.cos(a),s=Math.sin(a),x=me.x+(dx*c-dy*s)*c,y=me.y+(dx*s+dy*c)*c,f=floor(x,y,me.z);if(f!==null){me.x=x;me.y=y;if(f>me.z){me.z=f;me.fall=0}break}}
+  const f=floor(me.x,me.y,me.z);if(f===null)return;if(me.z>f){if(me.z-f<=STEP&&!me.fall)me.z=f;else{me.fall+=800*dt;me.z=Math.max(f,me.z-me.fall*dt);if(me.z===f)me.fall=0}}}
+function go(r){Object.assign(me,{x:r.at.x,y:r.at.y,z:r.at.z+1,yaw:r.at.f*Math.PI/180,pitch:0,fall:0});me.eye=me.z}
+// ---- controls
+const ptr={},keys={},v=$('view'),stick=$('stick'),knob=stick.firstElementChild;let mx=0,my=0;
+const rest=()=>{stick.style.left='28px';stick.style.top='';stick.style.bottom='36px';knob.style.transform='';mx=my=0};
+v.addEventListener('pointerdown',e=>{$('help').hidden=true;try{v.setPointerCapture(e.pointerId)}catch{}const w=e.pointerType!=='mouse'&&e.clientX<innerWidth*.45&&!Object.values(ptr).some(p=>p.walk);ptr[e.pointerId]={x:e.clientX,y:e.clientY,walk:w};if(w){stick.style.left=e.clientX-60+'px';stick.style.top=e.clientY-60+'px';stick.style.bottom='auto'}});
+v.addEventListener('pointermove',e=>{const p=ptr[e.pointerId];if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;
+  if(p.walk){const l=Math.hypot(dx,dy)||1,k=Math.min(l,50);mx=dx/l*k/50;my=-dy/l*k/50;knob.style.transform=`translate(${dx/l*k}px,${dy/l*k}px)`}
+  else{me.yaw-=dx*.006;me.pitch=Math.max(-1.4,Math.min(1.4,me.pitch-dy*.005));p.x=e.clientX;p.y=e.clientY}});
+for(const n of ['pointerup','pointercancel'])v.addEventListener(n,e=>{const p=ptr[e.pointerId];delete ptr[e.pointerId];if(p&&p.walk)rest()});
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Escape')$('list').hidden=true});addEventListener('keyup',e=>{delete keys[e.code]});addEventListener('blur',()=>{for(const k in keys)delete keys[k]});
+// ---- names of the places
+const small={'1st':'1st floor','2nd':'2nd floor'},nice=n=>/^\d+/.test(n)?'Room '+n.toLowerCase():n.toLowerCase().replace(/^./,c=>c.toUpperCase()).replace(/^Lifts (1st|2nd).*/,(_,a)=>'Lifts, '+small[a]).replace(/^(Lifts|Cellar) way$/,'$1').replace(/^Vip/,'VIP').replace(/^Free plot (.)/,(_,a)=>'Free plot '+a.toUpperCase()).replace(/ way$/,' passage');
+const out=r=>r.plot||/^(GROUNDS|GREENHOUSE|POND|CONCIERGE|GARDEN|POOL YARD|LIGHT COURT|KITCHEN YARD)$/.test(r.n),shown=rooms.filter(r=>!/way$/.test(r.n)),groups=[['Outside',out],['Ground floor',r=>Math.abs(r.z)<60&&!out(r)],['First floor',r=>r.z===224],['Second floor',r=>r.z===448],['Roof',r=>r.z>1000],['Underground',r=>r.z<-100]];
+for(const [t,f] of groups){const h=document.createElement('h3'),d=document.createElement('div');h.textContent=t;for(const r of shown.filter(f).filter(r=>!/STAIRS$/.test(r.n)||r.z===0)){const b=document.createElement('button');b.textContent=nice(r.n);b.onclick=()=>{go(r);$('list').hidden=true};d.append(b)}$('places').append(h,d)}
+$('open').onclick=()=>{$('list').hidden=!$('list').hidden;$('help').hidden=true};$('close').onclick=()=>{$('list').hidden=true};
+// ---- small map: north is up
+const mc=$('map').getContext('2d');
+const order=[...rooms].sort((a,b)=>(b.n==='GROUNDS')-(a.n==='GROUNDS'));
+function drawMap(){const s=.085;mc.setTransform(1,0,0,1,0,0);mc.clearRect(0,0,248,248);mc.setTransform(s,0,0,-s,124-me.x*s,124+me.y*s);mc.lineWidth=1.5/s;mc.strokeStyle='#fbf3df';
+  for(const r of order)if(Math.abs(r.z-me.z)<90||(/STAIR/.test(r.n)&&me.z>=r.z&&me.z<r.top)){mc.beginPath();for(const q of r.p)for(const g of q){g.forEach(([x,y],i)=>i?mc.lineTo(x,y):mc.moveTo(x,y));mc.closePath()}mc.fillStyle=r.c;mc.fill('evenodd');mc.stroke()}
+  mc.setTransform(1,0,0,1,0,0);mc.translate(124,124);mc.rotate(-me.yaw);mc.beginPath();mc.moveTo(15,0);mc.lineTo(-10,-10);mc.lineTo(-5,0);mc.lineTo(-10,10);mc.closePath();mc.fillStyle='#fff';mc.fill();mc.lineWidth=3;mc.strokeStyle='#12372f';mc.stroke()}
+const size=()=>{const w=v.clientWidth,h=v.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.fov=w<h?82:68;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
+let last=performance.now(),n=0;
+function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
+  const has=(...k)=>k.some(c=>keys[c])?1:0;let fx=my+has('KeyW','ArrowUp')-has('KeyS','ArrowDown'),sx=mx+has('KeyD')-has('KeyA');me.yaw+=(has('ArrowLeft')-has('ArrowRight'))*2*dt;const l=Math.max(1,Math.hypot(fx,sx)),c=Math.cos(me.yaw),s=Math.sin(me.yaw),k=250*dt/l;
+  walk((fx*c+sx*s)*k,(fx*s-sx*c)*k,dt);me.eye+=(me.z-me.eye)*Math.min(1,dt*14);
+  cam.position.set(me.x,me.y,me.eye+64);cam.lookAt(me.x+c*Math.cos(me.pitch),me.y+s*Math.cos(me.pitch),me.eye+64+Math.sin(me.pitch));renderer.render(scene,cam);
+  if(n++%6===0){drawMap();const r=rooms.filter(r=>me.z>r.z-40&&me.z<r.top-30&&r.p.some(q=>inside(q,me.x,me.y))).sort((a,b)=>b.z-a.z||(b.plot||0)-(a.plot||0)||(a.n==='GROUNDS')-(b.n==='GROUNDS'))[0];if(r)$('room').textContent=nice(r.n)}
+  requestAnimationFrame(frame)}
+go(rooms.find(r=>r.n==='FOYER'));me.yaw=Math.PI/2;me.x=-1020;me.y=-1240;wait.hidden=true;requestAnimationFrame(frame);
+window.hotel={me,walk,go,floor,rooms};        // for tests
+}
+}
+</script></body></html>

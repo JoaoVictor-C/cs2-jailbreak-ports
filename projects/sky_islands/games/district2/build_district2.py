@@ -98,6 +98,9 @@ for mass in getattr(upper,'geoms',[upper]):
         for a,b in zip(ring.coords,ring.coords[1:]):
             L=math.dist(a,b)
             if L<154: continue
+            # Plain masonry beside the guard stairs, a window would stand in the steps.
+            mid=Point((a[0]+b[0])/2,(a[1]+b[1])/2)
+            if any(c.cut.distance(mid)<2 for c in climbs): continue
             panel(a,b,0,L,-9,3,182,201,wood)
             panel(a,b,0,L,-6,2,52,64,sand)
             count=max(1,int(L/221))
@@ -121,6 +124,30 @@ slab(rail,256,260,copper)
 # Connect the casino's north balcony and the dig bridge across the last gap.
 # The third route, the attic, rises beside the theatre's western wall.
 stairs((-1440,1734),(-1440,2060),112,0,224)
+# Guard stairs. A barred door slides into the wall, only guards open it (district2.js).
+doors=[]
+for c in climbs:
+    stairs(c.at(c.first),c.at(c.end),c.width,0,224)
+    slab(c.part(c.door-12,c.door+12,-64,64),128,176,wood)
+    slab(c.part(c.door-15,c.door+15,-64,64),176,182,copper)
+    x,y=c.at(c.door-15)
+    g.text('GUARDS',(x,y,152),(c.heading+180)%360,.33,'255 211 136 255')
+    solid=lambda q,lo,hi,mat,physics: h.poly(g,list(q.exterior.coords)[:4],lo,hi,mat,physics=physics)
+    old=len(g.b.kids)
+    for i in range(9):
+        side=-51+i*12.75
+        solid(c.part(c.door-3,c.door+3,side-2.5,side+2.5),1,126,copper,'none')
+    for z in (8,66,118): solid(c.part(c.door-5,c.door+5,-55,55),z,z+6,copper,'none')
+    solid(c.part(c.door-3,c.door+3,-55,55),1,126,'materials/tools/toolsplayerclip.vmat','convex_single')
+    parts=g.b.kids[old:]
+    del g.b.kids[old:]
+    at=(*c.at(c.door),63)
+    g.brush(c.name,parts,at=at)
+    doors.append(dict(name=c.name,at=at,to=(*c.at(c.door,c.width),63),way=(c.ux,c.uy)))
+    # Curbs keep the walk on top from ending in the stairwell.
+    curb=union([c.part(24,c.end-20,s*56,s*65) for s in (-1,1)]).difference(walk.buffer(40)).intersection(upper)
+    slab(curb,224,256,wood)
+    slab(curb,256,260,copper)
 # Founder: cut limestone robe, hood, oxidised mask and suspended beacon.
 cx,cy=-50,407
 def turn(x,y,z,rings,mat,ratio=1,solid=False):
@@ -271,4 +298,4 @@ for i,(x,y,z,_) in enumerate(CT):
         CT[i]=(-1110+i%4*60,814+i//4*60,228,310)
         assert upper.contains(Point(CT[i][:2]).buffer(25)),CT[i]
 put('maps/scripts/district2_names.json',json.dumps(sorted({name(g.E,g.E[i]) for i in g.b.kids if g.E[i]['t']=='CMapEntity'}-{''})))
-g.finish(dict(starts=T),T,CT,moon=dict(brightness='1.42',color='255 212 164',skyintensity='.94'),sun=(41,136))
+g.finish(dict(starts=T,doors=doors),T,CT,moon=dict(brightness='1.42',color='255 212 164',skyintensity='.94'),sun=(41,136))

@@ -45,4 +45,4 @@ Order: game by game, each one finished (models, placed, simulator, build). The h
 | Hide and run | laughing and crying masks | candle trees | `set_hiderun.py` |
 | Board games | crystal king, a ring of pawns turns around it | two thrones (instead of blocks), chess clock, book table, candle trees | `set_chess.py` |
 
-The board games are an own addon: `sky_models()` in `build_chess.py` copies the models it uses from `jail_sky_games`, so run `build_models.sh` first.
+Run `build_models.sh` before the first build of a game: all games take their models from `jail_sky_games`.

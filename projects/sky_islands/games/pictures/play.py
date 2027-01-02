@@ -2,7 +2,7 @@
     python projects/sky_islands/games/pictures/play.py maze OUT "options.play.mode = 'hunted'" 12 "NAME seconds x y z pitch yaw | own" ..."""
 import ctypes, glob, os, shutil, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../tools")); from cs2_console import Game
-CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; name, out, setup, long, *views = sys.argv[1:]; addon = "jail_sky_stadium" if name == "stadium" else "jail_sky_classics"; J = rf"{CS2}\content\csgo_addons\{addon}\maps\scripts\{name}.js"; os.makedirs(out, exist_ok=True)
+CS2 = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive"; name, out, setup, long, *views = sys.argv[1:]; addon = "jail_sky_games"; J = rf"{CS2}\content\csgo_addons\{addon}\maps\scripts\{name}.js"; os.makedirs(out, exist_ok=True)
 src = open(J, encoding="utf8").read(); assert src.rstrip().endswith("run();") and "PLAYTEST" not in src; g = Game(); log = ""
 demo = "\n/*PLAYTEST*/{ let begun = false; const go = () => { const me = players.find(p => !p.bot && p.alive); if (!me || begun) return; begun = true; toLobby(me, 0); later(.5, () => { " + setup + "; game_.changed?.(); me.pawn.SetMoveType?.(2); game_.start(me); Console.Log('PLAYTEST started ' + game.phase + ' with ' + game.list.length); }, 'demo'); }; const old = game_.tick.screens; game_.tick.screens = dt => { old(dt); if (now > (globalThis.t0 ??= now + 4)) go(); }; }\n"
 U = ctypes.windll.user32; U.FindWindowW.restype = ctypes.c_void_p; h = ctypes.c_void_p(U.FindWindowW(None, "Counter-Strike 2")); U.keybd_event(0x12, 0, 0, 0); U.SetForegroundWindow(h); U.keybd_event(0x12, 0, 2, 0)

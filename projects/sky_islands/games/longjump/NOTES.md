@@ -1,5 +1,5 @@
 # Longjump (made 2026-12-28, not played yet)
-`map_workshop jail_sky_classics longjump`. Build: `bash projects/sky_islands/games/classics.sh longjump` (CS2 may be open with another map). Test: `node projects/sky_islands/games/longjump/longjump.sim.mjs`.
+`map_workshop jail_sky_games longjump`. Build: `bash projects/sky_islands/games/classics.sh longjump` (CS2 closed). Test: `node projects/sky_islands/games/longjump/longjump.sim.mjs`.
 
 Everybody jumps over the same gap, it grows every round. Who falls loses a life, the last one wins.
 - Gap 120 to 456 units. At the widest gap the time to jump gets shorter, so MOON does not go on for ever.

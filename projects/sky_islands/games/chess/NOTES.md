@@ -1,9 +1,9 @@
 # Chess, checkers, reversi, four in a row
 
-Own addon `jail_sky_chess`, map `chess`. Made on branch `chess` while another session worked on the other games, so nothing shared was changed.
+Map `chess`, since 2027-01-01 in `jail_sky_games` like all other games. For the Workshop: `python tools/pack_game.py chess`. Made on branch `chess` while another session worked on the other games, so nothing shared was changed.
 
     bash projects/sky_islands/games/chess/build.sh            build and check (about 1 minute). CS2 may be open with another addon
-    map_workshop jail_sky_chess chess                         play
+    map_workshop jail_sky_games chess                         play
     buildcubemaps                                             once after a build with light: without it the gold and the polish have no real reflections
     node projects/sky_islands/games/chess/chess.sim.mjs       the script with a fake engine, about 10 s. engine.sim.mjs = only the rules, 23 s. tables.sim.mjs = rules and computer of the other three games, 5 s
     python preview.py FOLDER page.html                        the whole game in a browser (first GAMES_OUT=FOLDER python build_chess.py)

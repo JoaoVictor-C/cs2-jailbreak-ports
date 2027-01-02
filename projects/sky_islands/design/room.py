@@ -4,7 +4,7 @@ import json, math, os, sys, collections, concurrent.futures as cf
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(H, "..", "..", "..", "tools")]
 import numpy as np, vmap as vm
 C = "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/"; Q = 8
-GAMES = dict(jail_sky_games="colors arenas slither hiderun deathrace wipeout climb rope lasers dodge tower kart puzzle".split(), jail_sky_classics="dropper surf bhop longjump maze gartic roulette casino".split(), jail_sky_stadium=["stadium"])
+GAMES = dict(jail_sky_games="colors arenas slither hiderun deathrace wipeout climb rope lasers dodge tower kart puzzle dropper surf bhop longjump maze gartic roulette casino stadium".split())
 def measure(a):
     addon, n, out = a; E = vm.load(f"{C}{addon}/maps/{n}.vmap")["E"]; kids = set(vm.world(E)["a"]["children"][1]); solid = {i for i in kids if E[i]["t"] == "CMapMesh" and "none" not in str(E[i]["a"].get("physicsType", [0, ""])[1]).lower()}
     start = [vm.origin(E[i]) for i in kids if E[i]["t"] == "CMapEntity" and vm.cls(E, E[i]) in ("info_player_terrorist", "info_player_counterterrorist")]

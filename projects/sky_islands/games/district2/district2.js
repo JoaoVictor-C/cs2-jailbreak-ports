@@ -1,21 +1,46 @@
-import { Instance, Console, CSMoveType, CSInputs } from "cs_script/point_script";
+import { Instance, Console, Entities, CSMoveType, CSInputs } from "cs_script/point_script";
 const MAP = /*MAPDATA*/{};
+// The joined map puts the place of the city here (under_feathers/build_under_feathers.py).
+const ORIGIN = [0,0,0];
+const doors = MAP.doors.map(d => ({...d, open:0, until:0}));
 const rides = new Map(), dead = new Map();
 const zero = {x:0,y:0,z:0};
 function release(w) {
     if (w?.IsValid() && !w.IsNoclipping()) w.SetMoveType(CSMoveType.WALK);
     rides.delete(w);
 }
+function swing(d, open) {
+    d.open=open;
+    const [x,y,z]=d.at.map((a,i)=>a+(d.to[i]-a)*open+ORIGIN[i]);
+    for (const e of Entities.FindByName(d.name)) e.Move({position:{x,y,z}});
+}
 function reset() {
     for (const w of rides.keys()) release(w);
+    for (const d of doors) { d.until=0; swing(d,0); }
     dead.clear();
     for (const [k,v] of Object.entries({mp_freezetime:0, mp_friendlyfire:false, mp_solid_teammates:0,
         mp_autoteambalance:false, mp_limitteams:0, mp_buytime:0, mp_roundtime:60,
         mp_ignore_round_win_conditions:true, sv_falldamage_scale:0, mp_give_player_c4:false}))
         Console.SetConvar(k,v);
 }
+// Two barred doors at the foot of the guard stairs. A guard opens them by walking up to them,
+// from both sides. While somebody stands in the opening they stay open, so nobody is stuck in the bars.
+// Prisoners never open them, also without a guard on the server (João, 2026-12-31).
+function gates(men, now, dt) {
+    for (const d of doors) {
+        for (const {x,y,z,team} of men) {
+            const far=Math.hypot(x-d.at[0],y-d.at[1]);
+            if (z<-20 || z>120) continue;
+            const inside=far<64 && Math.abs((x-d.at[0])*d.way[0]+(y-d.at[1])*d.way[1])<22;
+            if (far<120 && team===3 || inside && d.open>0) d.until=now+1;
+        }
+        const open=Math.max(0,Math.min(1,d.open+(now<d.until ? dt : -dt)/.4));
+        if (open!==d.open) swing(d,open);
+    }
+}
+let last=0;
 function tick() {
-    const now=Instance.GetGameTime();
+    const now=Instance.GetGameTime(), men=[];
     Instance.SetNextThink(now+.015);
     for (const c of Instance.GetAllPlayerControllers()) {
         const w=c?.GetPlayerPawn();
@@ -29,6 +54,7 @@ function tick() {
         dead.delete(w);
         if (w.IsNoclipping()) { rides.delete(w); continue; }
         const {x,y,z}=w.GetAbsOrigin();
+        men.push({x,y,z,team:w.GetTeamNumber()});
         if (z < -420) {
             const [x,y,z]=MAP.starts[c.GetPlayerSlot()%MAP.starts.length];
             w.Teleport({position:{x,y,z},velocity:zero});
@@ -47,6 +73,8 @@ function tick() {
             if (t===1) release(w);
         }
     }
+    gates(men,now,Math.min(.1,now-last));
+    last=now;
 }
 Instance.SetThink(tick);
 Instance.SetNextThink(Instance.GetGameTime());

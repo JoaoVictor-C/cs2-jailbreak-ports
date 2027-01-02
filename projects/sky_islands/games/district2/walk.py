@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'district1'))
 from stairs_test import Game,walk
+from streets import climbs
 routes={
  'bath_walk':((-1860,1210,224),(-1860,955,224)),
  'dig_walk':((1020,380,224),(1410,380,224)),
@@ -16,10 +17,14 @@ routes={
  'founder2':((-346,650,240),(230,650,464)),
  'founder3':((230,650,464),(230,35,704)),
  'attic':((-1440,1670,0),(-1440,2110,224)),
+ 'outer_bridge':((845,-1380,224),(995,-1750,224)),
  'cryptS':((-1470,-1740,0),(-1470,-1300,-240)),
  'cryptN':((-1280,-268,0),(-1280,-703,-240)),
  'crypt':((-1470,-1140,-240),(-1280,-848,-240)),
 }
+# Join the guards for these two, the doors stay shut for prisoners.
+for c in climbs:
+    routes[c.name]=((*c.at(-60),0),(*c.at(c.end+50),224))
 if __name__=='__main__':
     game=Game()
     game.send("sv_cheats 1")

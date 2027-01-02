@@ -1,5 +1,5 @@
 # Dropper (made 2026-12-28, not played yet)
-`map_workshop jail_sky_classics dropper`. Build: `bash projects/sky_islands/games/classics.sh dropper` (CS2 may be open with another map). Test: `node projects/sky_islands/games/dropper/dropper.sim.mjs`.
+`map_workshop jail_sky_games dropper`. Build: `bash projects/sky_islands/games/classics.sh dropper` (CS2 closed). Test: `node projects/sky_islands/games/dropper/dropper.sim.mjs`.
 
 Everybody falls at the same time through a shaft, 5600 deep, 380 radius. 6 kinds of obstacles, new order every round, a cloud at the end.
 - The falling speed is limited and grows with the difficulty and the rounds. A hit costs a life.

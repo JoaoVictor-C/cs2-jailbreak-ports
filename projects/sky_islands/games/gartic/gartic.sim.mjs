@@ -1,5 +1,5 @@
 // node projects/sky_islands/games/gartic/gartic.sim.mjs   Fake engine: drawing, letters, points, teams, vanishing ink, who leaves, all settings
-process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_classics";
+process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_games";
 import { parts, kit } from "../survive.sim.mjs"; import { fileURLToPath } from "node:url"; const PART = await parts(fileURLToPath(import.meta.url), 5);
 const { world: plain, ok, errors, set, end, desk, leaving, MAP, dt } = kit("gartic", "GARTIC", () => 0, "c, bare, mine, EASY, HARD, guesses, newTurn, aimWall");
 const world = (...a) => { const w = plain(...a); w.press = (p, k) => { p.keys.add(k); w.tick(dt); }; return w; }, artist = w => w.players.find(p => w.me(p) === w.game.artist), others = w => w.players.filter(p => w.guesses(w.me(p)));
