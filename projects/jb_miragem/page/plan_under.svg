@@ -1,21 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5400 3100" font-family="Georgia,serif" fill="#17302f"><rect width="100%" height="100%" fill="#5d4a3f"/>
-<polygon points="300,1510 2300,1510 2300,390 300,390" fill="none" stroke="#c9b6a4" stroke-width="10" stroke-dasharray="40 30"/>
-<polygon points="3760,950 3749,841 3717,736 3666,639 3596,554 3511,484 3414,433 3309,401 3200,390 3091,401 2986,433 2889,484 2804,554 2734,639 2683,736 2651,841 2640,950 2651,1059 2683,1164 2734,1261 2804,1346 2889,1416 2986,1467 3091,1499 3200,1510 3309,1499 3414,1467 3511,1416 3596,1346 3666,1261 3717,1164 3749,1059" fill="none" stroke="#c9b6a4" stroke-width="10" stroke-dasharray="40 30"/>
-<polygon points="3960,950 3945,802 3902,659 3832,528 3737,413 3622,318 3491,248 3348,205 3200,190 3052,205 2909,248 2778,318 2663,413 2568,528 2498,659 2455,802 2440,950 2455,1098 2498,1241 2568,1372 2663,1487 2778,1582 2909,1652 3052,1695 3200,1710 3348,1695 3491,1652 3622,1582 3737,1487 3832,1372 3902,1241 3945,1098" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
-<polygon points="4060,1200 5060,1200 5060,500 4060,500" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
-<polygon points="1300,2450 2380,2450 2380,1510 1300,1510" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
-<polygon points="440,1410 2200,1410 2200,610 440,610" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
-<polygon points="2880,2850 4100,2850 4100,1830 2880,1830" fill="#e79a8a" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
-<path d="M2780,470 L2900,650" stroke="#f5ead2" stroke-width="110" fill="none"/>
-<path d="M2480,1370 L2400,1570" stroke="#f5ead2" stroke-width="110" fill="none"/>
-<path d="M1900,1510 L1800,1410" stroke="#f5ead2" stroke-width="110" fill="none"/>
-<path d="M3960,850 L4060,850" stroke="#f5ead2" stroke-width="110" fill="none"/>
-<path d="M3400,1670 L3440,1850" stroke="#f5ead2" stroke-width="110" fill="none"/>
-<polygon points="3460,950 3455,899 3440,851 3416,806 3384,766 3344,734 3299,710 3251,695 3200,690 3149,695 3101,710 3056,734 3016,766 2984,806 2960,851 2945,899 2940,950 2945,1001 2960,1049 2984,1094 3016,1134 3056,1166 3101,1190 3149,1205 3200,1210 3251,1205 3299,1190 3344,1166 3384,1134 3416,1094 3440,1049 3455,1001" fill="#c8963e" stroke="#17302f" stroke-width="10"/>
-<text x="3200" y="984" font-size="100" text-anchor="middle">Wheel</text>
-<text x="3200" y="1449" font-size="140" font-weight="700" text-anchor="middle">Midnight Club</text>
-<text x="4560" y="899" font-size="140" font-weight="700" text-anchor="middle">Vault</text>
-<text x="1840" y="2029" font-size="140" font-weight="700" text-anchor="middle">Wine cellar</text>
-<text x="1320" y="1059" font-size="140" font-weight="700" text-anchor="middle">Boiler room</text>
-<text x="3490" y="2389" font-size="140" font-weight="700" text-anchor="middle">Boat cave</text>
-<path d="M4220 2970 h1000" stroke="#f5ead2" stroke-width="16"/><text x="4720" y="2930" font-size="110" text-anchor="middle" fill="#f5ead2">4 s of running</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5900 3700" font-family="Georgia,serif"><rect width="100%" height="100%" fill="#5d4a3f"/>
+<polygon points="100,1760 2100,1760 2100,640 100,640" fill="none" stroke="#c9b6a4" stroke-width="10" stroke-dasharray="40 30"/>
+<polygon points="3560,1200 3549,1091 3517,986 3466,889 3396,804 3311,734 3214,683 3109,651 3000,640 2891,651 2786,683 2689,734 2604,804 2534,889 2483,986 2451,1091 2440,1200 2451,1309 2483,1414 2534,1511 2604,1596 2689,1666 2786,1717 2891,1749 3000,1760 3109,1749 3214,1717 3311,1666 3396,1596 3466,1511 3517,1414 3549,1309" fill="none" stroke="#c9b6a4" stroke-width="10" stroke-dasharray="40 30"/>
+<polygon points="3980,1200 3961,1009 3905,825 3815,656 3693,507 3544,385 3375,295 3191,239 3000,220 2809,239 2625,295 2456,385 2307,507 2185,656 2095,825 2039,1009 2020,1200 2039,1391 2095,1575 2185,1744 2307,1893 2456,2015 2625,2105 2809,2161 3000,2180 3191,2161 3375,2105 3544,2015 3693,1893 3815,1744 3905,1575 3961,1391" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<polygon points="4140,1700 5540,1700 5540,400 4140,400" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<polygon points="440,3260 2040,3260 2040,1760 440,1760" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<polygon points="240,1660 2000,1660 2000,860 240,860" fill="#86c9b8" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<polygon points="4135,2687 5018,3156 5478,2291 4595,1822" fill="#e79a8a" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<polygon points="2600,3450 3800,3450 3800,2300 2600,2300" fill="#ffffff" stroke="#17302f" stroke-width="22" stroke-linejoin="round"/>
+<path d="M2580,640 L2700,800" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M2200,1680 L2000,1900" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M750,1820 L750,1600" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M3930,1100 L4190,1100" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M3760,1700 L4442,2193" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M3200,2130 L3200,2350" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<path d="M2700,2100 L2300,2260" fill="none" stroke="#f5ead2" stroke-width="110" stroke-linejoin="round" />
+<polygon points="3260,1200 3255,1149 3240,1101 3216,1056 3184,1016 3144,984 3099,960 3051,945 3000,940 2949,945 2901,960 2856,984 2816,1016 2784,1056 2760,1101 2745,1149 2740,1200 2745,1251 2760,1299 2784,1344 2816,1384 2856,1416 2901,1440 2949,1455 3000,1460 3051,1455 3099,1440 3144,1416 3184,1384 3216,1344 3240,1299 3255,1251" fill="#c8963e" stroke="#17302f" stroke-width="10"/>
+<text x="3000" y="1242" font-size="120" fill="#17302f" text-anchor="middle">Wheel</text>
+<polygon points="1670,1700 1830,1700 1830,1540 1670,1540" fill="#c8963e" stroke="#17302f" stroke-width="10"/>
+<text x="1560" y="1658" font-size="110" fill="#17302f" text-anchor="end">Mine lift</text>
+<text x="3000" y="1818" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Midnight Club</text>
+<text x="4840" y="1108" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Vault</text>
+<text x="1240" y="2568" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Wine cellar</text>
+<text x="1120" y="1318" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Boiler room</text>
+<text x="4806" y="2547" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Boat cave</text>
+<text x="3200" y="2933" font-size="165" fill="#17302f" text-anchor="middle" font-weight="700">Ice cellar</text>
+<path d="M4720 3570 h1000" stroke="#f5ead2" stroke-width="18"/>
+<text x="5220" y="3514" font-size="125" fill="#f5ead2" text-anchor="middle">4 s of running</text>
+</svg>

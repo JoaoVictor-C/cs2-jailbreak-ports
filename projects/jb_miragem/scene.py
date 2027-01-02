@@ -6,9 +6,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); fro
 A = sys.argv[sys.argv.index("--") + 1:]; OUT, WANT = A[0], A[1].split(","); SAMPLES = int(A[2]) if len(A) > 2 else 96; WIDTH = int(A[3]) if len(A) > 3 else 1600
 CACHE = os.path.join(HERE, "../../work/polyhaven"); S = .0254; rnd = random.Random(7); bpy.ops.wm.read_factory_settings(use_empty=True); SC = bpy.context.scene; COL = SC.collection
 sin, cos, pi = math.sin, math.cos, math.pi; rad = math.radians; T = Matrix.Identity(4)
-inside = {"baths", "hall", "casino", "cave", "salon"} & set(WANT)
+inside = {"baths", "hall", "casino", "cave", "salon"} & set(WANT); OUT_ = {"outside", "air", "north", "hall", "baths", "salon", "station"} & set(WANT)
 # ---------------------------------------------------------------- materials
-M = {}
+M = {}; HAZE = []
 def hexc(h): h = h.lstrip("#"); return tuple(((int(h[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 if int(h[i:i + 2], 16) > 10 else int(h[i:i + 2], 16) / 255 / 12.92 for i in (0, 2, 4))
 def mat(n, tex=None, tint="#ffffff", size=2., rough=None, metal=0., bump=.3, emit=0, gray=False, haze=False, mix=1., alpha=1.):
     m = bpy.data.materials.new(n); m.use_nodes = True; N, K = m.node_tree.nodes, m.node_tree.links; b = N["Principled BSDF"]; c = hexc(tint); col = None; b.inputs["Metallic"].default_value = metal
@@ -26,14 +26,14 @@ def mat(n, tex=None, tint="#ffffff", size=2., rough=None, metal=0., bump=.3, emi
     if rough is not None: b.inputs["Roughness"].default_value = rough
     if emit: b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = emit
     if haze:        # far things become pale and blue, like in wet mountain air
-        cam = N.new("ShaderNodeCameraData"); r = N.new("ShaderNodeMapRange"); r.inputs["From Min"].default_value = 60; r.inputs["From Max"].default_value = 650; r.inputs["To Max"].default_value = .78; K.new(cam.outputs["View Distance"], r.inputs[0])
+        cam = N.new("ShaderNodeCameraData"); r = N.new("ShaderNodeMapRange"); r.inputs["From Min"].default_value = 60; r.inputs["From Max"].default_value = 650; r.inputs["To Max"].default_value = .78; HAZE.append(r); K.new(cam.outputs["View Distance"], r.inputs[0])
         e = N.new("ShaderNodeEmission"); e.inputs[0].default_value = (.52, .66, .78, 1); e.inputs[1].default_value = .8; ms = N.new("ShaderNodeMixShader"); K.new(r.outputs[0], ms.inputs[0]); K.new(b.outputs[0], ms.inputs[1]); K.new(e.outputs[0], ms.inputs[2]); K.new(ms.outputs[0], N["Material Output"].inputs[0])
     M[n] = m; return m
 mat("ivory", "beige_wall_001", "#fff3dc", 2, .8, gray=1.75, bump=.15); mat("white", "beige_wall_001", "#fdfaf2", 2, .6, gray=1.8, bump=.08); mat("sea", "long_white_tiles", "#3f9a91", 1.3, .18, bump=.5); mat("sealight", "long_white_tiles", "#8fd0c4", 1.3, .15, bump=.5); mat("deck", "marble_01", "#f4ead8", 2.4, .25, gray=1.25)
 mat("domein", None, "#4f9f95", rough=.6); mat("plaster", None, "#f6ecd8", rough=.75); mat("soil", "aerial_grass_rock", "#6b4f3c", 8, 1, gray=1.6, bump=.6); mat("coral", None, "#d4533c", rough=.5); mat("dome", "long_white_tiles", "#2f8f86", 1.1, .22, bump=.6); mat("seapaint", None, "#1f6f6a", rough=.55); mat("brass", None, "#c8963e", rough=.24, metal=1); mat("iron", None, "#e9ece6", rough=.4); mat("roof", "clay_roof_tiles_02", "#ffe2cc", 3, .8, bump=1)
 mat("wood", "european_walnut_veneer_04", "#ffffff", 1.6, .35); mat("planks", "wood_planks", "#e8d2b4", 2, .7, bump=.6); mat("black", "marble_mosaic_tiles", "#1b1f22", 2, .12, gray=.6, bump=.05); mat("marble", "marble_01", "#fbf6ea", 3, .1, gray=1.3, bump=.05); mat("parquet", "herringbone_parquet", "#e8c9a0", 2.2, .3)
 mat("rock", "cliff_side", "#8d7f74", 5, .8, gray=1., bump=1.5); mat("rockwet", "dark_rock_02", "#8fa6a8", 4, .35, gray=2.2, bump=1.2); mat("wine", "velour_velvet", "#7c1420", 1.5, .95, gray=2.6, bump=.5); mat("felt", "velour_velvet", "#17694a", 1, .95, gray=2.4); mat("cream", None, "#eadfc4", rough=.45)
-mat("court", "cobblestone_pavement", "#efe2cf", 3, gray=1.3, bump=.8); mat("terrace", "pavement_01", "#f1e0c6", 2.4, gray=1.5, bump=.6); mat("grass", "grass_ground", "#8fbf4f", 5, 1, gray=1.5, haze=True); mat("lawn", "grass_ground", "#9bd04f", 3, 1, gray=1.5); mat("line", None, "#ffffff", rough=.9); mat("earth", "aerial_grass_rock", "#7f8f5a", 14, 1, gray=1.25, haze=True, bump=1); mat("granite", "cliff_side", "#8b8f93", 60, .9, gray=1.1, haze=True, bump=1)
+mat("court", "cobblestone_pavement", "#f6e6cd", 3, gray=2.1, bump=.8); mat("terrace", "pavement_01", "#f1e0c6", 2.4, gray=1.5, bump=.6); mat("grass", "grass_ground", "#8fbf4f", 5, 1, gray=1.5, haze=True); mat("lawn", "grass_ground", "#9bd04f", 3, 1, gray=1.5); mat("line", None, "#ffffff", rough=.9); mat("earth", "aerial_grass_rock", "#7f8f5a", 14, 1, gray=1.25, haze=True, bump=1); mat("granite", "cliff_side", "#8b8f93", 60, .9, gray=1.1, haze=True, bump=1)
 mat("trunk", None, "#a79c89", rough=.9); mat("frond", None, "#3f7a2e", rough=.5); mat("glow", None, "#ffdca0", emit=9); mat("sky", None, "#cfe6ff", emit=6); mat("prisoner", None, "#ef7d22", rough=.7); mat("guard", None, "#1d3557", rough=.6); mat("skin", None, "#c99a73", rough=.6); mat("red", None, "#b3202a", rough=.4); mat("dark", None, "#16181a", rough=.5); mat("steel", None, "#8d969b", rough=.3, metal=1); mat("rope", None, "#3a3a3a", rough=.8)
 def special():
     m = mat("water", None, "#0f5b57", rough=.04); N, K = m.node_tree.nodes, m.node_tree.links; b = N["Principled BSDF"]; co = N.new("ShaderNodeTexCoord"); n = N.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 1.1; n.inputs["Detail"].default_value = 4; u = N.new("ShaderNodeBump"); u.inputs["Strength"].default_value = .12; u.inputs["Distance"].default_value = .15; K.new(co.outputs["Object"], n.inputs[0]); K.new(n.outputs[0], u.inputs["Height"]); K.new(u.outputs[0], b.inputs["Normal"]); b.inputs["Specular IOR Level"].default_value = .8
@@ -128,6 +128,7 @@ def palmtree(h, fr=15, lean=0):
     return f
 def balustrade():        # one piece of 64
     box(0, -7, 0, 64, 7, 6, "white"); box(0, -8, 38, 64, 8, 46, "white"); [lathe([(3, 0), (5, 2), (3, 6), (6.5, 14), (3.4, 25), (5, 30), (3, 32)], "white", (8 + 16 * i, 0, 6), 10) for i in range(4)]
+exec(compile(open(os.path.join(HERE, "north.py"), encoding="utf8").read(), "north.py", "exec"))
 # ================================================================ THE PLACES
 def dome():
     prof = [(600 * cos(rad(a)) ** .92 if a < 78 else 0, 600 + 500 * sin(rad(a))) for a in range(0, 79, 3)]; prof = [(r, z) for r, z in prof if r > 128]; lathe([(r + 14, z + 10) for r, z in prof], "dome", n=96); lathe([(r - 4, z) for r, z in prof], "domein", n=96)
@@ -234,25 +235,25 @@ def blob(seed, n=3):
         for i in range(n):
             g = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1); c = Vector((r.uniform(-60, 60), r.uniform(-60, 60), 150 + r.uniform(-25, 50))) if i else Vector((0, 0, 165)); s = r.uniform(70, 105)
             for v in g["verts"]: d = v.co.copy(); k = 1 + .3 * noise.noise(d * 2.3 + Vector((seed, i, 0))) + .3 * noise.noise(d * 5 + Vector((seed, i, 3))); v.co = (c + Vector((d.x, d.y, d.z * .8)) * s * k) * S
-        m = bpy.data.meshes.new("tree"); bm.to_mesh(m); put(m, "tree", "leaf", smooth=True); pipe([(0, 0, -40), (0, 0, 120)], 9, "trunk")
+        m = bpy.data.meshes.new("tree"); bm.to_mesh(m); put(m, "tree", "leaf", smooth=True); pipe([(0, 0, -40), (0, 0, 90)], 9, "trunk")
     return f
 smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (x - a) / (b - a))))
-shoreY = lambda x: -2900 + 1330 * smooth(-900, -250, x) - 200 * smooth(2000, 3200, x) + 60 * noise.noise(Vector((x / 500, 0, 0)))
-MORROS = [(-5200, -11500, 2100, 4200), (-900, -15500, 2600, 3300), (4300, -12500, 1900, 3900), (8600, -9000, 2600, 3300), (-9800, -7000, 2500, 3600), (1700, -19000, 3000, 5600), (-4500, 7600, 3000, 4200), (1900, 9500, 2800, 5600), (7200, 6400, 3000, 4300), (-10500, 2500, 3000, 3900), (11500, -1500, 3200, 3600)]
+shoreY = lambda x: -3250 + 1680 * smooth(-900, -250, x) - 200 * smooth(2000, 3200, x) + 60 * noise.noise(Vector((x / 500, 0, 0)))
+MORROS = [(-5200, -11500, 2100, 4200), (-900, -15500, 2600, 3300), (4300, -12500, 1900, 3900), (8600, -9000, 2600, 3300), (-9800, -7000, 2500, 3600), (1700, -19000, 3000, 5600), (-5600, 11200, 3700, 5900), (2300, 12800, 3500, 7600), (8600, 8200, 3200, 5000), (-10500, 2500, 3000, 3900), (11500, -1500, 3200, 3600)]
 def height(x, y):
     n = noise.noise(Vector((x / 900, y / 900, 1))) * 70 + noise.noise(Vector((x / 300, y / 300, 5))) * 16; z = -224 * smooth(-1060, -1240, y) - 16; z -= (16 + 64) * smooth(-500, -620, y) * (1 - smooth(-1060, -1240, y)); d = shoreY(x) - y
-    flatness = smooth(-3300, -3900, x) + smooth(4300, 5000, x) + smooth(2250, 3000, y); z += min(1, flatness) * (n + 60); z -= 330 * smooth(-60, 330, d); z += smooth(2300, 8500, y) * 2300 + smooth(4600, 10000, x) * smooth(-7000, -2500, y) * 1700 + smooth(-3800, -9500, x) * smooth(-8000, -3500, y) * 1700; z += smooth(8200, 13500, -y) * 1500
-    return z + (n * 2.2 if z > 150 else 0)
+    flatness = smooth(-5000, -5700, x) + smooth(4300, 5000, x) + smooth(6800, 7600, y); z += min(1, flatness) * (n + 60); z -= 330 * smooth(-60, 330, d); z += smooth(7000, 13500, y) * 2300 + smooth(4600, 10000, x) * smooth(-7000, -2500, y) * 1700 + smooth(-5600, -11000, x) * smooth(-8000, -3500, y) * 1700; z += smooth(8200, 13500, -y) * 1500
+    z += n * 2.2 if z > 150 else 0; return z - (max(z, 0) + 420) * smooth(470, 200, seg(x, y, RIVER))
 def outside():
-    N = 210; X0, X1, Y0, Y1 = -14000, 15000, -21000, 12000; cu = lambda t, a, b, c: c + (a - c) * abs(2 * t) ** 1.9 if t < 0 else c + (b - c) * (2 * t) ** 1.9; xs = [cu(i / N - .5, X0, X1, 0) for i in range(N + 1)]; ys = [cu(i / N - .5, Y0, Y1, -900) for i in range(N + 1)]; V = [(x, y, height(x, y)) for y in ys for x in xs]; F, I = [], []
+    N = 260; X0, X1, Y0, Y1 = -14000, 15000, -21000, 12000; cu = lambda t, a, b, c: c + (a - c) * abs(2 * t) ** 1.9 if t < 0 else c + (b - c) * (2 * t) ** 1.9; xs = [cu(i / N - .5, X0, X1, 0) for i in range(N + 1)]; ys = [cu(i / N - .5, Y0, Y1, -900) for i in range(N + 1)]; V = [(x, y, height(x, y)) for y in ys for x in xs]; F, I = [], []
     def built(x, y): 
         a = rad(-TURN); u, v = x * cos(a) - y * sin(a), x * sin(a) + y * cos(a); return math.hypot(x, y) < 640 or (-2960 < x < -520 and -620 < y < 620) or (480 < u < 3540 and -840 < v < 760) or (-1060 < x < 1560 and -1120 < y < -480)
     for j in range(N):
         for i in range(N):
             x, y = (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2
             if built(x, y): continue
-            F.append((j * (N + 1) + i, j * (N + 1) + i + 1, (j + 1) * (N + 1) + i + 1, (j + 1) * (N + 1) + i)); I.append(0 if (abs(x) < 4200 and -3000 < y < 2400) else 1)
-    mesh(V, F, ["grass", "earth"], True, idx=I); mesh([(-30000, -30000, -288), (30000, -30000, -288), (30000, 2000, -288), (-30000, 2000, -288)], [(0, 1, 2, 3)], "water")
+            F.append((j * (N + 1) + i, j * (N + 1) + i + 1, (j + 1) * (N + 1) + i + 1, (j + 1) * (N + 1) + i)); I.append(0 if (-5600 < x < 4600 and -3600 < y < 7000) else 1)
+    mesh(V, F, ["grass", "earth"], True, idx=I); mesh([(-30000, -30000, -288), (30000, -30000, -288), (30000, 2750, -288), (-30000, 2750, -288)], [(0, 1, 2, 3)], "water")
     for k, (x, y, r, h) in enumerate(MORROS):        # granite domes, like the sugarloaf
         nn, tt = 120, 44; V = []
         for j in range(tt + 1):
@@ -262,28 +263,31 @@ def outside():
     trees = [copies(blob(s, 3 + s % 3)) for s in range(6)]; r = random.Random(3); n = 0; palms = [copies(palmtree(h)) for h in (420, 480, 540)]
     while n < 9000:
         k = r.random() < .45; x, y = (r.uniform(-7500, 8000), r.uniform(-4200, 6000)) if k else (r.uniform(-13500, 14500), r.uniform(-20000, 11500)); z = height(x, y)
-        if z < -235 or (built(x, y)) or (-3250 < x < 4300 and -2950 < y < 2250) or (-3250 < x < 2100 and -3000 < y < -1200): continue
+        if z < -235 or (built(x, y)) or (-5000 < x < 4400 and -3400 < y < 6750 and not (y > 750 and clear(x, y) and r.random() < .5)) or (-3250 < x < 2100 and -3000 < y < -1200) or seg(x, y, RIVER) < 430: continue
         trees[n % 6](x, y, z - 25, r.uniform(0, 360), r.uniform(.8, 1.7) * (1 if k else 1.7)); n += 1
     for k, (x, y, rr, h) in enumerate(MORROS):
         for i in range(420): a = r.uniform(0, 2 * pi); c = r.uniform(0, .62) ** 1.3; q = cos(c) ** .62; trees[i % 6](x + rr * q * cos(a), y + .8 * rr * q * sin(a), -340 + h * sin(c) ** 1.25, 0, r.uniform(1.6, 2.8))
-    for i, (x, y) in enumerate([(-3150, 700), (-3200, 200), (-3150, -700), (-2500, 900), (-1900, 980), (-1300, 860), (4000, -900), (3900, -2000), (3500, -600), (1700, 1400), (2300, 900), (2900, 300), (-3200, -1500), (-3230, -2200), (1250, 1900), (-1100, 1800)]): [trees[(i + j) % 6](x + r.uniform(-160, 160), y + r.uniform(-160, 160), height(x, y) - 10, i * 50 + j * 99, r.uniform(1, 1.7)) for j in range(3)]
+    for i, (x, y) in enumerate([(-5050, -900), (-4700, -1300), (-5000, 900), (4000, -900), (3900, -2000), (3500, -600), (-4300, -1500), (-4300, -2400), (-950, 1500), (1020, 2050)]): [trees[(i + j) % 6](x + r.uniform(-160, 160), y + r.uniform(-160, 160), height(x, y) - 10, i * 50 + j * 99, r.uniform(1, 1.7)) for j in range(3)]
     for q in (R(-2900, -560, -900, -540), R(-2900, 540, -900, 560), R(-2900, -560, -2880, 560), W(540, -260, 1320, 700), W(1320, -800, 3080, 700), W(3080, -560, 3480, 460), R(-900, -260, -540, 480)): flat(q, -460, -15, "terrace")
+    keep = T; globals()["T"] = Matrix.Rotation(rad(TURN), 4, "Z")
+    for i in range(4): a0 = 1790 + 230 * i; o = flat(arch(a0, a0 + 170, -330, -60), -1, 1, "dark"); q = (T @ Matrix(((1, 0, 0, 0), (0, 0, -1, -802), (0, 1, 0, 0), (0, 0, 0, 1)))).copy(); q.translation *= S; o.matrix_world = q; pipe([(x, -803, z) for x, z in arch(a0, a0 + 170, -330, -60)[1:] + [(a0, -330)]], 7, "white"); box(a0 + 60, -1000, -292, a0 + 110, -860, -276, "planks")
+    globals()["T"] = keep
     # terrace
     flat([(-1000, -560), (-1000, -900), (-880, -1060), (560, -1060), (800, -1250), E(1320, -700), E(1320, -250), (400, -470), (-400, -480)], -64 - 200, -64, "terrace"); P_ = copies(balustrade)
     def run(a, b, z): L = math.dist(a, b); n = round(L / 64); yaw = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])); [P_(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, z, yaw) for i in range(n)]
     for a, b in (((-1000, -600), (-1000, -900)), ((-1000, -900), (-880, -1060)), ((-880, -1060), (-500, -1060)), ((-60, -1060), (560, -1060)), ((560, -1060), (790, -1240))): run(a, b, -64)
     [box(-500, -1060 - 24 * (i + 1), -240, -60, -1060 - 24 * i, -64 - 13 * (i + 1) + 0, "white") for i in range(12)]; [box(-420, -560 + 0 * i - 12 * i, -64, 420, -548, 0 - 10.6 * i, "white") for i in range(7)]
     for x in (-700, 120, 500): palms[int(x) % 3](x, -1000, -64, x)
-    for i, (x, y) in enumerate(((-480, -1620), (150, -1660), (660, -1600), (-3080, -1300), (-3080, -2000), (-2300, 1100), (-700, 850), (900, 850), (900, 1300), (-700, 1300), (-700, 1800), (900, 1800))): palms[i % 3](x, y, height(x, y) - 6, i * 40)
+    for i, (x, y) in enumerate(((-480, -1620), (150, -1660), (660, -1600), (-3900, -1300), (-3900, -2000), (-3050, 1500), (-700, 850), (900, 850), (900, 1300), (-700, 1300), (-700, 1800), (900, 1800))): palms[i % 3](x, y, height(x, y) - 6, i * 40)
     for x, y in ((-760, -700), (-600, -880), (480, -720), (640, -930), (830, -960)): prop("outdoor_table_chair_set_01", x, y, -64, x, 1.1); c = 8; lathe([(0, 128), (30, 118), (78, 98)], "coral" if int(x) % 2 == 0 else "white", (x, y, -64), 8, smooth=False); pipe([(x, y, -64), (x, y, 66)], 1.6, "white")
     for i in range(8):
         for j in range(8): box(-20 + 34 * i, -900 + 34 * j - 100, -64, 14 + 34 * i, -866 + 34 * j - 100, -63.2, "black" if (i + j) % 2 else "white")
     for i in range(8): [lathe([(0, 0), (11, 0), (11, 5), (6, 10), (4, 24), (8, 27), (4, 29), (7, 36), (0, 43)], m, (-3 + 34 * i, y, -63), 16) for y, m in ((-849, "dark"), (-713, "cream"))]
     # lawn: football
-    lx0, ly0, lx1, ly1 = -2900, -2640, -800, -1380; flat(R(lx0 - 60, ly0 - 60, lx1 + 60, ly1 + 60), -250, -222, "lawn"); [flat(R(lx0 + 262.5 * i, ly0, lx0 + 262.5 * (i + .5), ly1), -222, -221.6, "grass") for i in range(8)]
-    for a in (((lx0, ly0), (lx1, ly0)), ((lx1, ly0), (lx1, ly1)), ((lx1, ly1), (lx0, ly1)), ((lx0, ly1), (lx0, ly0)), ((-1850, ly0), (-1850, ly1))): pipe([(*p, -221) for p in a], 3, "line")
-    pipe([(-1850 + 180 * cos(2 * pi * i / 40), -2010 + 180 * sin(2 * pi * i / 40), -221) for i in range(40)], 3, "line", True)
-    for x, s in ((lx0, -1), (lx1, 1)): pipe([(x, -2110, -222), (x, -2110, -130), (x, -1910, -130), (x, -1910, -222)], 4, "line"); [pipe([(x, y, -130), (x + s * 60, y, -222)], 1, "line") for y in range(-2110, -1909, 20)]
+    lx0, ly0, lx1, ly1 = -3600, -2960, -800, -1380; mx, my = (lx0 + lx1) / 2, (ly0 + ly1) / 2; st = (lx1 - lx0) / 8; flat(R(lx0 - 60, ly0 - 60, lx1 + 60, ly1 + 60), -250, -222, "lawn"); [flat(R(lx0 + st * i, ly0, lx0 + st * (i + .5), ly1), -222, -221.6, "grass") for i in range(8)]
+    for a in (((lx0, ly0), (lx1, ly0)), ((lx1, ly0), (lx1, ly1)), ((lx1, ly1), (lx0, ly1)), ((lx0, ly1), (lx0, ly0)), ((mx, ly0), (mx, ly1))): pipe([(*p, -221) for p in a], 3, "line")
+    pipe([(mx + 220 * cos(2 * pi * i / 40), my + 220 * sin(2 * pi * i / 40), -221) for i in range(40)], 3, "line", True)
+    for x, s in ((lx0, -1), (lx1, 1)): pipe([(x, my - 130, -222), (x, my - 130, -110), (x, my + 130, -110), (x, my + 130, -222)], 4, "line"); [pipe([(x, y, -110), (x + s * 70, y, -222)], 1, "line") for y in range(int(my) - 130, int(my) + 131, 20)]
     # jetty, wipeout, swan boats, flags
     box(840, -2300, -262, 960, -1500, -250, "planks"); [cyl(x, y, -420, -236, 7, "planks") for x in (846, 954) for y in range(-2290, -1500, 130)]; box(700, -2420, -262, 1100, -2300, -250, "planks"); rr = random.Random(5)
     for i in range(7): cyl(1240 + 95 * i, -2360 + 34 * ((i * 7) % 3), -420, -236 + 6 * (i % 3), 30, "white"); cyl(1240 + 95 * i, -2360 + 34 * ((i * 7) % 3), -236 + 6 * (i % 3), -230 + 6 * (i % 3), 32, "coral")
@@ -294,10 +298,8 @@ def outside():
     def swan(): lathe([(0, -6), (24, -4), (38, 6), (42, 16), (36, 17), (34, 8), (0, 2)], "white", n=20).scale = (1.5, 1, 1); pipe([(52, 0, 10), (66, 0, 34), (52, 0, 56), (58, 0, 76), (76, 0, 76)], 6, "white", kind="NURBS", r1=4); lathe([(0, 0), (4, 1), (0, 14)], "coral", (76, 0, 70), 8)
     sw = copies(swan); [sw(x, y, -288, a, 1.25) for x, y, a in ((620, -2050, 200), (560, -2260, 160), (700, -2540, 250), (-100, -2500, 30), (-500, -3600, 100))]
     # lookout rock and cable car
-    V = [((420 * (1 - .28 * (t / 10) ** 2) * (1 + .22 * noise.noise(Vector((cos(2 * pi * i / 40) * 1.6, sin(2 * pi * i / 40) * 1.6, t / 3))))) * cos(2 * pi * i / 40) + 300, (420 * (1 - .28 * (t / 10) ** 2) * (1 + .22 * noise.noise(Vector((cos(2 * pi * i / 40) * 1.6, sin(2 * pi * i / 40) * 1.6, t / 3))))) * sin(2 * pi * i / 40) - 4300, -420 + 67 * t) for t in range(11) for i in range(40)]; mesh(V + [(300, -4300, 256)], [(t * 40 + i, t * 40 + (i + 1) % 40, (t + 1) * 40 + (i + 1) % 40, (t + 1) * 40 + i) for t in range(10) for i in range(40)] + [(400 + i, 400 + (i + 1) % 40, 440) for i in range(40)], "granite")
-    for i in range(8): a = 2 * pi * i / 8; cyl(300 + 120 * cos(a), -4300 + 120 * sin(a), 250, 420, 9, "white")
-    lathe([(150, 420), (150, 440), (120, 445), (100, 490), (40, 535), (0, 545)], "dome", (300, -4300, 0), 32); [trees[i % 6](300 + 300 * cos(i * .9), -4300 + 300 * sin(i * .9), 170, i * 40, .9) for i in range(7) if i not in (1, 2)]
-    a, b = (-930, -830, 250), (240, -4160, 470); [pipe([tuple(a[k] + (b[k] - a[k]) * t + (d if k == 0 else 0) - (150 * 4 * t * (1 - t) if k == 2 else 0) for k in range(3)) for t in [i / 24 for i in range(25)]], 2.2, "rope") for d in (-30, 30)]; box(-1030, -900, -64, -850, -740, -50, "white"); [cyl(x, y, -64, 250, 8, "white") for x in (-1020, -860) for y in (-890, -750)]; mesh([(-1050, -920, 245), (-830, -920, 245), (-830, -720, 245), (-1050, -720, 245), (-940, -820, 330)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], "roof")
+    north(); pipe([(900, -1540 - 74 * i, -215 + 130 * sin(pi * i / 10)) for i in range(11)], 5, 'coral'); [T_(900, -1700 - 80 * i, -250) for i in range(7)]
+    a, b = (-930, -830, 250), (-180, -4420, 560); [pipe([tuple(a[k] + (b[k] - a[k]) * t + (d if k == 0 else 0) - (150 * 4 * t * (1 - t) if k == 2 else 0) for k in range(3)) for t in [i / 24 for i in range(25)]], 2.2, "rope") for d in (-30, 30)]; box(-1030, -900, -64, -850, -740, -50, "white"); [cyl(x, y, -64, 250, 8, "white") for x in (-1020, -860) for y in (-890, -750)]; mesh([(-1050, -920, 245), (-830, -920, 245), (-830, -720, 245), (-1050, -720, 245), (-940, -820, 330)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], "roof")
     for t, d in ((.3, -30), (.66, 30)): x, y, z = [a[k] + (b[k] - a[k]) * t + (d if k == 0 else 0) - (150 * 4 * t * (1 - t) if k == 2 else 0) for k in range(3)]; pipe([(x, y, z), (x, y, z - 60)], 3, "rope"); box(x - 46, y - 66, z - 160, x + 46, y + 66, z - 60, "coral", 0); box(x - 47, y - 56, z - 118, x + 47, y + 56, z - 78, "glass"); box(x - 50, y - 70, z - 66, x + 50, y + 70, z - 56, "white"); box(x - 48, y - 68, z - 122, x + 48, y + 68, z - 117, "white")
     # arrival court
     flat([(-700, 700), (900, 700), (1000, 2100), (-800, 2100)], -40, -4, "court"); lathe([(0, 10), (150, 10), (150, 26), (170, 26), (170, 0)], "white", (100, 1400, -4), 40); prop("covered_car", -350, 1250, -4, 70, 1.05); prop("covered_car", -420, 1560, -4, 110, 1.05); prop("covered_car", 560, 1700, -4, 10, 1.05)
@@ -320,26 +322,26 @@ def cave_shell(r, z0, h, m, seed, hole=None, sq=1.0, amp=.16, door=()):
             F.append((t * nn + i, t * nn + (i + 1) % nn, (t + 1) * nn + (i + 1) % nn, (t + 1) * nn + i))
     return mesh(V, F, m, True)
 def casino():
-    z = -560; cave_shell(930, z - 40, 520, "rock", 5, 190); cave_shell(800, z - 30, 470, "rock", 3, 168, door=((0, 9, 190), (210, 7, 170), (118, 8, 190))); lathe([(168, -10), (172, -60), (185, -130), (215, -165)], "brass", n=64); lathe([(0, 0), (800, 0)], "planks", (0, 0, z), 64); lathe([(300, 1), (560, 1)], "wine", (0, 0, z), 96)
-    for r in (303, 557): lathe([(r - 5, 2), (r + 5, 2)], "brass", (0, 0, z), 96)
+    z = -560; cave_shell(1130, z - 40, 520, "rock", 5, 190); cave_shell(1000, z - 30, 470, "rock", 3, 168, door=((0, 9, 190), (210, 7, 170), (118, 8, 190))); lathe([(168, -10), (172, -60), (185, -130), (215, -165)], "brass", n=64); lathe([(0, 0), (1000, 0)], "planks", (0, 0, z), 64); lathe([(300, 1), (760, 1)], "wine", (0, 0, z), 96)
+    for r in (303, 757): lathe([(r - 5, 2), (r + 5, 2)], "brass", (0, 0, z), 96)
     for i in range(24):        # the wheel people stand on
         a0, a1 = 2 * pi * i / 24, 2 * pi * (i + 1) / 24; flat([(95 * cos(a0), 95 * sin(a0)), (250 * cos(a0), 250 * sin(a0)), (250 * cos(a1), 250 * sin(a1)), (95 * cos(a1), 95 * sin(a1))], z, z + 16, "felt" if i == 0 else "red" if i % 2 else "dark"); pipe([(95 * cos(a0), 95 * sin(a0), z + 17), (250 * cos(a0), 250 * sin(a0), z + 17)], 1.3, "brass"); am = (a0 + a1) / 2; text(str((i * 7) % 24), 228 * cos(am), 228 * sin(am), z + 16.3, 22, "cream", math.degrees(am) - 90, False, .3)
     lathe([(250, 0), (272, 0), (272, 18), (250, 22)], "wood", (0, 0, z), 96); lathe([(251, 22), (256, 24), (256, 20)], "brass", (0, 0, z), 96); lathe([(0, 30), (30, 30), (95, 17), (95, 0)], "wood", (0, 0, z), 64); lathe([(0, 90), (7, 86), (4, 76), (10, 66), (5, 52), (14, 40), (30, 30)], "brass", (0, 0, z), 24); [pipe([(0, 0, z + 62), (44 * cos(a), 44 * sin(a), z + 62)], 3, "brass") for a in (0, pi / 2, pi, pi * 1.5)]
     def table(): lathe([(0, 30), (46, 30), (50, 33), (55, 32), (55, 27), (14, 25), (9, 4), (22, 0), (0, 0)], "wood", n=32).scale = (1.5, 1, 1); lathe([(0, 31), (47, 31)], "felt", n=32).scale = (1.5, 1, 1); r = random.Random(4); [cyl(r.uniform(-50, 50), r.uniform(-26, 26), 31, 31 + r.choice((2, 4, 7)), 2, r.choice(("red", "cream", "dark", "felt")), n=10) for i in range(22)]; [box(x - 2.5, y - 3.5, 31, x + 2.5, y + 3.5, 31.4, "cream", x * 9) for x, y in ((-30, 12), (-24, 10), (10, -20), (16, -21), (34, 14), (0, 4), (-8, 5))]
     tb = copies(table)
-    for a in (22, 62, 158, 196, 236, 284, 325): x, y = 430 * cos(rad(a)), 430 * sin(rad(a)); tb(x, y, z, a + 90); [prop("dining_chair_02", x + 96 * cos(rad(a + 90 + k)), y + 92 * sin(rad(a + 90 + k)), z, a + k - 90 + rnd.uniform(-20, 20) + 180, 1.1) for k in (0, 55, 180, 235)]; light("SPOT", x, y, z + 190, 700, "#ffe2b4", 5, (x, y, z), 78); lathe([(4, 26), (8, 24), (30, 4), (30, 0), (28, 4), (7, 22)], "felt", (x, y, z + 190), 24); cyl(x, y, z + 192, z + 200, 7, "glow"); pipe([(x, y, z + 214), (x, y, z + 400)], .8, "dark")
-    for i in range(11): a = 78 + 7.2 * i * .85; r = 640; x, y = r * cos(rad(a)), r * sin(rad(a)); box(x - 15, y - 43, z, x + 15, y + 43, z + 44, "wood", a); box(x - 20, y - 44, z + 44, x + 20, y + 44, z + 48, "black", a); pipe([(x - 22 * cos(rad(a)) - 40 * sin(rad(a)) * 0, y - 22 * sin(rad(a)), z + 8), (x - 22 * cos(rad(a)) + .1, y - 22 * sin(rad(a)), z + 8.1)], 2, "brass")
+    for a, rt in ((22, 440), (62, 440), (158, 440), (196, 440), (236, 440), (284, 440), (325, 440), (5, 690), (40, 690), (178, 690), (214, 690), (254, 690), (302, 690), (342, 690)): x, y = rt * cos(rad(a)), rt * sin(rad(a)); tb(x, y, z, a + 90); [prop("dining_chair_02", x + 96 * cos(rad(a + 90 + k)), y + 92 * sin(rad(a + 90 + k)), z, a + k - 90 + rnd.uniform(-20, 20) + 180, 1.1) for k in (0, 55, 180, 235)]; light("SPOT", x, y, z + 190, 700, "#ffe2b4", 5, (x, y, z), 78); lathe([(4, 26), (8, 24), (30, 4), (30, 0), (28, 4), (7, 22)], "felt", (x, y, z + 190), 24); cyl(x, y, z + 192, z + 200, 7, "glow"); pipe([(x, y, z + 214), (x, y, z + 400)], .8, "dark")
+    for i in range(11): a = 78 + 7.2 * i * .85; r = 850; x, y = r * cos(rad(a)), r * sin(rad(a)); box(x - 15, y - 47, z, x + 15, y + 47, z + 44, "wood", a); box(x - 20, y - 48, z + 44, x + 20, y + 48, z + 48, "black", a); pipe([(x - 22 * cos(rad(a)) - 40 * sin(rad(a)) * 0, y - 22 * sin(rad(a)), z + 8), (x - 22 * cos(rad(a)) + .1, y - 22 * sin(rad(a)), z + 8.1)], 2, "brass")
     for k in range(3):
-        for i in range(44): a = 80 + 1.25 * i; r = 712; cyl(r * cos(rad(a)), r * sin(rad(a)), z + 62 + 30 * k, z + 76 + 30 * k, 3, ("felt", "wine", "brass", "seapaint", "glass")[(i * 7 + k) % 5], n=8); cyl(r * cos(rad(a)), r * sin(rad(a)), z + 76 + 30 * k, z + 84 + 30 * k, 1.2, "dark", n=6)
-        pipe([(712 * cos(rad(a)), 712 * sin(rad(a)), z + 60 + 30 * k) for a in range(78, 138, 3)], 3.4, "wood"); light("AREA", 690 * cos(rad(107)), 690 * sin(rad(107)), z + 170, 500, "#ffb868", 120, (720 * cos(rad(107)), 720 * sin(rad(107)), z + 60))
+        for i in range(44): a = 80 + 1.25 * i; r = 920; cyl(r * cos(rad(a)), r * sin(rad(a)), z + 62 + 30 * k, z + 76 + 30 * k, 3, ("felt", "wine", "brass", "seapaint", "glass")[(i * 7 + k) % 5], n=8); cyl(r * cos(rad(a)), r * sin(rad(a)), z + 76 + 30 * k, z + 84 + 30 * k, 1.2, "dark", n=6)
+        pipe([(920 * cos(rad(a)), 920 * sin(rad(a)), z + 60 + 30 * k) for a in range(78, 138, 3)], 3.4, "wood"); light("AREA", 890 * cos(rad(107)), 890 * sin(rad(107)), z + 170, 500, "#ffb868", 120, (920 * cos(rad(107)), 920 * sin(rad(107)), z + 60))
     for i in range(7):        # festoon lights
-        a = 2 * pi * i / 7 + .2; p = [Vector((210 * cos(a), 210 * sin(a), -150)), Vector((690 * cos(a + .25), 690 * sin(a + .25), -230))]; q = [p[0].lerp(p[1], t / 16) + Vector((0, 0, -90 * 4 * (t / 16) * (1 - t / 16))) for t in range(17)]; pipe([tuple(v) for v in q], .9, "dark"); [lathe([(0, -7), (3, -5), (3.6, -1), (1.5, 3), (0, 3)], "glow", tuple(v), 8) for v in q[1:16]]
-    x = 742; lathe([(0, 0), (20, 0), (20, 6), (74, 6), (84, 0), (84, -14), (0, -14)], "steel", n=48).matrix_world = Matrix.Translation(Vector((x - 40, 0, z + 92)) * S) @ Matrix.Rotation(rad(-90), 4, "Y"); [pipe([(x - 58, 0, z + 92), (x - 58, 34 * cos(a), z + 92 + 34 * sin(a))], 3, "brass") for a in [2 * pi * i / 5 for i in range(5)]]; pipe([(x - 58, 34 * cos(2 * pi * i / 30), z + 92 + 34 * sin(2 * pi * i / 30)) for i in range(30)], 3, "brass", True)
+        a = 2 * pi * i / 7 + .2; p = [Vector((210 * cos(a), 210 * sin(a), -150)), Vector((860 * cos(a + .25), 860 * sin(a + .25), -250))]; q = [p[0].lerp(p[1], t / 16) + Vector((0, 0, -90 * 4 * (t / 16) * (1 - t / 16))) for t in range(17)]; pipe([tuple(v) for v in q], .9, "dark"); [lathe([(0, -7), (3, -5), (3.6, -1), (1.5, 3), (0, 3)], "glow", tuple(v), 8) for v in q[1:16]]
+    x = 945; lathe([(0, 0), (20, 0), (20, 6), (74, 6), (84, 0), (84, -14), (0, -14)], "steel", n=48).matrix_world = Matrix.Translation(Vector((x - 40, 0, z + 92)) * S) @ Matrix.Rotation(rad(-90), 4, "Y"); [pipe([(x - 58, 0, z + 92), (x - 58, 34 * cos(a), z + 92 + 34 * sin(a))], 3, "brass") for a in [2 * pi * i / 5 for i in range(5)]]; pipe([(x - 58, 34 * cos(2 * pi * i / 30), z + 92 + 34 * sin(2 * pi * i / 30)) for i in range(30)], 3, "brass", True)
     light("SPOT", 0, 0, -12, 42000, "#fff0cf", 60, (0, 0, z), 46, .35)
-    for a, c in ((210, "#ffb070"), (118, "#ffd9a0"), (300, "#ff9a5a"), (20, "#ffc080"), (255, "#ffb880"), (160, "#ffcf98")): light("POINT", 600 * cos(rad(a)), 600 * sin(rad(a)), z + 190, 700, c, 12)
+    for a, c in ((210, "#ffb070"), (118, "#ffd9a0"), (300, "#ff9a5a"), (20, "#ffc080"), (255, "#ffb880"), (160, "#ffcf98")): light("POINT", 760 * cos(rad(a)), 760 * sin(rad(a)), z + 190, 1100, c, 12)
     for i in range(9): a = 2 * pi * (i + .5) / 24 * 2.6; T_(170 * cos(a), 170 * sin(a), z + 16)
     for p in ((-330, -330, z), (360, 350, z), (-500, 60, z)): CT_(*p)
-    for i in range(5): T_(590 * cos(rad(84 + 11 * i)), 590 * sin(rad(84 + 11 * i)), z)
+    for i in range(5): T_(790 * cos(rad(84 + 11 * i)), 790 * sin(rad(84 + 11 * i)), z)
     prop("wooden_barrels_01", 0, 0, -3000) if 0 else None
 def cave():
     global T; keep = T; cx, cy, z = 290, -1390, -288; T = Matrix.Translation((cx, cy, 0)); cave_shell(640, z - 120, 480, "rockwet", 11, None, .85, .2, door=((270, 30, 420),)); W0 = mesh([(-9000, -30000, z), (9000, -30000, z), (700, 560, z), (-700, 560, z)], [(0, 1, 2, 3)], "water"); dry = bpy.data.collections.new("dry"); dry.objects.link(W0); dry.collection_objects[0].light_linking.link_state = "EXCLUDE"; mesh([(-700, -600, z - 90), (700, -600, z - 90), (700, 560, z - 90), (-700, 560, z - 90)], [(0, 1, 2, 3)], "rockwet")
@@ -372,18 +374,20 @@ def boiler():
     for x in (-2270, -1850, -1430): pipe([(x, 200, z + 250), (x, 200, z + 40), (x + 60, 200, z + 40)], 9, "steel")
     T_(-2270, 0, z); T_(-1860, -20, z); T_(-1400, 30, z); CT_(-1090, 60, z); light("AREA", -1880, -60, -160, 9000, "#ffd0a0", 900)
 def cut():        # the earth, cut open from west to east
-    hole = [(-168, -2)] + [(-745 * cos(a) ** .55, -560 + 400 * sin(a) ** .8) for a in [pi / 2 * i / 30 for i in range(28, -1, -1)]] + [(745 * cos(a) ** .55, -560 + 400 * sin(a) ** .8) for a in [pi / 2 * i / 30 for i in range(0, 29)]] + [(168, -2)]
-    X0, X1 = -3250, 1450; o = flat([(X0, -760), (X1, -760), (X1, -2), (168, -2)] + hole[::-1][1:-1] + [(-168, -2), (-1216, -2), (-1216, -100), (-2424, -100), (-2424, -2), (X0, -2)], 0, 2, "soil", [R(-2758, -478, -1002, -152)]); o.matrix_world = Matrix.Translation(Vector((0, -97, 0)) * S) @ Matrix.Rotation(rad(90), 4, "X")
+    hole = [(-168, -2)] + [(-925 * cos(a) ** .55, -560 + 400 * sin(a) ** .8) for a in [pi / 2 * i / 30 for i in range(29, -1, -1)]] + [(925 * cos(a) ** .55, -560 + 400 * sin(a) ** .8) for a in [pi / 2 * i / 30 for i in range(0, 30)]] + [(168, -2)]
+    big = [(1250 + 1180 * cos(a) ** .55 * s, -2130 + 1230 * sin(a) ** .8) for s, rg in ((-1, range(30, -1, -1)), (1, range(0, 30))) for a in [pi / 2 * i / 30 for i in rg]]
+    X0, X1 = -3700, 3300; o = flat([(X0, -2600), (X1, -2600), (X1, -2), (168, -2)] + hole[::-1][1:-1] + [(-168, -2), (-1216, -2), (-1216, -100), (-2424, -100), (-2424, -2), (X0, -2)], 0, 2, "soil", [R(-2758, -478, -1002, -152), R(-1320, -996, -1180, -490), [(-1700, -1500), (-300, -1500), (-300, -1130), (-420, -1000), (-1580, -1000), (-1700, -1130)], R(-2710, -2590, -1890, -1210), big, R(-294, -1500, 30, -1330)]); o.matrix_world = Matrix.Translation(Vector((0, -97, 0)) * S) @ Matrix.Rotation(rad(90), 4, "X"); minecut(); pillars(True); box(-300, -95, -1510, 30, 120, -1500, "planks"); box(-300, 120, -1510, 30, 130, -1320, "minerock"); light("POINT", -130, 0, -1380, 300, "#ffc98a", 10)
     light("AREA", -1880, -60, 540, 5200, "#fff4e0", 900); light("AREA", 0, -60, 1000, 5200, "#fff4e0", 400); light("POINT", -720, 0, 320, 300, "#ffe2b0", 20); light("AREA", 0, 60, -170, 5000, "#ffd9a0", 500); M["soil"].node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (.055, .032, .02, 1); M["soil"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 1; light("SPOT", 0, 0, 1075, 60000, "#fff0cf", 50, (0, 0, -560), 17, .25)
 # ================================================================ build what the wanted pictures need
-if "outside" in WANT or "air" in WANT or inside & {"hall", "baths", "salon"}: outside()
-if "outside" in WANT or "air" in WANT or inside & {"hall", "baths", "salon"}: hall(); dome(); baths(); rooms_block(); salon()
+if OUT_: outside()
+if OUT_: hall(); dome(); baths(); rooms_block(); salon()
 if "salon" in WANT: salon_inside()
 if "casino" in WANT: casino()
 if "cut" in WANT: hall(); dome(); baths(); casino(); boiler(); cut()
 if "cave" in WANT: cave()
+if "mine" in WANT: pillars()
 # ================================================================ camera, sun, render
-VIEWS = dict(outside=((-2100, -4150, 60), (620, -500, 330), 23, 1.05), air=((-3300, -4700, 2700), (350, -900, -60), 27, 1.0), hall=((-70, -490, 84), (20, 60, 300), 14.5, 1.35), cut=((-900, -100, 420), (-900, 400, 420), 50, 1.35), baths=((-2790, -490, 150), (-1500, 130, 120), 19, 1.3), casino=((-575, -430, -400), (130, 90, -440), 17, 1.5), cave=((470, -930, -172), (170, -1560, -222), 18, 1.35), salon=((*E(1420, -640), 130), (*E(2700, 130), 190), 18, 1.5))
+VIEWS = dict(station=((-905, 3330, 175), (-2400, 3230, 70), 19, 1.1), outside=((-2100, -4150, 60), (620, -500, 330), 23, 1.05), air=((-4700, -7900, 5000), (-250, 250, -900), 27, 1.0), north=((2600, 250, 1500), (-900, 4300, -300), 20, 1.0), mine=((175, -215, -1385), (1400, 190, -1560), 17, 1.4), hall=((-70, -490, 84), (20, 60, 300), 14.5, 1.35), cut=((-250, -100, -340), (-250, 400, -340), 50, 1.35), baths=((-2790, -490, 150), (-1500, 130, 120), 19, 1.3), casino=((-540, -590, -385), (60, 130, -462), 17, 1.5), cave=((470, -930, -172), (170, -1560, -222), 18, 1.35), salon=((*E(1420, -640), 130), (*E(2700, 130), 190), 18, 1.5))
 W_ = bpy.data.worlds.new("w"); SC.world = W_; W_.use_nodes = True; n = W_.node_tree.nodes; l = W_.node_tree.links; hdr = glob.glob(f"{CACHE}/*puresky*.hdr")
 e = n.new("ShaderNodeTexEnvironment"); e.image = bpy.data.images.load(hdr[0]); co = n.new("ShaderNodeTexCoord"); mp = n.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value = (0, 0, rad(150)); l.new(co.outputs["Generated"], mp.inputs[0]); l.new(mp.outputs[0], e.inputs[0]); l.new(e.outputs[0], n["Background"].inputs[0])
 sun = bpy.data.lights.new("sun", "SUN"); sun.angle = rad(.9); so = bpy.data.objects.new("sun", sun); SC.collection.objects.link(so); so.matrix_world = Vector((.62, .58, -.56)).to_track_quat("-Z", "Y").to_matrix().to_4x4()
@@ -393,10 +397,11 @@ R_ = SC.render; R_.engine = "CYCLES"; SC.cycles.samples = SAMPLES; SC.cycles.use
 SC.view_settings.view_transform = "AgX"; SC.view_settings.look = "AgX - Medium High Contrast"; R_.resolution_x = WIDTH; R_.resolution_y = WIDTH * 9 // 16; R_.image_settings.file_format = "JPEG"; R_.image_settings.quality = 90
 for v in WANT:
     p, q, lens, ex = VIEWS[v]; c = bpy.data.cameras.new("c"); c.lens = lens; c.clip_end = 3000; c.clip_start = .05
-    if v == "cut": c.type = "ORTHO"; c.ortho_scale = 4500 * S; c.clip_start = .01
+    if v == "cut": c.type = "ORTHO"; c.ortho_scale = 6500 * S; c.clip_start = .01
     o = bpy.data.objects.new("c", c); SC.collection.objects.link(o); d = Vector(q) - Vector(p); o.matrix_world = Matrix.Translation(Vector(p) * S) @ d.to_track_quat("-Z", "Y").to_matrix().to_4x4(); SC.camera = o; SC.view_settings.exposure = math.log2(ex); tmp = []
-    n["Background"].inputs[1].default_value = {"casino": .02, "cave": .4, "cut": .9}.get(v, 1.0); sun.energy = {"casino": 0, "cave": 2}.get(v, 4.5); sun.color = (1, .86, .68)
+    n["Background"].inputs[1].default_value = {"casino": .02, "mine": .02, "cave": .4, "cut": .9}.get(v, 1.0); sun.energy = {"casino": 0, "mine": 0, "cave": 2}.get(v, 4.5); sun.color = (1, .86, .68)
     if v == "hall": tmp = [light("SPOT", 0, 0, 1075, 26000, "#fff0cf", 50, (-40, -60, 0), 20, .25), fog((-560, -560, 1), (560, 560, 1040), .006), light("AREA", 0, 0, 1000, 9000, "#fff2dc", 220), *[light("POINT", 430 * cos(a), 430 * sin(a), 420, 900, "#ffe4bd", 30) for a in (.3, 1.4, 2.5, 3.6, 4.5, 5.5)]]
-    if v == "casino": tmp = [fog((-700, -700, -559), (700, 700, -140), .006)]
+    if v == "casino": tmp = [fog((-900, -900, -559), (900, 900, -140), .005)]
     if v == "cave": tmp = [fog((-400, -2000, -287), (950, -850, 60), .005)]
+    for h in HAZE: h.inputs["From Min"].default_value, h.inputs["From Max"].default_value = (240, 1100) if v == "air" else (60, 650)
     R_.filepath = os.path.join(OUT, v + ".jpg"); bpy.ops.render.render(write_still=True); print("PICTURE", v, flush=True); [bpy.data.objects.remove(t) for t in tmp]
