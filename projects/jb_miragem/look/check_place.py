@@ -27,13 +27,16 @@ def flicker(F, least=14, near=.12):
         L.sort(key=lambda f: f[0])
         for j, f in enumerate(L):
             for g in L[j + 1:]:
-                if g[0] - f[0] > near: break
+                if g[0] - f[0] > (near if abs(f[4][f[5]]) > .9999 and abs(g[4][f[5]]) > .9999 else near + 60): break        # sloped faces: nearly the same direction, far from the middle of the map, so the real distance comes below
                 if f[2] == g[2] or f[6] >= g[7] or g[6] >= f[7] or f[8] >= g[9] or g[8] >= f[9]: continue
                 C = clip(f[3], g[3]); A = area(C) / abs(f[4][f[5]]) if C else 0
                 if A < least: continue
-                c = [sum(p[k] for p in C) / len(C) for k in (0, 1)]; w = [0., 0., 0.]; u, v = [k for k in range(3) if k != f[5]]; w[u], w[v] = c; w[f[5]] = (f[0] - f[4][u] * c[0] - f[4][v] * c[1]) / f[4][f[5]]; out.append((A, f[1], g[1], f[2], g[2], w, f[4]))
+                c = [sum(p[k] for p in C) / len(C) for k in (0, 1)]; w = [0., 0., 0.]; u, v = [k for k in range(3) if k != f[5]]; w[u], w[v] = c; depth = lambda q: (q[0] - q[4][u] * c[0] - q[4][v] * c[1]) / q[4][f[5]]; w[f[5]] = depth(f)
+                if abs(depth(g) - depth(f)) * abs(f[4][f[5]]) > near: continue
+                out.append((A, f[1], g[1], f[2], g[2], w, f[4]))
     return out
 def main():
+    preview.seat()
     A = sys.argv[1:]; box = None; show = 40; t0 = time.time()
     for o in ("--box", "--all"):
         if o in A: i = A.index(o); v = A[i + 1]; del A[i:i + 2]; box, show = ([float(x) for x in v.split()], show) if o == "--box" else (box, int(v))
@@ -120,6 +123,8 @@ def main():
         if buried(w, N): continue        # a back on the wall, a foot on the floor: nobody sees it
         if mine(obj[a][2]) or mine(obj[b][2]): bad.append(("FLICKERS", f"{os.path.basename(m)[:-5]} and {os.path.basename(n)[:-5]}, {A_:.0f} square units", w, 50))
     is_ok = lambda b: any(f.replace(": ", " ") in f"{b[0]} {b[1]}" for f in fine); ok = [b for b in bad if is_ok(b)]; bad = [b for b in bad if not is_ok(b)]; C = collections.Counter(b[0] for b in bad); print(f"{area}: {len(obj)} parts, {len(bad)} PLACES TO LOOK AT {dict(C)}, {len(ok)} are fine as they are, {time.time() - t0:.0f} s")
+    Q = collections.defaultdict(list); [Q[b[1].split(",")[0]].append(b) for b in bad if b[0] == "FLICKERS"]
+    if C["FLICKERS"] > 20: [print(f"  {len(L)} x {pair}, biggest {max(float(b[1].split(',')[1].split()[0]) for b in L):.0f}, one at {' '.join(str(round(v)) for v in L[0][2])}") for pair, L in sorted(Q.items(), key=lambda t: -len(t[1]))[:25]]
     for kind in C:
         L = [b for b in bad if b[0] == kind]; L.sort(key=lambda b: -b[3]); [print(f"  {kind}: {b[1]} at {b[2][0]:.0f} {b[2][1]:.0f} {b[2][2]:.0f}  {view(b[2], b[3])}") for b in L[:max(6, show // len(C))]]; (print(f"  {kind}: ... {len(L) - max(6, show // len(C))} more") if len(L) > max(6, show // len(C)) else None)
 if __name__ == "__main__": main()

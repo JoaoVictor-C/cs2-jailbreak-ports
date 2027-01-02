@@ -7,7 +7,15 @@ from shapely.geometry import LineString, Point, Polygon, box as rect
 from shapely.ops import unary_union
 from kit import *
 BOX = ((-16000, -16000, -800), (16000, 16000, 7000))
-VIEWS = {"court": (700, 1250, 64, -8, 100), "terrace": (-300, -700, 0, -4, -50), "lake": (-700, -1900, -160, -6, 215), "north": (2150, 4560, 64, -8, 60), "cable": (-400, -2900, 300, 2, -62), "lawn": (-3400, -1700, -160, -8, 120), "west": (-2950, 1500, 64, -4, 190), "air": (1500, -1500, 3600, 24, 130)}
+FINE = ["treeline_02 is inside treeline_02",        # hills of trees that make one forest: they have to grow into each other
+    "IN THE WALL treeline_02",        # their backs stand in the wall of the gray world and in the slope, only the crowns look out
+    "horizon_cliff and rock, 17 square units",        # foot of the cliff, 240 under the lawn: nobody sees it
+    *(f"{p} is inside" for p in ("banana_plant_02", "generic_leaf_plant_1", "taro_leaf_plant_2", "mall_grass_bush01", "tall_zebra_grass_01", "mall_bigleaves_plant01_medium", "flower_violet_2", "ground_tall_plant_flowers_01b")), "IN THE WALL generic_leaf_plant_1",        # bushes and flowers of one group: leaves between leaves
+    *(f"{a} is inside {b}" for a in ("horizon_horizon_tree_gold", "horizon_horizon_tree_rose", "acacia01_leaves", "mall_tree_large01", "tree_small_beech_01", "tree_small_beech_05") for b in ("treeline_02", "horizon_horizon_tree_gold", "horizon_horizon_tree_rose", "acacia01_leaves", "mall_tree_large01", "tree_small_beech_01", "tree_small_beech_05")),        # only the crowns meet: garden() and shore_woods() keep the trunks 190 apart
+    "IN THE WALL horizon_horizon_tree", "IN THE WALL acacia01_leaves",        # the row at the foot of the cliff: twigs that touch the rock (looked at all: no tree in a house)
+    "run through acacia01_leaves",        # a tree like the others, far away on the shore
+    "run through facade (26 x 26 x 82)"]        # chimneys on the roofs of the fishing town, on the far shore
+VIEWS = {"foot": (-4300, -5500, -60, 2, 216), "wall": (5150, 5400, 64, 2, 40), "corner": (4700, -900, -120, 0, 20), "lowwall": (-5200, -1300, -160, 4, 190), "court": (700, 1250, 64, -8, 100), "terrace": (-300, -700, 0, -4, -50), "lake": (-700, -1900, -160, -6, 215), "north": (2150, 4560, 64, -8, 60), "cable": (-400, -2900, 300, 2, -62), "lawn": (-3400, -1700, -160, -8, 120), "west": (-2950, 1500, 64, -4, 190), "air": (1500, -1500, 3600, 24, 130)}
 T = mats.T
 MATERIALS = dict(
     horizon_cliff=T("cliff_side", "#857c6c", 760, 2048, contrast=.9, keep=.18), horizon_shore=T("worn_rock_natural_01", "#857f75", 500, 2048, contrast=1.3),
@@ -39,7 +47,7 @@ def ground(x, y):
         w = shore(x, y)
         if w < 30: return 812 if d > -5 else -760
         t = (d + w) / w; n = 26 * lump(x, y, 160, 3)
-        return -430 + 190 * max(-1, t / .18) if t < .18 else -240 + 280 * max(0, (t - .18) / .42) ** 1.1 * (t < .6) + (280 * (t >= .6)) + 772 * max(0, (t - .6) / .4) ** 1.2 + n * soft((t - .18) * 5) * soft((1 - t) * 6)
+        return -430 + 190 * max(-1, t / .18) if t < .18 else -240 + 280 * max(0, (t - .18) / .42) ** 1.1 * (t < .6) + (280 * (t >= .6)) + 772 * max(0, (t - .6) / .4) ** 1.2 + n * soft((t - .28) * 5) * soft((1 - t) * 6)
     low = soft(1 - abs(math.degrees(math.atan2(y + 800, x)) + 47) / 14)        # a gap behind the chapel
     top = dict(zip((1500, 4300, 7700), (1330 + 330 * wave(s, 1, (9000, 1), (3700, .8), (1500, .3)) - 250 * low, 2250 + 600 * wave(s, 2, (11000, 1), (4300, .7), (1700, .3)) - 900 * low, 3300 + 800 * wave(s, 3, (14000, 1), (5100, .8), (2300, .4)) - 1100 * low)))
     for (a, h), (b, g) in zip(RIDGE, RIDGE[1:]):
@@ -104,12 +112,12 @@ def land(k):
         x = 1 if p[0] < X0 + 1 else -1 if p[0] > X1 - 1 else 0; y = 1 if p[1] < Y0 + 1 else 0; f = 1100
         sx = x or soft((X0 + f - p[0]) / f) * 1. or -soft((p[0] - X1 + f) / f); sy = y or soft((Y0 + f - p[1]) / f); return (sx, sy)
     S = []
-    for t in (0, .06, .13, .2, .28, .36, .44, .52, .6, .68, .75, .82, .9, 1):
+    for t in (0, .06, .13, .2, .28, .36, .44, .5, .576, .656, .72, .8, .9, 1):
         row = []
         for i in I: p = R[i]; v = inner(p); w = max(40, shore(p[0] + 30 * v[0], p[1] + 30 * v[1])) * 1.25; x, y = p[0] + v[0] * w * t, p[1] + v[1] * w * t; row.append((x, y, 812. if t == 0 else max(-480., ground(x, y))))
         S.append(row)
-    Q = [[(x, y, -700.) for x, y, z in r] for r in S]
-    skin(k, S, Q, lambda c, n: 2 if c[2] < -222 else 1 if lump(c[0], c[1], 330, 4) > .42 or n[2] < .3 else 0, ["horizon_green1", "horizon_shore", "sand"], lambda j, i: ((I[i] - I[0]) * 230. if I[i] >= I[0] else (I[i] + len(R) - I[0]) * 230., j * 110.), lambda p: (0, 0, 1))
+    Q = [[(x, y, -700.) for x, y, z in r] for r in S]; V = [[0.] * len(I)]; [V.append([v + math.dist(a, b) for v, a, b in zip(V[-1], p, q)]) for p, q in zip(S, S[1:])]        # pictures as long as the slope
+    skin(k, S, Q, lambda c, n: 2 if c[2] < -221.5 else 1 if n[2] < .2 else 0, ["horizon_green1", "horizon_cliff", "sand"], lambda j, i: ((I[i] - I[0]) * 230. if I[i] >= I[0] else (I[i] + len(R) - I[0]) * 230., V[j][i]), lambda p: (0, 0, 1))
 # ================================================================ the cliff on land: flat where people can touch the wall, rough and hanging over above their heads
 def cliff(k):
     P = [(X1, 300), (X1, Y1), (X0, Y1), (X0, -3330)]; S = []
@@ -157,7 +165,8 @@ DOMES = [        # x, y, top, radius x, y, kind, more. Two or three together mak
 HILL = "models/props/de_nuke/hr_nuke/foliage/treeline_02"        # 7678 wide, 1424 deep, 1480 high, looks to -y
 def forest(k, x, y, size, yaw, sink=60):
     """x, y = the middle of its front line. It stands as deep as the lowest ground under this line"""
-    a = math.radians(yaw); u, v = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a)); z = min((h for h in (height(x + u[0] * 2900 * size * c + v[0] * 30, y + u[1] * 2900 * size * c + v[1] * 30, 9e9) for c in (-1, -.5, 0, .5, 1)) if h < 9e8), default=800); z = max(z, -300); k.prop(HILL, x + v[0] * 700 * size, y + v[1] * 700 * size, z - sink * size, yaw, size)
+    a = math.radians(yaw); u, v = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a)); wet = outside(x, y) < 5; H = [height(x + u[0] * 3800 * size * c + v[0] * 20, y + u[1] * 3800 * size * c + v[1] * 20, -300 if wet else 9e9) for c in np.linspace(-1, 1, 17)]; z = max(-300, min((h for h in H if h < 9e8), default=800))        # on the lake: no land there = water
+    k.prop(HILL, x + v[0] * 700 * size, y + v[1] * 700 * size, z - sink * size, yaw, size)
 def forests(k):
     R = random.Random(7)
     for row, (d, size, step) in enumerate(((8, .58, 2350), (900, .8, 3600), (3400, 1.15, 5600))):
@@ -165,7 +174,15 @@ def forests(k):
         for i in range(n):
             s = (i + .3 * R.uniform(-1, 1) + row * .4) % n / n * L.length; p = L.interpolate(s); q = L.interpolate((s + 50) % L.length); forest(k, p.x, p.y, size * R.uniform(.85, 1.2), math.degrees(math.atan2(q.y - p.y, q.x - p.x)) + 180 + R.uniform(-9, 9))
     # lake: two rows on the shore, the first with its foot in the water
-    for x, y, z, a in ((-4880, -5000, .42, 86), (-5350, -5500, .46, 95), (-5050, -6200, .5, 128), (-3300, -6230, .44, 180), (-1900, -6550, .4, 182), (400, -6620, .36, 180), (2300, -6200, .42, 184), (-3900, -6700, .46, 176), (1500, -6700, .46, 180), (3000, -6650, .4, 178), (4950, -1750, .36, 276), (5330, -2300, .4, 270), (5400, -700, .3, 272), (5300, -3900, .42, 270)): forest(k, x, y, z, a, 40)
+    for x, y, z, a in ((-4880, -5400, .3, 86), (-5350, -5500, .46, 95), (-5050, -6200, .5, 128), (-3300, -6230, .44, 180), (-1900, -6550, .4, 182), (400, -6620, .36, 180), (2300, -6200, .42, 184), (-3900, -6700, .46, 176), (1500, -6700, .46, 180), (3000, -6650, .4, 178), (4950, -1950, .24, 276), (5330, -2450, .26, 270), (5470, -950, .2, 272), (5300, -3900, .3, 270)): forest(k, x, y, z, a, 40)
+def shore_woods(k):
+    """the steep upper half of the shore is forest, and on the lower half stand single trees with the foot in the slope"""
+    for x, y, yaw, size in ((X0, -5750, 90, .33), (-4200, Y0, 180, .46), (-1700, Y0, 180, .42), (900, Y0, 180, .42), (3300, Y0, 180, .46), (X1, -6300, 262, .3), (X1, -2250, 270, .26)):
+        a = math.radians(yaw); v = (math.sin(a), -math.cos(a)); w = max(shore(x + v[0] * 30, y + v[1] * 30), 200) * .5; forest(k, x + v[0] * w, y + v[1] * w, size, yaw, 90)
+    R = random.Random(31); L = LineString([(X0 + 2, -3700), (X0 + 2, Y0 + 2), (X1 - 2, Y0 + 2), (X1 - 2, -900)]); s = 100; used = []        # the single trees
+    while s < L.length:
+        p, q = L.interpolate(s), L.interpolate(s + 5); v = (-(q.y - p.y) / 5, (q.x - p.x) / 5); w = shore(p.x + v[0] * 30, p.y + v[1] * 30) * R.uniform(.5, .88); c = (p.x + v[0] * w, p.y + v[1] * w); h = [height(c[0] + a, c[1] + b) for a in (-14, 14) for b in (-14, 14)]; s += R.uniform(230, 420)
+        if min(h) > -215 and max(h) < 500 and math.dist(c, ROCK) > 1150 and all(math.dist(c, u) > 250 for u in HOUSES) and all(math.dist(c, u) > 210 for u in used): used.append(c); tree(k, R, *c, min(h) - 4, 1.15)
 # ================================================================ the one thing: the chapel, and the town below it
 class Lot:
     """many closed bodies as one mesh, built in their own directions: u = along the front, v = out of the front"""
@@ -187,7 +204,7 @@ def church(k):
     z = height(ROCK[0] + 60, ROCK[1] + 40) + 14; L = Lot(k, *ROCK, z, LOOK, 1.35); arch = lambda u, w, z0, zs, n=8: [(u - w, z0), (u + w, z0), *[(u + w * math.cos(math.pi * i / n), zs + w * math.sin(math.pi * i / n)) for i in range(n + 1)]]
     L.box(-330, 250, -470, 210, -260, 0, "blocks", "flags"); L.box(-337, 257, -477, 217, .6, 12, "white"); L.box(-322, 242, -462, 202, 12.5, 13.5, "flags")        # the terrace it stands on, down into the rock
     L.box(-130, 130, -430, -41, 13.5, 262, "facade"); L.body([(-150, 262), (150, 262), (0, 372)], -442, -41, "roof_clay")        # nave
-    for s in (-1, 1): L.box(s * 131, s * 190, -400, -120, 13.5, 130, "facade"); L.body([(s * 131, 130), (s * 200, 130), (s * 131, 168)], -408, -112, "roof_clay"); [L.body(arch(s * 1, 1, 0, 1), 0, 1, "ink") if False else L.box(s * 190, s * 192, v - 16, v + 16, 50, 100, "ink") for v in (-340, -260, -180)]
+    for s in (-1, 1): L.box(s * 131, s * 190, -400, -120 if s > 0 else -135.5, 13.5, 130, "facade"); L.body([(s * 131, 130), (s * 200, 130), (s * 131, 168)], -408, -112 if s > 0 else -128, "roof_clay"); [L.body(arch(s * 1, 1, 0, 1), 0, 1, "ink") if False else L.box(s * 190, s * 192, v - 16, v + 16, 50, 100, "ink") for v in (-340, -260, -180)]
     curve = lambda s: [(s * 158, 268), (s * 152, 292), (s * 128, 302), (s * 100, 312), (s * 86, 336), (s * 80, 366), (s * 60, 374), (s * 52, 398), (s * 28, 420)]; L.body([(-158, 13.5), (158, 13.5), *curve(1), (0, 428), *curve(-1)[::-1]], -40, 0, "white")        # the front with its curls
     for u in (-146, 146, -58, 58): L.box(u - 10, u + 10, .5, 7, 13.5, 262, "rose" if False else "blocks")
     L.box(-164, 164, .5, 12, 262.5, 274, "blocks"); L.body(arch(0, 40, 14, 130), .5, 4, "blocks"); L.body(arch(0, 31, 14, 124), 4.5, 7, "planks_sea"); L.body([(26 * math.cos(math.pi * i / 8), 222 + 26 * math.sin(math.pi * i / 8)) for i in range(16)], .5, 4, "blocks"); L.body([(19 * math.cos(math.pi * i / 8), 222 + 19 * math.sin(math.pi * i / 8)) for i in range(16)], 4.5, 6, "azulejo_sea")
@@ -206,6 +223,7 @@ def church(k):
         if h < -284: last = (p.x, p.y); break
         a = math.atan2(q.y - p.y, q.x - p.x); c, e = math.cos(a), math.sin(a); S.body([(p.y + u * e + v * c, p.x + u * c - v * e) for u, v in ((-22.5, -46), (22.5, -46), (22.5, 46), (-22.5, 46))], h - 190, h + 9, "white", flat=True)
     S.done()
+HOUSES = []
 def town(k):
     """some white houses of fishermen on the slope, each one a bit turned, all look at the water"""
     R = random.Random(12); H = []; n = 0; L = None
@@ -215,7 +233,7 @@ def town(k):
             x = next((x for x in range(3700, 5600, 20) if height(x, y) > -232), None)
             if x is None: y += step; continue
             x += 60 + d + R.uniform(-40, 40); w, t, h = R.uniform(210, 290), R.uniform(170, 220), R.choice((120, 130, 215, 125)); yaw = 180 + R.uniform(-14, 14); c = [height(x + a, y + b) for a in (-t / 2, t / 2) for b in (-w / 2, w / 2)]
-            if max(c) - min(c) < 330 and math.dist((x, y), ROCK) > 1150: z = min(c) + (max(c) - min(c)) * .55; house_(k, x, y, z, yaw, w, t, h, max(c) - min(c) + 60, R); n += 1
+            if max(c) - min(c) < 330 and math.dist((x, y), ROCK) > 1150: HOUSES.append((x, y)); z = min(c) + (max(c) - min(c)) * .55; house_(k, x, y, z, yaw, w, t, h, max(c) - min(c) + 60, R); n += 1
             y += step * R.uniform(.9, 1.35)
     # the pier and two boats
     y = -3900; x0 = next(x for x in range(3700, 5600, 20) if height(x, y) > -250); L = Lot(k, x0 + 60, y, -262, 180); L.box(-30, 30, 0, 560, -8, 0, "deck"); [L.box(u - 5, u + 5, v, v + 10, -150, 22, "planks_dark") for v in (180, 360, 540) for u in (-36, 36)]; L.done()
@@ -243,9 +261,11 @@ def free_ground(k):
     no = [w.buffer(110) for w in ways] + [p.buffer(190) for p in inside] + [rect(m[0] - s[0] / 2, m[1] - s[1] / 2, m[0] + s[0] / 2, m[1] + s[1] / 2).buffer(60) for _, m, s in g.GAMES.values() if m[2] > -100] + [p.buffer(150) for p, z0, z1, m in g.SOLID if m == "step" and z1 > -230] + [Point(q[0], q[1]).buffer(130) for l in g.TILES.values() for q in l if q[2] > -300] + [Point(x, y).buffer(330) for s, x, y, z, *_ in g.TEXT if z > 200] + [Point(x, y).buffer(90) for x, y, z in g.SMALL if z == 0] + [A["COURT"][0].buffer(120), A["FAIR"][0].buffer(40), A["CAMP"][0].buffer(40), g.CANYON.buffer(60)]
     return A["GROUND"][0].difference(unary_union(no)).difference(A["ROAD"][0].buffer(75)), A, ways
 def tree(k, R, x, y, z, big=1., kind=None):
-    m, s = kind or R.choice([(BEECH, 1.), (BEECH, 1.1), (MALL, 1.2), (MALL, 1.05), (BEECH2, 1.3), (ACACIA, 1.1), (R.choice(PALMS), 1.1)]); k.prop(m, x, y, z - 6, R.uniform(0, 360), s * big * R.uniform(.88, 1.16), tint=R.choice(("255 255 235", "245 255 215", "255 250 225", "228 245 205")) if "mi_" not in m else "255 255 255")
+    m, s = kind or R.choice([(BEECH, 1.), (BEECH, 1.1), (MALL, 1.2), (MALL, 1.05), (BEECH2, 1.3), (ACACIA, 1.1), (R.choice(PALMS), 1.1)]); q = (R.uniform(0, 360), s * big * R.uniform(.88, 1.16)); c = R.choice(("255 255 235", "245 255 215", "255 250 225", "228 245 205")) if "mi_" not in m else "255 255 255"
+    if m in PALMS and math.dist((x, y), (5422, 2582)) < 90: return        # this one stood in the crown of its neighbour
+    k.prop(m, x, y, z - 6, *q, tint=c)
 def garden(k):
-    R = random.Random(21); free, A, ways = free_ground(k); lawn = A["GROUND"][0]; used = []
+    R = random.Random(21); free, A, ways = free_ground(k); lawn = A["GROUND"][0]; used = [b[:2] for b in BEDS if b[2]]
     for w in unary_union([w.buffer(56, cap_style=2) for w in ways]).buffer(.1).geoms if hasattr(unary_union([w.buffer(56, cap_style=2) for w in ways]), "geoms") else ():
         p = w.intersection(lawn.buffer(-.5)); [k.slab(q, .1, 1.6, "gravel") for q in polys(p.buffer(-6))]; [k.slab(q, .1, 3, "blocks") for q in polys(p.difference(p.buffer(-5.8)).intersection(unary_union(ways).buffer(56.2).difference(unary_union(ways).buffer(50.2)).buffer(.05)))]
     ok = lambda x, y, d, f=free: f.contains(Point(x, y)) and all(math.dist((x, y), q) > d for q in used)
@@ -262,7 +282,8 @@ def garden(k):
     L = LineString([(X1, 330), (X1, Y1), (X0, Y1), (X0, -3150)]); s = 120; low = A["LOW"][0].buffer(-60)
     while s < L.length - 100:
         p, q = L.interpolate(s), L.interpolate(s + 5); d = (q.x - p.x) / 5, (q.y - p.y) / 5; o = R.uniform(105, 165); c = (p.x - d[1] * o, p.y + d[0] * o); z = 0 if c[1] > -690 else -224; area = A["GROUND"][0].difference(A["ROAD"][0].buffer(50)) if z == 0 else low
-        if area.contains(Point(c)) and all(math.dist(c, u) > 190 for u in used) and not any(math.dist(c, (t[0], t[1])) < 160 for l in k.gray.TILES.values() for t in l): used.append(c); tree(k, R, *c, z, 1.22, ("mi_horizon_tree_" + R.choice(("gold", "rose")), 1.5) if R.random() < .07 else None)
+        rare = R.random() < .07; far = (p.x - d[1] * 215, p.y + d[0] * 215); c = far if rare and area.contains(Point(far)) else c        # flowering trees are wide: further away from the rock
+        if area.contains(Point(c)) and all(math.dist(c, u) > 190 for u in used) and not any(math.dist(c, (t[0], t[1])) < 160 for l in k.gray.TILES.values() for t in l): used.append(c); tree(k, R, *c, z, 1.22, ("mi_horizon_tree_" + R.choice(("gold", "rose")), 1.5) if rare else None)
         e = (p.x - d[1] * 62 + 150 * d[0], p.y + d[0] * 62 + 150 * d[1])
         if R.random() < .6 and area.contains(Point(e)): m, t = R.choice(LOWER); k.prop(m, *e, z - 1, R.uniform(0, 360), t * R.uniform(1, 1.5))
         s += R.uniform(250, 350)
@@ -274,9 +295,11 @@ def bed(k, R, x, y, rx, ry, middle):
     E = Polygon([(x + rx * math.cos(a), y + ry * math.sin(a)) for a in (2 * math.pi * i / 28 for i in range(28))]); k.slab(E.difference(E.buffer(-7)), .1, 6, "blocks"); k.slab(E.buffer(-7.2), .1, 4, "earth")
     if middle == "palm": k.prop(PALMS[1], x, y, 1, 40, 1.05)
     elif middle: k.prop(middle, x, y, 3, 70, 1.1)
-    for i in range(18): a = 2 * math.pi * i / 18; k.prop("models/foliage/flowers/violet/flower_violet_2", x + (rx - 32) * math.cos(a), y + (ry - 32) * math.sin(a), 3, R.uniform(0, 360), R.uniform(.9, 1.15))
-    for i in range(9): a = 2 * math.pi * i / 9 + .3; k.prop("models/foliage/weeds/ground_tall_plant_flowers_01b", x + (rx - 62) * math.cos(a), y + (ry - 62) * math.sin(a), 3, R.uniform(0, 360), R.uniform(.55, .75))
+    n = round((rx + ry) / 12)
+    for i in range(n): a = 2 * math.pi * i / n; k.prop("models/foliage/flowers/violet/flower_violet_2", x + (rx - 32) * math.cos(a), y + (ry - 32) * math.sin(a), 3, R.uniform(0, 360), R.uniform(.9, 1.15))
+    n = round((rx + ry) / 24)
+    for i in range(n): a = 2 * math.pi * i / n + .3; k.prop("models/foliage/weeds/ground_tall_plant_flowers_01b", x + rx * .46 * math.cos(a), y + ry * .46 * math.sin(a), 3, R.uniform(0, 360), R.uniform(.55, .75))
 def build(k):
-    TRI.clear(); GRID.clear(); land(k); cliff(k); chapel(k)
+    TRI.clear(); GRID.clear(); HOUSES.clear(); land(k); cliff(k); chapel(k)
     for x, y, top, rx, ry, kind, more in DOMES: dome(k, x, y, top, rx, ry, f"horizon_granite{kind}", green=f"horizon_green{kind + 1}", **more)
-    forests(k); church(k); town(k); garden(k)
+    forests(k); church(k); town(k); shore_woods(k); garden(k)

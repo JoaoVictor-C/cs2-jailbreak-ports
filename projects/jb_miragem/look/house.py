@@ -189,8 +189,12 @@ def rooms(k):
 def places(gray):
     """the parts of the open ground: {name: (shape, height)}"""
     if "g" not in CACHE:
-        import plans; b = gray; inside = unary_union([q["p"].buffer(16, **MITRE) for q in b.SPACE if q["z"] in (0, 48)]); blocks = unary_union([p for p, z0, z1 in b.MASS if z0 < 1 and z1 > 1]); stairs = unary_union([p.buffer(.3) for p, z0, z1, m in b.SOLID if m == "step" and z0 < -60 and z1 <= 1]); free = b.GROUND.difference(inside).difference(blocks).difference(stairs); road = Polygon(plans.ring(b.RACE)).exterior.buffer(180).intersection(free); court = b.pl("court").intersection(free); out = {"ROAD": (road, 0), "COURT": (court.difference(road), 0), "FAIR": (b.pl("fair").difference(road), 0), "CAMP": (b.pl("camp").difference(road), 0)}
-        out["GROUND"] = (free.difference(unary_union([p for p, z in out.values()]).buffer(.05)), 0); out["TERRACE"] = (b.TERR.difference(stairs), -64); out["LOW"] = (b.LOW.difference(blocks).difference(stairs), -224); CACHE["g"] = out
+        import plans; b = gray; inside = unary_union([q["p"].buffer(16, **MITRE) for q in b.SPACE if q["z"] in (0, 48)]); blocks = unary_union([p for p, z0, z1 in b.MASS if z0 < 1 and z1 > 1]); full = [q for q in b.solids() if q[3] == "wall"]
+        def under(zg):
+            """the steps that go down from this ground under the open sky. Stairs deep below it, with rock between, cut no hole"""
+            L = [(p, z1) for p, z0, z1, m in b.SOLID if m == "step" and z0 < zg - 20 and z1 <= zg + 1]; return unary_union([p.buffer(.3) for p, z1 in L if z1 > zg - 4 or not any(a < zg - 2 < t and q.contains(p.centroid) for q, a, t, _ in full)])
+        stairs = under(0); free = b.GROUND.difference(inside).difference(blocks).difference(stairs); road = Polygon(plans.ring(b.RACE)).exterior.buffer(180).intersection(free); court = b.pl("court").intersection(free); out = {"ROAD": (road, 0), "COURT": (court.difference(road), 0), "FAIR": (b.pl("fair").difference(road), 0), "CAMP": (b.pl("camp").difference(road), 0)}
+        out["GROUND"] = (free.difference(unary_union([p for p, z in out.values()]).buffer(.05)), 0); out["TERRACE"] = (b.TERR.difference(under(-64)), -64); out["LOW"] = (b.LOW.difference(blocks).difference(under(-224)), -224); CACHE["g"] = out
     return CACHE["g"]
 def grounds(k):
     for n, (p, z) in places(k.gray).items():
@@ -208,16 +212,16 @@ def defaults(k):
         for x, y, z, f, n in g.SHUT: door(k, x, y, z, f, n)
     if "roofs" not in k.took:
         for p, z, h in g.ROOFS: k.slab(p.buffer(18, **MITRE), z, z + 10, "white"); [k.slab(p.buffer(6 - i * 14, **MITRE), z + 10 + i * 12, z + 22 + i * 12, "roof_clay") for i in range(max(1, int(h / 14)))]
-def wall_frame(f, at, a): return {90: (a, at, -1, 0), 270: (a, at, 1, 0), 0: (at, a, 0, 1), 180: (at, a, 0, -1)}[f]        # s runs against the clock around the house... so that the open air is on the left
+def wall_frame(f, at, a): return {90: (a, at, -1, 0), 270: (a, at, 1, 0), 0: (at, a, 0, 1), 180: (at, a, 0, -1)}[f]        # d > 0 of this frame goes AGAINST f: for a thing that looks to f give f + 180
 def front(k, f, at, a0, a1, z0, z1, balcony=False, casing="white", pane="pane_day", sash="iron_sea", shutters=None):
     """a window seen from outside, with nothing behind it"""
-    m = (a0 + a1) / 2; w = (a1 - a0) / 2; F = wall_frame(f, at, m); P = lambda s, z: k.on(F, s, 0, z); n = (-F[3], F[2], 0); k.plate(F, rect(-w, z0, w, z1), .2, .9, pane, at=(w, z1), fit=(2 * w, z1 - z0)); k.sweep([P(w, z0), P(w, z1), P(-w, z1), P(-w, z0)], [(x, y * 1.5) for x, y in CASING_(7)], casing, n); k.box_on(F, -w - 10, w + 10, 0, 7, z0 - 3, z0 + .5, casing); k.box_on(F, -w - 9, w + 9, 0, 6, z1 + 7, z1 + 10, casing)
+    m = (a0 + a1) / 2; w = (a1 - a0) / 2; F = wall_frame((f + 180) % 360, at, m); P = lambda s, z: k.on(F, s, 0, z); n = (-F[3], F[2], 0); k.plate(F, rect(-w, z0, w, z1), .2, .9, pane, at=(w, z1), fit=(2 * w, z1 - z0)); k.sweep([P(w, z0), P(w, z1), P(-w, z1), P(-w, z0)], [(x, y * 1.5) for x, y in CASING_(7)], casing, n); k.box_on(F, -w - 10, w + 10, 0, 7, z0 - 3, z0 + .5, casing); k.box_on(F, -w - 9, w + 9, 0, 6, z1 + 7, z1 + 10, casing)
     for s in (-.9, .9): k.box_on(F, s * 1.1 - .9, s * 1.1 + .9, .9, 2.6, z0, z1, sash)
     k.box_on(F, -w, w, .9, 2.2, z0 + (z1 - z0) * .66 - .9, z0 + (z1 - z0) * .66 + .9, sash)
     if balcony: k.box_on(F, -w - 22, w + 22, 0, 44, z0 - 24, z0 - 16, casing); a = [k.on(F, s, d, z0 - 16) for s, d in ((w + 20, 1), (w + 20, 42), (-w - 20, 42), (-w - 20, 1))]; k.rail(a, "iron_sea", 36, "iron", 6, posts=False)
 def door(k, x, y, z, f, n="", mat="walnut", casing="walnut"):
     """a closed door leaf with frame, panels, brass handle and number"""
-    F = wall_frame(f, y if f in (90, 270) else x, x if f in (90, 270) else y); P = lambda s, h: k.on(F, s, 0, z + h); k.plate(F, rect(-38, z, 38, z + 110), .1, 1.2, mat); k.sweep([P(38, 0), P(38, 110), P(-38, 110), P(-38, 0)], [(a, b * 1.2) for a, b in CASING], casing, (-F[3], F[2], 0))
+    F = wall_frame((f + 180) % 360, y if f in (90, 270) else x, x if f in (90, 270) else y); P = lambda s, h: k.on(F, s, 0, z + h); k.plate(F, rect(-38, z, 38, z + 110), .1, 1.2, mat); k.sweep([P(38, 0), P(38, 110), P(-38, 110), P(-38, 0)], [(a, b * 1.2) for a, b in CASING], casing, (-F[3], F[2], 0))
     for a, b in ((6, 46), (52, 104)): [k.sweep([P(s0, a), P(s0, b), P(s1, b), P(s1, a)], [(0, 1), (0, 2.4), (1.6, 1.9), (2.4, 1)], mat, (-F[3], F[2], 0), closed=True) for s0, s1 in ((32, 3), (-3, -32))]
     k.ball(*k.on(F, -33, 3.6, z + 44), 1.7, "brass", 10, 6)
     if n: k.plate(F, rect(-9, z + 74, 9, z + 84), 1.2, 1.8, "brass"); k.text(n, *k.on(F, 0, 2, z + 79), f, 17 if len(n) < 4 else 11, "40 26 16 255")
@@ -265,8 +269,9 @@ def moving(k):
 def build(g, gray, box=None, only=None):
     """everything. only = names of areas (preview), box = part of the map"""
     k = Kit(g, gray, box); k.took = set(); k.dark = []; k.rides = {}; k.parts = {}; mods = []
+    skip = os.environ.get("MIRAGEM_SKIP", "").split()        # for a test build without an area that is in work
     for a in (AREAS if only is None else only):
-        if not os.path.exists(os.path.join(HERE, "areas", a + ".py")): continue
+        if a in skip or not os.path.exists(os.path.join(HERE, "areas", a + ".py")): continue
         m = importlib.import_module("areas." + a); mods.append((a, m)); STYLES.update(getattr(m, "STYLES", {})); k.rides.update(getattr(m, "RIDES", {})); k.took |= set(getattr(m, "TAKES", ())); k.lit |= set(getattr(m, "LIT", ()))
     for a, m in mods: k.area = a; getattr(m, "plan", lambda k: None)(k)        # plan(k): only k.hide and k.hide_text, before anything is built
     shell(k); rooms(k); defaults(k)

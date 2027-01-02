@@ -18,7 +18,8 @@ MATERIALS = dict(
 
 WARM, COLD, FIRE = "255 218 172", "196 230 255", "255 138 52"
 BARREL = 32.9
-FINE = ["IN A DOOR: water", "IN A DOOR: iron",                            # the gates to the lake: water stands in them, the third one has bars for ever (a solid gray block)
+FINE = ["run through iron (1601", "the next thing is 34 away",        # the girders below the vault, 230 above the floor. The glow of the fire in front of the boiler
+    "IN A DOOR: water", "IN A DOOR: iron",                            # the gates to the lake: water stands in them, the third one has bars for ever (a solid gray block)
     "IN A DOOR: deck",                                                    # boards on the jetty, which reaches 10 into the wall of the gates
     "people run through cellars_rock (200 x", "people run through tile_white (170", "people run through brick_dark (14 x 110"]        # round heads of gates and passages, 90 and more above the floor, and the rock between the gates under water
 def plan(k):
@@ -107,7 +108,7 @@ def boiler(k):
         y0 = -276 if x == -1190 else Y0; girder(k, x, y0 - .5, x, Y1 + .5, -178, T - .2, G)
         for y, s in ((y0, 1), (Y1, -1)):        # a column at the wall with a foot, and a knee under the beam
             if x == -1190 and s > 0: continue
-            y_ = lambda d: y + s * d; k.many([((x - a, min(y_(b), y_(c)), Z + 4), (x + a, max(y_(b), y_(c)), -178.1)) for a, b, c in ((5, -.4, 2.6), (1, 2.5, 6.1), (5, 6, 8))], G); k.box((x - 8, y_(-.4), Z + .1), (x + 8, y_(10.5), Z + 5), "cellars_green", .6); g = (x - 1.2, y, 0, 1) if s > 0 else (x + 1.2, y, 0, -1); k.plate(g, Polygon([(7, -222), (7, -177.6), (52, -177.6), (52, -181), (10, -224)]), -2.4, 0, G)
+            y_ = lambda d: y + s * d; k.many([((x - a, min(y_(b), y_(c)), Z + 4), (x + a, max(y_(b), y_(c)), -178.1)) for a, b, c in ((5, -.4, 2.6), (1, 2.5, 6.1), (5, 6, 8))], G); k.box((x - 8, y_(-.8), Z + .1), (x + 8, y_(10.5), Z + 5.5), "cellars_green", .6); g = (x - 1.2, y, 0, 1) if s > 0 else (x + 1.2, y, 0, -1); k.plate(g, Polygon([(7, -222), (7, -177.6), (52, -177.6), (52, -181), (10, -224)]), -2.4, 0, G)
     for a, b in zip([X0, *xs], [*xs, X1]): vault(k, a + (1.3 if a != X0 else 0), b - (1.3 if b != X1 else 0), Y0, Y1, -173, 17, T - .8, "brick_white", "y")
     k.floor(rect(-1336, -184, -1184, 144), Z, "plate", up=1.4); q = rect(-2708, -448, -1392, 328); k.floor(q.difference(q.buffer(-7, join_style=2)), Z, "tile_wine", up=1.4)        # iron plates before the fires, a line around the course
     for y in (57, -97):
@@ -203,7 +204,10 @@ def ways(k):
     # service stairs: 60 steps down beside the baths. A hand rail, a pipe, ship lamps
     x0, y0, y1 = -900, 690, 770; D = 840; f = lambda d: -480 * d / D; side = lambda y, s, h, r, m: k.tube([(x0 - 8, y + s, f(8) + h), (x0 - D + 8, y + s, f(D - 8) + h)], r, m, 10); side(y0, 5, 38, 1.3, "brass"); side(y1, -6, 118, 3, "copper")
     for i in range(7): d = 60 + 120 * i; k.tube([(x0 - d, y0 - .5, f(d) + 33), (x0 - d, y0 + 5, f(d) + 33), (x0 - d, y0 + 5, f(d) + 37.4)], .6, "brass", 6); k.box((x0 - d - 1.6, y1 - 10, f(d) + 112), (x0 - d + 1.6, y1 + .5, f(d) + 115.4), "iron")
-    for d in (210, 640): bulkhead(k, x0 - d, y0, f(d) + 100, 90, 1300, 700)
+    for d in (210, 640): bulkhead(k, x0 - d, y0, f(d) + 100, 90, 2600, 700)
+    for p, a, b, m in k.gray.SOLID:        # whitewash below the blocks of rock that are the ceiling of these stairs, and on their front
+        X0_, Y0_, X1_, Y1_ = p.bounds
+        if m == "rock" and -1745 < X0_ and X1_ < -965 and Y0_ == 690 and Y1_ == 770 and a > -300: k.box((X0_ + .1, 690.1, a - 2), (X1_ + (1.9 if a + 40 <= b else 0), 769.9, a - .1), "concrete_wall"); (k.box((X1_, 690.1, a), (X1_ + 1.9, 769.9, min(a + 38, b - .1)), "concrete_wall") if min(a + 38, b - .1) > a + 2 else None)
     pendant(k, -1789, 560, -350, 10, 1800, 560)
     for x, r, m in ((-1828, 5, "copper"), (-1816, 3, "iron")): k.tube([(x, 355.5, -364), (x, 770.5, -364)], r, m, 12); [k.box((-1840.5, y - 1.5, -364 - r - 2), (x + r + 1, y + 1.5, -364 - r + .3), "iron") if m == "copper" else None for y in (420, 560, 700)]
     # to the boats: frames of timber hold the rock, then the steps climb to the light

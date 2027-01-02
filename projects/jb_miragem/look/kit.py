@@ -228,7 +228,7 @@ class Kit:
         for i in range(n):
             t = z0 + h * (i + 1); i0 = tread * i; q = -.6 if h > 0 else .6
             for d0, d1, m, e in ((0, w, step, .5), (s * inset, w - s * inset, mat, .9)):
-                X = [P(i0 + q * e * 2, d0, 0), P(i0 + tread * (1 if h > 0 else 1) + (0 if h > 0 else .6), d1, 0)]; lo = [min(p[j] for p in X) for j in (0, 1)]; hi = [max(p[j] for p in X) for j in (0, 1)]
+                X = [P(i0 + q * e * 2, d0, 0), P(i0 + tread + (0 if h > 0 else 1.2 * e), d1, 0)]; lo = [min(p[j] for p in X) for j in (0, 1)]; hi = [max(p[j] for p in X) for j in (0, 1)]
                 if abs(u[0]) in (0, 1): self.box((*lo, t - abs(h) + .1), (*hi, t + e), m, .25)
                 else: c = [P(i0 - 1.2 * e, d0, 0), P(i0 + tread, d0, 0), P(i0 + tread, d1, 0), P(i0 - 1.2 * e, d1, 0)]; self.slab(Polygon([p[:2] for p in c]), t - abs(h) + .1, t + e, m)
             if rods and h > 0: p, q_ = P(i0 - 1.6, s * (inset - 2), t - abs(h) + 1.6), P(i0 - 1.6, w - s * (inset - 2), t - abs(h) + 1.6); self.tube([p, q_], .4, rods, 6)

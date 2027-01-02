@@ -1,6 +1,6 @@
 """The inside of the four halls in the north: RAILWAY STATION, SHOOTING CLUB, CARNIVAL HALL, SNAKE HOUSE. Every hall: first its roof (the big shape), then the ONE thing, then walls and floor.
 The middle of each hall stays free for its game (GAMES in ../layout.py): nothing solid there, and nothing above the floor lower than the game is high. Everything solid stands at the walls."""
-import math, os, random
+import math, os, random, sys
 from shapely.geometry import LineString, Point, Polygon, box as rect
 from shapely.ops import unary_union as U
 from kit import NODRAW, CLIP, arc, unit, cross, dot
@@ -12,24 +12,46 @@ VIEWS = {"station": (-460, 3430, 64, 2, 176), "station_train": (-1180, 3560, 64,
 STYLES = {
     "RAILWAY STATION": dict(floor="terrazzo", wall="ivory", dado=("tile_sea", 76), rail="white", skirt="marble_sea", cornice=None, ceiling="white", casing="white"),
     "SHOOTING CLUB": dict(floor="planks", floor_turn=90, wall="ivory", dado=("panel_walnut", 84), fit=72, rail="walnut", skirt="walnut", cornice=None, ceiling="planks", casing="walnut", plain=False),
-    "CARNIVAL HALL": dict(floor="deck", wall="ivory", dado=("planks_sea", 110), rail="white", skirt="sea", cornice=None, ceiling="ivory", casing="white"),
+    "CARNIVAL HALL": dict(floor="planks_white", wall="ivory", dado=("planks_sea", 110), rail="white", skirt="sea", cornice=None, ceiling="ivory", casing="white"),
     "SNAKE HOUSE": dict(floor="mosaic", wall="tile_mid", dado=None, skirt="marble_sea", cornice=None, ceiling="white", casing="white", plain=False)}
 LIT = set(STYLES)
+FINE = ["people run through iron_white",        # the ribs of the snake house begin 282 above its floor (the check measures from a floor of the hotel at 176)
+    "people run through halls_halls_arm", "people run through halls_halls_sun",        # lamps and sun, 176 and more above the floor
+    "people run through marble_sea (22 x 22 x 22)",        # the foot of a rib, flat on the wall: nobody shall get stuck on it
+    "FLICKERS: walnut and seamid, 20 ", "FLICKERS: marble_black and mosaic_sea, 25 ", "FLICKERS: iron_sea and white, 106 ", "FLICKERS: iron_sea and white, 40 ", "FLICKERS: white and iron_white, 22 ",        # measured: 3 to 16 units apart. The check compares sloped faces with slightly different directions by their distance to the middle of the map
+    '"OLD BATHS"', '"LIFT"', '"RECEPTION"', '"HOTEL MIRAGEM"', '"HOTEL  MIRAGEM"', '"CABINS"', '"BIG BELL"']        # words of the hotel, seen through my big box
 MATERIALS = {        # daylight behind glass (the roofs of these halls are solid), and the cloth of a tent with the sun on it
     "halls_day": dict(draw="flat", color="#dcecea", glow=.62), "halls_dusk": dict(draw="flat", color="#cfe3da", glow=.4),
     "halls_tent_ivory": dict(src="hessian_230", color="#f3e7cd", units=40, px=512, rough=(1, 0), contrast=.5, glow=.18), "halls_tent_coral": dict(src="hessian_230", color="#d2593f", units=40, px=512, rough=(1, 0), contrast=.5, glow=.18)}
 DAYLIGHT, WARM = "255 244 226", "255 214 160"; SOLID_CLIP = CLIP
 # ================================================================ tools
+def whole(faces, weld):
+    """the same test as meshgen.mesh, at once: the kit wants to know now that a shape touches itself, not when the big mesh is made"""
+    near, V, half = {}, [], {}
+    def vid(p):
+        c = [math.floor(x / .05) for x in p]
+        for j in (j for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) for j in near.get((c[0] + x, c[1] + y, c[2] + z), ())):
+            if max(abs(a - b) for a, b in zip(p, V[j])) < weld: return j
+        V.append(p); near.setdefault(tuple(c), []).append(len(V) - 1); return len(V) - 1
+    for n, pts, *_ in faces:
+        q = list(pts); N = [0, 0, 0]
+        for a, b in zip(q, q[1:] + q[:1]): v = cross(a, b); N = [x + y for x, y in zip(N, v)]
+        q = q[::-1] if dot(N, n) < 0 else q; L = [vid(x) for x in q]; L = [a for a, b in zip(L, L[-1:] + L[:-1]) if a != b]
+        if len(L) < 3: continue
+        for e in zip(L, L[1:] + L[:1]):
+            if e in half: raise ValueError("edge used twice in the same direction")
+            half[e] = 1
+    if any((b, a) not in half for a, b in half): raise ValueError("mesh is not closed")
 class together:
-    """many small things of one material that stand near each other become ONE mesh (a hall has thousands of bars, books and bulbs). HALLS_SPLIT=1: every part alone, for check_place.py"""
+    """many small things of one material that stand near each other become ONE mesh (a hall has thousands of bars, books and bulbs). check_place.py (and HALLS_SPLIT=1) gets every part alone: a merged mesh would hide what floats, and its big box looks like something people walk through"""
     def __init__(self, k, cell=1300): self.k, self.cell, self.L = k, cell, {}
-    def __enter__(self): self.old = self.k.mesh; self.k.mesh = self.mesh if not os.environ.get("HALLS_SPLIT") else self.old
+    def __enter__(self): self.old = self.k.mesh; self.k.mesh = self.old if os.environ.get("HALLS_SPLIT") or "check_place" in sys.argv[0] else self.mesh
     def mesh(self, faces, materials, solid=False, smooth=None, weld=.01):
         if solid not in (False, None, "none"): return self.old(faces, materials, solid, smooth, weld)
         p = [q for f in faces for q in f[1]]
         if self.k.far(p): return None
         if len(faces) > 900: return self.old(faces, materials, solid, smooth, weld)
-        self.L.setdefault((tuple(materials), smooth, weld, *[int((min(q[i] for q in p) + max(q[i] for q in p)) / 2 // self.cell) for i in (0, 1)]), []).append(faces); return -1
+        whole(faces, weld); self.L.setdefault((tuple(materials), smooth, weld, *[int((min(q[i] for q in p) + max(q[i] for q in p)) / 2 // self.cell) for i in (0, 1)]), []).append(faces); return -1
     def flush(self, parts, key):
         try: self.old([f for q in parts for f in q], list(key[0]), False, key[1], key[2])
         except ValueError:        # two of them touch in an edge: halves
@@ -75,22 +97,22 @@ def girder(k, x, line, mat, deep=34, wide=12, step=48, chord=7, web=2.6, base=-1
     f = f or (x, 0, 0, 1); P = Polygon([*line, (line[-1][0], line[-1][1] - 400), (line[0][0], line[0][1] - 400)]).buffer(0); ins = lambda d: P.buffer(-d, join_style=2); keep = rect(-1e5, max(base, min(q[1] for q in line)), upto, 1e5)
     a = P.difference(ins(chord)); b = ins(deep - chord * .8).difference(ins(deep)); up = LineString(line); n = max(4, int(up.length / step / 2) * 2); lo = ins(deep - chord * .5).exterior; W = []
     for i in range(n + 1): p = up.interpolate(i / n, True); W.append((p.x, p.y) if i % 2 == 0 else lo.interpolate(lo.project(p)).coords[0])
-    z = LineString(W).buffer(web, cap_style=2).intersection(P).difference(ins(deep - chord * .4)); k.plate(f, U([a, b, z]).intersection(keep).buffer(.05), -wide / 2, wide / 2, mat)
+    z = LineString(W).buffer(web, cap_style=2).intersection(P).difference(ins(deep - chord * .4)); k.plate(f, U([a, b, z]).intersection(keep).simplify(.25), -wide / 2, wide / 2, mat)
 def window(k, f, a, b, z0, spring, top, mat="iron_sea", glass="halls_day", nx=3, nz=3, frame="white", w=9, fan=True, d=0.):
     """a false window with daylight behind it: pane, one net of bars, a frame with sill"""
     m, r = (a + b) / 2, (b - a) / 2; head = [(m + r * math.cos(math.pi * i / 16), spring + (top - spring) * math.sin(math.pi * i / 16)) for i in range(17)]; P = Polygon([(a, z0), (b, z0), *head]).buffer(0); k.plate(f, P, d + .2, d + 1, glass, wall=True); B = []
-    for i in range(1, nx): s = a + (b - a) * i / nx; B.append(LineString([(s, z0), (s, spring if fan else top)]).buffer(1.3))
-    for i in range(1, nz + 1): z = z0 + (spring - z0) * i / nz; B.append(LineString([(a, z), (b, z)]).buffer(2.2 if i == nz else 1.2))
+    for i in range(1, nx): s = a + (b - a) * i / nx; B.append(LineString([(s, z0), (s, spring if fan else top)]).buffer(1.3, cap_style=2, join_style=2))
+    for i in range(1, nz + 1): z = z0 + (spring - z0) * i / nz; B.append(LineString([(a, z), (b, z)]).buffer(2.2 if i == nz else 1.2, cap_style=2, join_style=2))
     if fan:
-        q = .42; B.append(Polygon([(m + r * q * math.cos(math.pi * i / 12), spring + (top - spring) * q * math.sin(math.pi * i / 12)) for i in range(13)]).exterior.buffer(1.3))
-        for i in range(1, 6): c, s = math.cos(math.pi * i / 6), math.sin(math.pi * i / 6); B.append(LineString([(m + r * q * c, spring + (top - spring) * q * s), (m + r * 1.1 * c, spring + (top - spring) * 1.1 * s)]).buffer(1.3))
-    k.plate(f, U([*B, P.exterior.buffer(3)]).intersection(P), d + 1, d + 3.4, mat)
+        q = .42; B.append(Polygon([(m + r * q * math.cos(math.pi * i / 12), spring + (top - spring) * q * math.sin(math.pi * i / 12)) for i in range(13)]).exterior.buffer(1.3, cap_style=2, join_style=2))
+        for i in range(1, 6): c, s = math.cos(math.pi * i / 6), math.sin(math.pi * i / 6); B.append(LineString([(m + r * q * c, spring + (top - spring) * q * s), (m + r * 1.1 * c, spring + (top - spring) * 1.1 * s)]).buffer(1.3, cap_style=2, join_style=2))
+    k.plate(f, U([*B, P.exterior.buffer(3, join_style=2)]).intersection(P.buffer(.6) if frame else P).simplify(.15), d + 1, d + 3.4, mat)
     if frame: k.plate(f, P.buffer(w, join_style=1).difference(P).intersection(rect(a - 99, z0, b + 99, top + 99)), d, d + 4.5, frame); k.box_on(f, a - w - 4, b + w + 4, 0, d + 8, z0 - 6, z0 - .1, frame)
 def clock(k, f, s, z, r, d=0., time=(10, 8), ring="brass", face="porcelain"):
     """a big clock on a wall"""
     C = lambda q, n=48: Point(s, z).buffer(q, n // 4); k.plate(f, C(r * 1.16), d, d + 5, "walnut_dark"); k.plate(f, C(r * 1.13).difference(C(r)), d + 5, d + 9, ring); k.plate(f, C(r), d + 5, d + 6, face)
     way = lambda a, q: (s - q * math.sin(a), z + q * math.cos(a)); T = [LineString([way(math.pi * i / 30, r * (.9 if i % 5 else .78)), way(math.pi * i / 30, r * .95)]).buffer(r * (.006 if i % 5 else .022), cap_style=2) for i in range(60)]; k.plate(f, U([*T, C(r * .71).difference(C(r * .695))]), d + 6, d + 6.8, "ink")
-    h, m = math.pi * 2 * (time[0] + time[1] / 60) / 12, math.pi * 2 * time[1] / 60; k.plate(f, Polygon([way(h + .9, r * .05), way(h + .06, r * .42), way(h, r * .55), way(h - .06, r * .42), way(h - .9, r * .05), way(h + math.pi, r * .12)]), d + 7.2, d + 8.2, "ink"); k.plate(f, Polygon([way(m + 1, r * .035), way(m + .025, r * .7), way(m, r * .88), way(m - .025, r * .7), way(m - 1, r * .035), way(m + math.pi, r * .2)]), d + 8.6, d + 9.6, "ink"); k.plate(f, C(r * .06), d + 9.8, d + 11, ring)
+    h, m = math.pi * 2 * (time[0] + time[1] / 60) / 12, math.pi * 2 * time[1] / 60; k.plate(f, Polygon([way(h + .9, r * .05), way(h + .06, r * .42), way(h, r * .55), way(h - .06, r * .42), way(h - .9, r * .05), way(h + math.pi, r * .12)]), d + 7.2, d + 8.2, "ink"); k.plate(f, Polygon([way(m + 1, r * .035), way(m + .025, r * .7), way(m, r * .88), way(m - .025, r * .7), way(m - 1, r * .035), way(m + math.pi, r * .2)]), d + 8.6, d + 9.6, "ink"); k.plate(f, C(r * .06), d + 5.5, d + 11, ring)
 def frame_of(k, name):
     """the four walls of a hall: south, east, north, west. s runs from the left corner (seen from outside: against the clock), so south = west > east"""
     x0, y0, x1, y1 = k.space(name)["p"].bounds; return dict(s=(x0, y0, 1, 0), e=(x1, y0, 0, 1), n=(x1, y1, -1, 0), w=(x0, y1, 0, -1))
@@ -112,7 +134,7 @@ def station(k):
     for i, x in enumerate(SB):        # feet of the arches: pilasters, and brackets with a curl where a door is in the way
         for side, f, s, y in (("s", W["s"], x - SX0, 1), ("n", W["n"], SX1 - x, -1)):
             shut = any(a - 24 < x < b + 24 for a, b in (doors_s if side == "s" else ((-1500, -1240),)))
-            k.plate(f, rect(s - 20, 0 if not shut else 196, s + 20, 232), .1, 9, "white"); k.box_on(f, s - 27, s + 27, .1, 15, 232, 246, "white"); k.box_on(f, s - 23, s + 23, .1, 12, 224, 232, "brass")
+            k.plate(f, rect(s - 20, 0 if not shut else 196, s + 20, 232), .1, 9, "white"); k.box_on(f, s - 27, s + 27, .1, 15, 232, 246, "white"); k.box_on(f, s - 23, s + 23, .1, 12, 224, 232.3, "brass")
             if not shut: k.box_on(f, s - 24, s + 24, .1, 11.5, 0, 22, "marble_sea"); k.box_on(f, s - 13, s + 13, 9, 10.2, 96, 214, "seamid")
     # ---- windows between them
     for a, b in zip(X, X[1:]):
@@ -125,7 +147,7 @@ def station(k):
     for key, c in (("w", 800), ("e", 800)):
         f = W[key]; r = 560; z0 = 238; P = Polygon([(c - r, z0), (c + r, z0), *super_(c, r, z0, 205, 2.3, 32)[::-1]]).buffer(0); k.plate(f, P, .2, 1, "halls_day", wall=True); hub = (c, z0 - 120); B = [P.exterior.buffer(5)]
         B += [LineString([hub, (hub[0] + 900 * math.cos(math.pi * i / 20), hub[1] + 900 * math.sin(math.pi * i / 20))]).buffer(3 if i % 2 else 1.6) for i in range(1, 20)]; B += [Polygon([(c - r * q, z0 - 5), (c + r * q, z0 - 5), *super_(c, r * q, z0, 205 * q, 2.3, 32)[::-1]]).exterior.buffer(2.4) for q in (.72, .42)]
-        k.plate(f, U(B).intersection(P), 1, 6, "iron_sea"); k.plate(f, P.buffer(13).difference(P), .1, 6, "white"); k.box_on(f, c - r - 24, c + r + 24, .1, 14, z0 - 16, z0 - .2, "white"); k.box_on(f, c - r - 18, c + r + 18, .1, 9, z0 - 26, z0 - 16, "white")
+        k.plate(f, U(B).intersection(P.buffer(.6)), 1, 5.6, "iron_sea"); k.plate(f, P.buffer(13).difference(P), .1, 6, "white"); k.box_on(f, c - r - 24, c + r + 24, .1, 14, z0 - 16, z0 - .2, "white"); k.box_on(f, c - r - 18, c + r + 18, .1, 9, z0 - 26, z0 - 16, "white")
     clock(k, W["w"], 800, 330, 92, 6, (10, 8))
     # ---- the floor: a platform between two old tracks that were paved over, and the real track with its bed
     bed = rect(SX0 + 1, 4166, -1560, SY1 - 1); k.floor(bed, 0, "pebbles", up=1.5); k.many([((x, 4184, 1.6), (x + 15, 4278, 4.6)) for x in range(-3980, -1580, 42)], "planks_old")
@@ -165,9 +187,9 @@ def station(k):
     k.lamp(-1672, RAILS_Y, 140, 500, 420, WARM)
 def poster(k, f, s, z, w, h, kind):
     """a travel poster in a walnut frame, painted in flat colors: 0 the lake with the rock, 1 the hotel in the sun, 2 the cable car"""
-    a, b = s - w / 2, s + w / 2; c = rect(a, z, b, z + h); k.plate(f, rect(a - 4, z - 4, b + 4, z + h + 4), .1, 2, "walnut"); L = lambda p, d, m: k.plate(f, p.intersection(c), 2, d, m)
+    a, b = s - w / 2, s + w / 2; c = rect(a, z, b, z + h); k.plate(f, rect(a - 4, z - 4, b + 4, z + h + 4), .1, 2, "walnut"); L = lambda p, d, m: k.plate(f, p.intersection(c.buffer((2.4 - d) * .65, join_style=2)), .6, d, m)
     hill = lambda x, r, q, z0: Polygon([(x - r * 1.3, z0), *[(x - r * math.copysign(abs(math.cos(t)) ** .7, math.cos(t)), z0 + q * math.sin(t) ** .8) for t in [math.pi * i / 20 for i in range(21)]], (x + r * 1.3, z0)]).buffer(0); z1 = z + 20
-    L(c, 2.4, ("sealight", "ochre", "rose")[kind]); L(Point(s + w * (.2, -.18, 0)[kind], z + h * .74).buffer(w * (.13, .2, .3)[kind]), 2.8, ("gilded", "coral", "ivory")[kind]); L(hill(s + w * .3, w * .34, h * .4, z1), 3.2, "seamid"); L(hill(s - w * .2, w * .25, h * .58, z1), 3.6, "sea")
+    L(c, 2.4, ("sealight", "ochre", "rose")[kind]); L(Point(s + w * (.2, -.18, 0)[kind], z + h * .74).buffer(w * (.13, .2, .3)[kind]), 2.8, ("gilded", "coral", "ivory")[kind]); L(hill(s + w * .3, w * .34, h * .4, z1 - 1), 3.2, "seamid"); L(hill(s - w * .2, w * .25, h * .58, z1 - .5), 3.6, "sea")
     if kind == 2: L(LineString([(a, z + h * .5), (b, z + h * .86)]).buffer(.7), 4, "ink"); L(rect(s + 4, z + h * .48, s + 26, z + h * .6).buffer(2), 4.4, "coral"); L(rect(s + 14, z + h * .6, s + 15.5, z + h * .71), 4.2, "ink")
     if kind == 1: L(U([rect(a + 12, z1, b - 12, z1 + 26), rect(s - 10, z1, s + 10, z1 + 42), Polygon([(s - 14, z1 + 42), (s + 14, z1 + 42), (s, z1 + 54)])]), 4.2, "ivory"); L(U([rect(a + 17 + 9 * i, z1 + 8, a + 21 + 9 * i, z1 + 18) for i in range(7)]), 4.6, "sea")
     L(rect(a, z, b, z1 + 2), 5, ("sea", "coral", "sea")[kind]); x, y, _ = k.on(f, s, 6, 0); k.text(("MIRAGEM", "GRANDE HOTEL", "SUGARLOAF")[kind], x, y, z + 11, round(math.degrees(math.atan2(f[2], -f[3]))) % 360, (16, 11, 13)[kind], "239 228 204 255")
@@ -233,7 +255,9 @@ def trophies(k, f, m, i, R):
         k.plate(f, Point(s, z).buffer(r * 1.1, 10).difference(Point(s, z).buffer(r * 1.001, 10)), .1, 5, "walnut"); H = [Point(s + r * .7 * R.uniform(-1, 1), z + r * .7 * R.uniform(-1, 1)).buffer(.8, 2) for _ in range(7)]; k.plate(f, U(H), 3, 5.1, "ink")
 def ell(x, z, a, b, turn=0):
     import shapely.affinity as A; return A.rotate(A.scale(Point(x, z).buffer(1, 10), a, b), turn)
-def animal(kind):
+def animal(kind): return {m: neat(p) for m, p in animal_shape(kind).items()}
+def neat(p): return p.buffer(.4, 2).buffer(-.4, 2).simplify(.3)
+def animal_shape(kind):
     """wooden animals: {part: shape}, they stand on z = 0, looking to +s, about 60 wide"""
     leg = lambda s, t, w=5, h=18: Polygon([(s, h), (s + w, h), (t + w * .7, 0), (t, 0)])
     if kind == "capybara": return dict(oak=U([ell(0, 26, 27, 15), ell(25, 37, 14, 9.5, 12), rect(18, 28, 36, 38).buffer(3), ell(16, 47, 3.4, 4), leg(-22, -21), leg(-13, -14), leg(9, 9), leg(17, 18)]).buffer(2).buffer(-2), ink=U([ell(29, 41, 1.6, 1.6), ell(38, 36, 1.6, 2)]))
@@ -243,27 +267,27 @@ def animal(kind):
     if kind == "fish": return dict(seamid=U([ell(0, 16, 24, 11), Polygon([(-18, 16), (-36, 29), (-31, 16), (-36, 3)]), Polygon([(-6, 25), (8, 25), (-4, 34)])]).buffer(1), ivory=U([rect(-8, 7, -5, 25), rect(2, 7, 5, 25)]), ink=ell(15, 18, 1.8, 1.8))
 def gallery(k, f, a, b):
     """the painted bay, 58 deep, its opening framed by bulbs"""
-    m = (a + b) / 2; z0, z1 = 46, 300; A = lambda p: (p,); O = Polygon([(a + 40, z0), (b - 40, z0), (b - 40, 236), *[(m + (b - a - 80) / 2 * math.cos(math.pi * i / 24), 236 + 64 * math.sin(math.pi * i / 24)) for i in range(1, 24)], (a + 40, 236)]); k.plate(f, rect(a + 2, z0 + .2, b - 2, 330), .2, 1, "sealight", wall=True)
-    L = lambda p, d0, d1, mat: k.plate(f, p.intersection(rect(a + 3, z0 + .3, b - 3, 320)), d0, d1, mat); hill = lambda x, r, h, e=.7: Polygon([(x - r * 1.25, z0), *[(x - r * math.copysign(abs(math.cos(t)) ** e, math.cos(t)), z0 + 20 + h * math.sin(t) ** .85) for t in [math.pi * i / 24 for i in range(25)]], (x + r * 1.25, z0)]).buffer(0)
+    m = (a + b) / 2; z0, z1 = 46, 300; A = lambda p: (p,); O = Polygon([(a + 40, z0), (b - 40, z0), (b - 40, 236), *[(m + (b - a - 80) / 2 * math.cos(math.pi * i / 24), 236 + 64 * math.sin(math.pi * i / 24)) for i in range(1, 24)], (a + 40, 236)]); k.plate(f, rect(a + 2, z0 + .2, b - 2, 330), .2, 1.6, "sealight", wall=True)
+    L = lambda p, d0, d1, mat: k.plate(f, neat(p).intersection(rect(a + 3, z0 - 1, b - 3, 320)), d0, d1, mat); hill = lambda x, r, h, e=.7: Polygon([(x - r * 1.25, z0 - 1), *[(x - r * math.copysign(abs(math.cos(t)) ** e, math.cos(t)), z0 + 20 + h * math.sin(t) ** .85) for t in [math.pi * i / 24 for i in range(25)]], (x + r * 1.25, z0 - 1)]).buffer(0)
     sun = (m + 190, 222); L(Point(sun).buffer(58, 12), 1, 2, "ochre"); L(Point(sun).buffer(44, 12), 2, 3, "coral"); [L(U([ell(x + 30 * i, z + 7 * (i % 2), 26, 11) for i in range(n)]), 1.2, 2.2, "ivory") for x, z, n in ((a + 150, 250, 4), (m - 120, 272, 3), (b - 190, 248, 3))]
     L(U([hill(a + 180, 190, 90), hill(m + 40, 260, 80), hill(b - 160, 210, 100)]), 4, 6, "seamid"); L(U([hill(m - 190, 92, 190, .6), hill(m - 330, 140, 92), hill(b - 330, 170, 76)]), 9, 11, "sea"); L(U([ell(a + 60 + 52 * i, 62, 40, 24 + 9 * math.sin(i * 2.1)) for i in range(24)]), 15, 17, "hedge")
     R = random.Random(4); row = [("heron", "toucan", "heron", "jaguar", "toucan", "heron", "toucan"), ("capybara", "jaguar", "capybara", "capybara", "jaguar", "capybara")]
     import shapely.affinity as AF
     for j, (d, z, K) in enumerate(((23, 112, row[0]), (35, 76, row[1]))):        # the rails: behind a strip of grass, every animal on its carrier
-        k.box_on(f, a + 3, b - 3, d - 1.5, d + 4, z - 5, z, "brass_old"); L(Polygon([(a, z0), (b, z0), *[(b - (b - a) * i / 60, z - 6 + (7 if i % 2 else 0) + 3 * math.sin(i)) for i in range(61)]]).buffer(0), d + 5.5, d + 7, ("felt", "lawn")[j])
+        k.box_on(f, a + 3, b - 3, d - 1.5, d + 5.9, z - 5, z, "brass_old"); L(Polygon([(a, z0 - 1), (b, z0 - 1), *[(b - (b - a) * i / 60, z - 6 + (7 if i % 2 else 0) + 3 * math.sin(i)) for i in range(61)]]).buffer(0), d + 5.5, d + 7, ("felt", "lawn")[j])
         for i, n in enumerate(K):
             s = a + 110 + (b - a - 220) * (i + .5) / len(K) + R.uniform(-14, 14); q = -1 if j else 1; size = 1.15
-            for t, (c, p) in enumerate(animal(n).items()): k.plate(f, AF.translate(AF.scale(p, q * size, size, origin=(0, 0)), s, z - 1), d + (0 if t == 0 else 2), d + 2 + .7 * t, c)
-            if n in ("toucan", "capybara", "jaguar"): x, z_ = s - q * 4, z + 31; [k.plate(f, Point(x, z_).buffer(r, 8), d + 3.6 + .5 * e, d + 4.2 + .5 * e, c) for e, (r, c) in enumerate(((8, "ivory"), (5.4, "coral"), (2.4, "ivory")))]
+            for t, (c, p) in enumerate(animal(n).items()): k.plate(f, AF.translate(AF.scale(p, q * size, size, origin=(0, 0)), s, z - 1), d + (0 if t == 0 else 2 - .3 * t), d + 2 + .7 * t, c)
+            if n in ("toucan", "capybara", "jaguar"): x, z_ = s - q * 4, z + 31; [k.plate(f, Point(x, z_).buffer(r, 8), d + (1.5 if e == 0 else 3.6 + .5 * e), d + 4.2 + .5 * e, c) for e, (r, c) in enumerate(((8, "ivory"), (5.4, "coral"), (2.4, "ivory")))]
     for j, (z, c) in enumerate(((58, "seamid"),)):        # waves in front, and fishes
-        L(Polygon([(a, z0), (b, z0), *[(b - (b - a) * i / 120, z + 5 * math.sin(i * math.pi / 3)) for i in range(121)]]).buffer(0), 46, 48, c)
+        L(Polygon([(a, z0 - 1), (b, z0 - 1), *[(b - (b - a) * i / 120, z + 5 * math.sin(i * math.pi / 3)) for i in range(121)]]).buffer(0), 46, 48, c)
     # ---- the front: counter, frame with bulbs, sign
     k.plate(f, rect(a - 14, .2, b + 14, 42), 0, 62, "panel_sea", "sea", fit=((b - a + 28) / 20, 42), at=(-a + 14, 42), solid=True); k.plate(f, rect(a - 18, 42, b + 18, 46), 0, 67, "walnut", solid=True); P = rect(a - 14, 46, b + 14, 352).difference(O); k.plate(f, P, 52, 58, "ivory", "ivory"); k.box((CX1 - 58, f[1] + a - 14, 46), (CX1, f[1] + b + 14, 350), CLIP, solid=True)
     k.plate(f, O.buffer(5).difference(O).intersection(rect(a, 46, b, 400)), 58, 60.5, "gilded"); k.plate(f, O.buffer(26, join_style=1).difference(O.buffer(21, join_style=1)).intersection(rect(a, 46, b, 400)), 58, 59.6, "coral")
     for s, q in ((a - 14, 1), (b + 14, -1)): k.box_on(f, min(s, s + q * 5), max(s, s + q * 5), .2, 52, 46, 352, "ivory")
     k.box_on(f, a - 20, b + 20, .2, 64, 352, 360, "walnut"); ring = O.buffer(13, join_style=1).exterior; n = int(ring.length / 26); B = [ring.interpolate(i / n, True) for i in range(n)]; B = [p for p in B if p.y > 52]
     [k.plate(f, U([Point(p).buffer(2.9, 2) for p in B[i:i + 40]]), 57.5, 62, "lit") for i in range(0, len(B), 40)]
-    k.plate(f, rect(m - 210, 304, m + 210, 348).buffer(4, join_style=1).buffer(0), 58, 61, "coral"); x, y, _ = k.on(f, m, 62, 0); k.text("TIRO AO ALVO", x, y, 326, 180, 40, "246 230 190 255"); k.plate(f, rect(m - 214, 300, m + 214, 352).difference(rect(m - 207, 307, m + 207, 345)), 61, 62.4, "gilded") if False else None
+    k.plate(f, rect(m - 210, 304, m + 210, 347).buffer(4, join_style=1).buffer(0), 57.2, 61, "coral"); x, y, _ = k.on(f, m, 62, 0); k.text("TIRO AO ALVO", x, y, 326, 180, 40, "246 230 190 255"); k.plate(f, rect(m - 214, 300, m + 214, 352).difference(rect(m - 207, 307, m + 207, 345)), 61, 62.4, "gilded") if False else None
     for s in (a + 250, m, b - 250): k.lamp(*k.on(f, s, 64, 278), 900, 560, WARM); k.box_on(f, s - 6, s + 6, 52, 64, 283, 290, "brass") if False else None
     for i in range(3): k.prop("mi_halls_popgun", *k.on(f, (a + 300, m + 40, b - 180)[i], 58, 46.1), (100, 78, 96)[i])
 def lodge(k, f):
@@ -271,7 +295,7 @@ def lodge(k, f):
     c = 380; r = 74; O = Polygon([(c - r, 9), (c + r, 9), (c + r, 52), *[(c + r * math.cos(math.pi * i / 16), 52 + 34 * math.sin(math.pi * i / 16)) for i in range(1, 16)], (c - r, 52)]); k.plate(f, rect(c - 150, .2, c + 150, 112).difference(O), 0, 62, "rubble"); k.box((CX0, CY1 - c - 150, 0), (62, CY1 - c + 150, 112), CLIP, solid=True); k.plate(f, O.buffer(1), .2, 3, "brick_dark"); k.plate(f, Polygon([(c - 116, 122), (c + 116, 122), (c + 84, 190), (c + 84, 419), (c - 84, 419), (c - 84, 190)]), .2, 46, "rubble"); k.plate(f, O.buffer(14, join_style=1).difference(O.buffer(.2)).intersection(rect(0, 9, 999, 200)), 62, 65, "ashlar"); k.box_on(f, c - 164, c + 164, .1, 72, 112, 122, "walnut"); k.box_on(f, c - 170, c + 170, .2, 104, .1, 8.5, "flagstone"); k.box((CX0, CY1 - c - 170, 0), (104, CY1 - c + 170, 8.4), CLIP, solid=True)
     for i, (s, d, z, q) in enumerate(((c, 30, 15, 0), (c - 4, 42, 14, 6), (c + 3, 36, 24, -8))): p, e = [k.on(f, s + t * 42, d + t * q, z) for t in (-1, 1)]; k.tube([p, e], 5.4, "bark", 8)
     [k.box_on(f, c + s - 2, c + s + 2, 18, 54, 8.5, 10.5, "iron") for s in (-34, 0, 34)]; k.plate(f, U([Polygon([(c + s - 9, 20), (c + s + 9, 20), (c + s + 3, 30 + h * .4), (c + s + 1, 26 + h)]) for s, h in ((-34, 18), (-14, 30), (6, 36), (26, 24), (40, 14))]).buffer(1.2), 30, 33, "lit_coral"); k.lamp(*k.on(f, c, 58, 40), 700, 520, "255 150 80")
-    animal_ = animal("jaguar"); import shapely.affinity as AF; k.plate(f, rect(c - 74, 226, c + 74, 340), 46, 49, "seamid"); [k.plate(f, AF.translate(AF.scale(p, 1.35, 1.35, origin=(0, 0)), c + 2, 242), 49, 51.5 + t, m) for t, (m, p) in enumerate(animal_.items())]; k.plate(f, rect(c - 78, 222, c + 78, 344).difference(rect(c - 70, 230, c + 70, 336)), 49, 52, "brass")
+    animal_ = animal("jaguar"); import shapely.affinity as AF; k.plate(f, rect(c - 74, 226, c + 74, 340), 46, 49, "seamid"); [k.plate(f, AF.translate(AF.scale(p, 1.35, 1.35, origin=(0, 0)), c + 2, 242), 48.6 - .3 * t, 51.5 + t, m) for t, (m, p) in enumerate(animal_.items())]; k.plate(f, rect(c - 78, 222, c + 78, 344).difference(rect(c - 70, 230, c + 70, 336)), 49, 52, "brass")
     k.floor((112, CY1 - c - 130, 250, CY1 - c + 130), 1.5, "rug_coral", 90, up=1); [k.prop("GreenChair_01", 196, CY1 - c + y, 2.5, a, 1.15) for y, a in ((-84, 158), (78, 196))]; k.prop("round_wooden_table_02", 214, CY1 - c - 4, 2.5, 0, .8); k.prop("vintage_oil_lamp", 214, CY1 - c - 4, 2.5 + 29.37 * .8, 40, .6)
     # the gun boards: green cloth, the shape of every gun in darker cloth
     for s0, s1 in ((1170, 1390), (1420, 1640)):
@@ -279,7 +303,7 @@ def lodge(k, f):
         for i in range(4):
             z = 113 + 26 * i; gun = U([Polygon([(s0 + 22, z - 7), (s0 + 24, z + 3), (s0 + 62, z + 4), (s0 + 62, z - 1), (s0 + 50, z - 2), (s0 + 46, z - 8), (s0 + 42, z - 8), (s0 + 42, z - 2)]), rect(s0 + 60, z + .5, s1 - 22, z + 3.4), rect(s0 + 60, z - 2, s0 + 120, z + 1)]); k.plate(f, gun, 6, 6.5, "ink"); k.plate(f, U([rect(s0 + x, z - 4.4, s0 + x + 3, z - 2.2) for x in (74, 150)]), 6, 11, "brass")
     k.plate(f, rect(1150, 288, 1660, 372), .1, 5, "walnut"); k.plate(f, rect(1158, 296, 1652, 364), 5, 6, "sea"); k.text("CLUBE DE TIRO", 7.2, CY1 - 1405, 330, 0, 62)
-    for s in (620, 790, 960): k.plate(f, rect(s - 62, 236, s + 62, 340), .1, 4, "walnut"); [k.plate(f, AF.translate(AF.scale(p, 1.25, 1.25, origin=(0, 0)), s, 246), 4, 6 + t, m) for t, (m, p) in enumerate(animal(("toucan", "capybara", "heron")[(s - 620) // 170]).items())]
+    for s in (620, 790, 960): k.plate(f, rect(s - 62, 236, s + 62, 340), .1, 4, "walnut"); [k.plate(f, AF.translate(AF.scale(p, 1.25, 1.25, origin=(0, 0)), s, 246), .6, 6 + t, m) for t, (m, p) in enumerate(animal(("toucan", "capybara", "heron")[(s - 620) // 170]).items())]
     k.text("TAKEN BY THE POLICE", 10.4, CY1 - 1405, 232, 0, 15); k.plate(f, rect(1300, 224, 1510, 240), .2, 9, "walnut")
 # ================================================================ CARNIVAL HALL. The parade of 1946 was forbidden with the casinos: the floats sleep under cloth. THE ONE THING: the great macaw with open wings in the middle of the north side, between the sun in the west and the moon in the east
 KX0, KX1, KY0, KY1 = -2400, 2000, 4750, 6950; TX = [-1970 + 400 * i for i in range(10)]; T_ARCH = dict(c=5850, half=1098, z0=300, rise=391, n=3.3)
@@ -294,13 +318,13 @@ def carnival(k):
     for key, L in (("s", KX1 - KX0), ("n", KX1 - KX0)):
         f = W[key]; n = 88; w = (L - 1) / n; E = lambda z0, z1, r: U([rect(.5, z1, L - .5, 302), *[Point(.5 + w * (i + .5), z0).buffer(w * r, 6) for i in range(n)], rect(.5, z0, L - .5, z1 + 1)]); k.plate(f, E(282, 290, .495), 3, 6, "coral"); k.plate(f, rect(.5, 292, L - .5, 298), 6, 7.4, "gilded"); k.box_on(f, .5, L - .5, .1, 3, 262, 302, "white")
         for x in TX:
-            s = x - KX0 if key == "s" else KX1 - x; k.plate(f, rect(s - 22, 110 * 0, s + 22, 262), .1, 10, "white"); k.box_on(f, s - 27, s + 27, .1, 16, 262, 303, "sea"); k.box_on(f, s - 30, s + 30, .1, 19, 296, 304, "gilded"); k.box_on(f, s - 26, s + 26, .1, 12.5, 0, 20, "sea"); k.plate(f, U([Polygon([(s, z - 24), (s + 13, z), (s, z + 24), (s - 13, z)]) for z in (140, 190)]), 10, 11.4, "coral")
+            s = x - KX0 if key == "s" else KX1 - x; k.plate(f, rect(s - 22, 110 * 0, s + 22, 262), .1, 10, "white"); k.box_on(f, s - 27, s + 27, .1, 16, 261.6, 303, "sea"); k.box_on(f, s - 30, s + 30, .1, 19, 296, 304, "gilded"); k.box_on(f, s - 26, s + 26, .1, 12.5, 0, 20, "sea"); k.plate(f, U([Polygon([(s, z - 24), (s + 13, z), (s, z + 24), (s - 13, z)]) for z in (140, 190)]), 10, 11.4, "coral")
             if key == "s" or abs(x + 170) > 300: k.prop("mi_halls_arm", x, f[1] + (10 if key == "s" else -10), 236, 90 if key == "s" else 270)
     # ---- the two ends: rays around the sun and the moon
     for key, name, c, z0, mat, size in (("w", "mi_halls_sun", 1100, 418, "halls_tent_coral", 1.12), ("e", "mi_halls_moon", 1100, 432, "halls_dusk", 1.16)):
         f = W[key]; G = Polygon([(2, 300), (2198, 300), *[(s - KY0, z - 2) for s, z in super_(**T_ARCH, N=40)][::-1]]).buffer(0); k.plate(f, G, .1, 1, "ivory", wall=True)
         k.plate(f, U([Polygon([(c, z0), (c + 1600 * math.cos(math.radians(a)), z0 + 1600 * math.sin(math.radians(a))), (c + 1600 * math.cos(math.radians(a + 7.5)), z0 + 1600 * math.sin(math.radians(a + 7.5)))]) for a in range(0, 360, 15)]).difference(Point(c, z0).buffer(90)).intersection(G), 1, 2, mat if key == "w" else "sealight", wall=True)
-        k.box_on(f, .5, 2199.5, .1, 9, 292, 302, "gilded"); k.box_on(f, .5, 2199.5, .1, 5, 262, 292, "white"); k.prop(name, *k.on(f, c, 9 if key == "w" else 9, z0), 0 if key == "w" else 180, size)
+        k.box_on(f, .5, 2199.5, .1, 9, 291.6, 302.4, "gilded"); k.box_on(f, .5, 2199.5, .1, 5, 262, 292, "white"); k.prop(name, *k.on(f, c, 9 if key == "w" else 9, z0), 0 if key == "w" else 180, size)
     # ---- bulbs and little flags from arch to arch, all above the game
     for y in (5480, 6220):
         B = []
@@ -311,41 +335,43 @@ def carnival(k):
         z = lambda t: 651 - 26 * math.sin(math.pi * t); k.tube([(a + (b - a) * i / 10, 5850, z(i / 10)) for i in range(11)], .6, "ivory", 4); n = 14
         for i in range(n): t0, t1 = (i + .08) / n, (i + .92) / n; s0, s1 = [a - KX0 + (b - a) * t for t in (t0, t1)]; F[i % 3].append(Polygon([(s0, z(t0)), ((s0 + s1) / 2, z((t0 + t1) / 2) - 23), (s1, z(t1))]))
     for i, m in enumerate(("coral", "gilded", "seamid")): k.plate(f, U(F[i]), -.3, .3, m)
-    for x in (-1970, -1170, -370, 430, 1230): k.lamp(x, 5480 if x % 800 else 6220, 636, 4200, 1900, WARM)
+    for i, x in enumerate((-1970, -1370, -770, -170, 430, 1030, 1630)): k.lamp(x, (5480, 6220)[i % 2], 640, 11000, 2200, DAYLIGHT)
     # ---- the floats
-    y = KY1 - 112; float_(k, -170, y, 480, 190, 46, "coral", "ivory"); k.lathe(-170, y - 6, 46, [(104, 0), (104, 3), (98, 5), (98, 20), (102, 22), (102, 27)], "gilded", 40, squash=.8); k.prop("mi_halls_macaw", -170, y + 8, 73, 270, 1.13)
+    y = KY1 - 112; float_(k, -170, y, 480, 190, 46, "coral", "ivory"); k.lathe(-170, y - 6, 46, [(104, 0), (104, 3), (98, 5), (98, 20), (102, 22), (102, 27)], "gilded", 40, squash=.8); k.prop("mi_halls_macaw", -170, y + 8, 73, 270, 1.13); k.box((-330, KY1 - 196, 46), (-10, KY1 - 2, 400), CLIP, solid=True)
     [k.prop("mi_halls_arm", x, KY1 - 10, 236, 270) for x in ()]; [k.lamp(x, KY1 - 210, z, 1600, 800, WARM) for x, z in ()]
     for x, c, a in ((-330, "coral", 0), (-10, "coral", 1)): k.cyl(x, y - 74, 46, 56, 8, "ink", 12); k.cyl(x, y - 74, 56, 58, 7, "lit", 12); k.lamp(x, y - 88, 82, 1100, 620, WARM)
     k.prop("mi_halls_cloth_a", -980, KY1 - 108, 0, 2); k.prop("mi_halls_cloth_b", 740, KY1 - 110, 0, -3); k.prop("mi_halls_cloth_c", -2270, 6420, 0, 88, 1.15)
     float_(k, 1580, KY1 - 104, 270, 170, 40, "seamid", "ivory"); k.prop("mi_halls_fruit", 1580, KY1 - 100, 40, 262, 1.02)
-    for x, q, z, a in ((-1790, 52, 0, 0), (-1752, 58, 0, 20), (-1716, 50, 0, 50), (-1772, 88, 0, 70), (-1770, 56, 36.2, 10), (-1560, 50, 0, 0), (-1526, 74, 0, 44)): k.prop("mi_halls_drum", x, KY1 - q, z, a)
-    for x, yy, a in ((-2352, 5240, 0), (-2346, 5276, 30), (-2318, 5252, 60)): k.prop("mi_halls_drum", x, yy, 0, a)
+    for x, q, z, a in ((-1790, 52, -1, 0), (-1752, 58, -1, 20), (-1716, 50, -1, 50), (-1772, 88, -1, 70), (-1770, 56, 33.3, 10), (-1560, 50, -1, 0), (-1526, 74, -1, 44)): k.prop("mi_halls_drum", x, KY1 - q, z, a)
+    for x, yy, a in ((-2352, 5240, 0), (-2346, 5276, 30), (-2318, 5252, 60)): k.prop("mi_halls_drum", x, yy, -1, a)
     # ---- the south side: where the dancers dressed
     f = W["s"]; s_ = lambda x: x - KX0
     for x in (-970, -170, 1430): dressing(k, f, s_(x), R)
     for x in (-1770, -570, 630): window(k, f, s_(x) - 92, s_(x) + 92, 132, 178, 246, nx=4, nz=2, w=8)
     for x, yaw in ((-1770, 1), (-570, -2), (630, 2)): k.prop("mi_halls_costumes", x + 6 * yaw, KY0 + 24, 0, 90 + yaw)
-    for x, z, n, t in ((230, 176, "a", 0), (150, 150, "b", 0), (312, 156, "b", 0), (-1078, 168, "b", 0), (-862, 164, "a", 0), (-278, 166, "a", 0), (-62, 170, "b", 0), (1322, 170, "a", 0), (1538, 166, "b", 0)): k.prop("mi_halls_mask_" + n, x, KY0 + 1.2, z, 90, 1.05)
+    for x, z, n, t in ((230, 176, "a", 0), (150, 150, "b", 0), (312, 156, "b", 0), (-1078, 168, "b", 0), (-862, 164, "a", 0), (-278, 166, "a", 0), (-62, 170, "b", 0), (1322, 170, "a", 0), (1538, 166, "b", 0)): k.prop("mi_halls_mask_" + n, x, KY0 + .3, z, 90, 1.05)
     f = W["w"]; [k.prop("mi_halls_mask_" + "ab"[i % 2], KX0 + 1.2, yy, 176, 0, 1.5) for i, yy in enumerate((5050, 5330, 6370, 6650))]; f = W["e"]; [k.prop("mi_halls_mask_" + "ba"[i % 2], KX1 - 1.2, yy, 176, 180, 1.5) for i, yy in enumerate((5050, 5330, 6370, 6560))]
     # ---- floor: planks with a border of diamonds
     hall = rect(KX0 + 1, KY0 + 1, KX1 - 1, KY1 - 1); I = lambda d: hall.buffer(-d, join_style=2); k.floor(I(150).difference(I(214)), 0, "checker_wine", 45, up=1.3); k.floor(I(144).difference(I(150)), 0, "gilded", up=1.4); k.floor(I(214).difference(I(220)), 0, "gilded", up=1.4)
 def float_(k, x, y, l, w, h, c, trim):
     """a float: dark wheels behind a skirt with garlands and bulbs, floor on top. Solid"""
-    P = rect(x - l / 2 + w * .3, y - w / 2 + w * .3, x + l / 2 - w * .3, y + w / 2 - w * .3).buffer(w * .3, 8); k.slab(P.buffer(-10), .1, 7, "black"); k.slab(P, 7, h - 4, c); k.slab(P.buffer(4), h - 4, h, "gilded"); k.slab(P.buffer(2.5), 7, 11, "gilded"); f = (x - l / 2, y - w / 2, -1, 0); k.slab(P, 0, h, CLIP, solid="default")
+    P = rect(x - l / 2 + w * .3, y - w / 2 + w * .3, x + l / 2 - w * .3, y + w / 2 - w * .3).buffer(w * .3, 8); k.slab(P.buffer(-10), .1, 7, "black"); k.slab(P, 7, h - 4, c); k.slab(P.buffer(4), h - 4, h, "gilded"); k.slab(P.buffer(2.5), 6.6, 11, "gilded"); f = (x - l / 2, y - w / 2, -1, 0); k.slab(P, 0, h, CLIP, solid="default")
     L = l - w * .6; f = (x + L / 2, y - w / 2, -1, 0); n = round(L / 44); a = L / n; k.plate(f, U([Polygon([(a * i + a / 2 + a / 2 * math.cos(t), h - 5 - 15 * math.sin(t)) for t in [math.pi * j / 10 for j in range(11)]]).difference(Polygon([(a * i + a / 2 + a * .4 * math.cos(t), h - 4.9 - 9 * math.sin(t)) for t in [math.pi * j / 10 for j in range(11)]])) for i in range(n)]), .1, 2, trim); k.plate(f, U([Point(a * i, h - 7).buffer(2.6, 3) for i in range(1, n)]), 2, 6, "lit")
 def dressing(k, f, s, R):
     """table, mirror with bulbs, a stool pulled out"""
     k.plate(f, rect(s - 66, 27, s + 66, 31), 1, 27, "walnut"); [k.plate(f, rect(s + q * 62 - 3, .2, s + q * 62 + 3, 27), 3, 25, "walnut") for q in (-1, 1)]; k.plate(f, rect(s - 59, 17, s + 59, 27), 20, 24, "panel_walnut", "walnut", fit=(118 / 3, 10), at=(-s + 59, 27)); x, y, _ = k.on(f, s, 0, 0); k.box((x - 66, y, 0), (x + 66, y + 27, 31), CLIP, solid=True); [k.plate(f, rect(s + q * 39 - 3, 21, s + q * 39 + 3, 23), 24, 25.4, "brass") for q in (-1, 0, 1)]
-    k.plate(f, rect(s - 50, 31, s + 50, 112), 4.4, 9, "walnut"); k.plate(f, rect(s - 40, 41, s + 40, 102), 9, 9.8, "mirror"); ring = rect(s - 45, 36, s + 45, 107).exterior; n = 22; k.plate(f, U([Point(ring.interpolate(i / n, True)).buffer(2.2, 2) for i in range(n)]), 9, 12.6, "lit"); k.lamp(*k.on(f, s, 24, 74), 420, 420, WARM)
+    k.plate(f, rect(s - 50, 31, s + 50, 112), 4.4, 9, "walnut"); k.plate(f, rect(s - 40, 41, s + 40, 102), 9, 9.8, "mirror"); ring = rect(s - 45, 36, s + 45, 107).exterior; n = 22; k.plate(f, U([Point(ring.interpolate(i / n, True)).buffer(2.2, 2) for i in range(n)]), 9, 12.6, "lit")
     for i in range(6): q = s - 50 + 20 * i + R.uniform(-4, 4); h = R.uniform(3, 8); k.cyl(*k.on(f, q, 17 + R.uniform(-3, 4), 0)[:2], 31, 31 + h, R.uniform(1.4, 2.8), R.choice(("coral", "gilded", "ivory", "seamid")), 10, .4)
     k.prop("wooden_stool_01", *k.on(f, s + R.uniform(-16, 16), 42, 0), R.uniform(0, 90))
 # ================================================================ SNAKE HOUSE. A glass house for the snakes of Brazil. THE ONE THING: the great tiled serpent in its basin, and its brother of mosaic in the floor that bites its own tail
-CX, CY, CR = -4350, 150, 1192
+CX, CY, CR = -4350, 150, 1192; door = rect(-3200, 220, -3130, 380)
 def snakes(k):
     at = lambda a, r, z=0: (CX + r * math.cos(a), CY + r * math.sin(a), z); A = [2 * math.pi * i / 32 for i in range(32)]; C = lambda r: Polygon([at(a, r)[:2] for a in A]); R = random.Random(31); rows = [(s, z) for s, z in [(492 - 490 * max(0, math.cos(t)) ** (2 / 2.2), 300 + 286 * math.sin(t) ** (2 / 2.2)) for t in [math.pi / 2 * i / 14 for i in range(15)]]]
     # ---- ribs from the wall to the round opening, glass between them, the net below the glass of the dome
     for i, a in enumerate(A):
-        f = (*at(a, CR)[:2], -math.cos(a), -math.sin(a)); girder(k, 0, [*rows, (900, 586)], "iron_white", deep=30, wide=9, step=42, chord=6.5, web=2.4, f=f, upto=496); x, y, _ = at(a, CR - 9); k.cyl(x, y, 0, 300, 7, "iron_white", 12); k.lathe(x, y, 0, [(11, 0), (11, 16), (7.2, 22)], "marble_sea", 12); k.lathe(x, y, 282, [(7.2, 0), (11, 12), (11, 20)], "iron_white", 12)
+        f = (*at(a, CR)[:2], -math.cos(a), -math.sin(a)); girder(k, 0, [*rows, (900, 586)], "iron_white", deep=30, wide=9, step=42, chord=6.5, web=2.4, f=f, upto=496); x, y, _ = at(a, CR - 9); z = 0 if not door.buffer(13).contains(Point(x, y)) else None
+        if z is None: continue        # above the door the rib stands on the wall
+        k.cyl(x, y, 0, 300, 7, "iron_white", 12); k.lathe(x, y, 0, [(11, 0), (11, 16), (7.2, 22)], "marble_sea", 12); k.lathe(x, y, 282, [(7.2, 0), (11, 12), (11, 20)], "iron_white", 12)
     for q in range(8):
         B = [A[(q * 4 + j) % 32] for j in range(5)]; skin(k, [[at(a, CR - s - .4, z) for s, z in rows] for a in B], [[at(a, CR - s - .1, z + (3 if s > 30 else .5)) for s, z in rows] for a in B], "halls_day", grain=(0, 0, 1))
     for i in (4, 7, 10, 12): s, z = rows[i]; k.tube([at(a, CR - s - 2, z - 3) for a in A], 2.4, "iron_white", 6, closed=True)

@@ -10,12 +10,19 @@ from kit import CASING_, NODRAW, CLIP, unit, cross
 T = lambda src, color, units, **k: dict(src=src, color=color, units=units, px=1024, rough=(1, 0), **k)
 MATERIALS = dict(lake_leaf=T("leafy_grass", "#56782f", 60, keep=.1, contrast=1.3), lake_pad=T("leafy_grass", "#4f8a4a", 50, keep=.05, contrast=.6), lake_lilac=T("leafy_grass", "#a585c9", 60, contrast=.9), lake_granite=dict(T("worn_rock_natural_01", "#857e75", 900, contrast=1.7), px=2048))
 BOX = ((-5900, -7000, -800), (5600, 320, 5000)); W_, LAWN, TER = -288, -224, -64        # water, lawn and lake walk, terrace
-VIEWS = {"terrace": (0, -690, 0, -6, -100), "lawn": (-2900, -2950, -160, -4, 42), "walk": (-300, -1400, -160, 2, -62), "jetty": (680, -2450, -160, 0, 122), "station": (-420, -900, 0, 4, 222), "rock": (-200, -4180, 364, 12, 88), "air": (-3900, -5600, 1500, 22, 52), "pavilion": (-2100, -1350, -160, 0, 105)}
+VIEWS = {"terrace": (0, -690, 0, -6, -100), "lawn": (-2900, -2950, -160, -4, 42), "walk": (-300, -1400, -160, 2, -62), "jetty": (680, -2450, -160, 0, 122), "station": (-420, -900, 0, 4, 222), "rock": (-200, -4180, 364, 12, 88), "air": (-3900, -5600, 1500, 22, 52), "pavilion": (-2100, -1350, -160, 0, 105),
+    "mouths": (1900, -2350, -235, -3, 62), "club": (-2480, -1000, -160, 2, 40), "corner": (-1230, -1230, -160, -4, 48), "split": (-200, -4800, 364, -6, -62), "shore": (-250, -2330, -220, 6, 150)}
 STYLES = {"TERRACE": dict(floor=None), "LOW": dict(floor=None)}; TAKES = {"water"}
 RAIL_SOLID = True        # the balustrades stop people like a real one (36 high, one can jump over). False: only to look at
 CARA, CARB = (-700, -1146, -64), (-200, -4008, 300); CABLE = 152        # height of the cable over the floor of the cabin
 STAIRS = ((-450, -150, -1060, -1340, TER, LAWN), (-3350, -3050, -700, -1092, 0, LAWN), (300, 600, -2000, -2210, LAWN, -340))        # x0, x1, top y, foot y, z
 def cable(y): t = (y - CARA[1]) / (CARB[1] - CARA[1]); return (CARA[0] + 500 * t, y, CARA[2] + 364 * t + CABLE)
+FINE = ["water stands in an opening",        # the lake reaches into the three ways of the boat cave, people swim and wade here
+    "run through lake_bed",        # flowers, 16 high: a step is 18
+    "run through lake_vase",        # 41 up on a post that is solid itself, only the leaves stand over
+    "run through lit_soft (17 x 17 x 17)",        # lamps under the snake house, 147 above the lawn (the check takes the floor of another room, -96)
+    "run through lake_stone",        # only those at the shore: solid they would be a step from the lake up to the lawn. All others are solid
+    '"OLD BATHS"', '"HOTEL  MIRAGEM"', '"CABINS"']        # words of the hotel, not of this area
 # ---------------------------------------------------------------- tools
 def batch(k, make):
     """many parts as few meshes: everything that make() builds and that has the same kind"""
@@ -50,20 +57,20 @@ def balustrade(k, P, h=38, bay=118, ends=(True, True), vases=0, mat="white"):
     for i, (p, yaw) in enumerate(posts):
         if vases and i % vases == 0: k.prop("mi_vase", p[0], p[1], p[2] + h + 3.5, yaw + 40 * i % 90, .96 + .04 * (i % 3), solid=False, probed=True)
     return posts
-def masonry(k, a, b, z0, z1, bays, arch=(.66, .72), face="ashlar", cap=True, holes=(), fill="rubble", ivy=()):
+def masonry(k, a, b, z0, z1, bays, arch=(.66, .72), face="ashlar", cap=True, holes=(), fill="rubble", ivy=(), at=None):
     """a retaining wall from a to b, the open air on the LEFT: plinth, pilasters, blind arches, cornice. holes = bays that are really open"""
-    l = math.dist(a, b); f = (*a, (b[0] - a[0]) / l, (b[1] - a[1]) / l); h = z1 - z0; w = l / bays; n = (-f[3], f[2], 0); open_ = [rect(*q) for q in holes]; cut = unary_union([p.buffer(.1, join_style=2) for p in open_]) if open_ else Polygon()
+    l = math.dist(a, b); f = (*a, (b[0] - a[0]) / l, (b[1] - a[1]) / l); h = z1 - z0; at = at or [l * i / bays for i in range(bays + 1)]; n = (-f[3], f[2], 0); open_ = [rect(*q) for q in holes]; cut = unary_union([p.buffer(.5, join_style=2) for p in open_]) if open_ else Polygon()
     def make():
-        k.plate(f, rect(0, z0, l, z1).difference(cut), 0, 1.2, face, at=(0, z1), wall=True); k.plate(f, rect(0, z0, l, z0 + 16).difference(cut), 1.1, 7, "blocks", at=(0, z1))
-        for i in range(bays + 1):
-            s = min(max(w * i, 14.2), l - 14.2); k.box_on(f, s - 12, s + 12, 1, 9.5, z0 + 2, z1 - 13.5, "facade"); k.box_on(f, s - 14, s + 14, 1, 11.9, z0 - .5, z0 + 22, "blocks"); k.box_on(f, s - 14, s + 14, 1, 11.5, z1 - 22, z1 - 12.5, "white")
-        for i in range(bays):
-            r = (w * arch[0] - 20) / 2; m = w * (i + .5); top = z0 + 16 + (h - 34) * arch[1] / .72; real = next((q for q in holes if q[0] < m < q[2]), None)
+        k.plate(f, rect(0, z0, l, z1).difference(cut), 0, 1.2, face, at=(0, z1), wall=True); k.plate(f, rect(0, z0 + .5, l, z0 + 16).difference(cut), 1.1, 7, "blocks", at=(0, z1))
+        for s in at:
+            s = min(max(s, 14.2), l - 14.2); k.box_on(f, s - 12, s + 12, 1, 9.5, z0 + 2, z1 - 13.5, "facade"); k.box_on(f, s - 14, s + 14, 1, 11.9, z0 - .5, z0 + 22, "blocks"); k.box_on(f, s - 14, s + 14, 1, 11.5, z1 - 22, z1 - 12.5, "white")
+        for s0, s1 in zip(at, at[1:]):
+            w = s1 - s0; r = (w * arch[0] - 20) / 2; m = (s0 + s1) / 2; top = z0 + 16 + (h - 34) * arch[1] / .72; real = next((q for q in holes if q[0] < m < q[2]), None)
             if real: r, m, top = (real[2] - real[0]) / 2, (real[0] + real[2]) / 2, real[3]
             r_ = min(r, h * .42); sp = top - r_; c = [(m + r * math.cos(math.radians(t)), sp + r_ * math.sin(math.radians(t))) for t in range(0, 181, 12)]; foot = z0 + (0 if real else 15.5)
             if real: k.arch(f, m - r, m + r, sp, top, "blocks", -14, 1.3)
             else: k.plate(f, Polygon([(m + r, foot), *c, (m - r, foot)]).buffer(3, join_style=2).intersection(rect(0, foot, l, z1)), 1.1, 1.9, fill)
-            k.sweep([k.on(f, s, 1, z) for s, z in [(m + r, foot), *c, (m - r, foot)]], [(-x, y * 1.6) for x, y in CASING_(11)], "white", n); k.box_on(f, m - 7, m + 7, 1, 8.5, top - 2.6, top + 15.4, "white")
+            k.sweep([k.on(f, s, 1, z) for s, z in [(m + r, foot), *c, (m - r, foot)]], [(x, y * 1.6) for x, y in CASING_(11)], "white", n); k.box_on(f, m - 7, m + 7, 1, 8.5, top + .4 if real else top - 2.6, top + 15.4, "white")
         if cap: k.sweep([(*k.on(f, s, 1, 0)[:2], z1 - 1) for s in (0, l)], [(0, -13), (8.6, -12), (9.3, -8), (11, -6), (12.2, -1.5), (12.2, 2), (0, 2)], "white")
     batch(k, make)
     for s, z, q in ivy: x, y, _ = k.on(f, s, 1.5, 0); k.prop(f"models/de_anubis/foliage/ivy02{q}_flowers01.vmdl", x, y, z, math.degrees(math.atan2(n[1], n[0])), 1.1, solid=False)
@@ -112,8 +119,8 @@ def terrace(k):
         k.box((s * 141, -668, z), (s * 155, -555, 3), "marble", 1, solid=True); k.box((s * 139.5, -676, z), (s * 156.5, -658, 8), "white", 1, solid=True); k.prop("mi_vase", s * 148, -667, 8, 30 * s, 1, solid=False, probed=True)
     for x in (-470, 470): k.prop("models/de_anubis/foliage/palm_tree_small_01.vmdl", x * .87, -598, z + 24, x, 1.15, solid=False) if x < 0 else None; planter(k, x * .87, -598, z) if x < 0 else None
     # the walls below it, seen from the lawn and the lake
-    low = LAWN; masonry(k, EDGE[1], EDGE[0][:0] + EDGE[2], low - 70, z, 2, cap=True); masonry(k, EDGE[0], EDGE[1], W_ - 6, z, 3, ivy=((90, z - 20, "a"), (420, z - 24, "b"))); masonry(k, EDGE[2], (-143, -1060), low, z, 5, ivy=((130, z - 22, "a"), (560, z - 20, "c"))); masonry(k, (-457, -1060), EDGE[3], low, z, 3, ivy=((215, z - 20, "a"),)); masonry(k, EDGE[3], EDGE[4], low, z, 1); masonry(k, EDGE[4], EDGE[5], low, z, 1)
-def planter(k, x, y, z, r=24): batch(k, lambda: (k.lathe(x, y, z + .5, [(r * .72, 0), (r * .78, 3), (r * .74, 5), (r * .95, 20), (r * 1.08, 22), (r * 1.08, 26), (r * .96, 26), (r * .9, 22.5), (0, 22.6)], "white", 20), None)); k.box((x - r * .7, y - r * .7, z), (x + r * .7, y + r * .7, z + 24), CLIP, solid=True)
+    low = LAWN; masonry(k, EDGE[1], EDGE[0][:0] + EDGE[2], low - 70, z, 2, cap=True); masonry(k, EDGE[0], EDGE[1], W_ - 6, z, 3, ivy=((90, z - 20, "a"), (420, z - 24, "b"))); masonry(k, EDGE[2], (-143, -1060), low, z, 5, ivy=((130, z - 22, "a"), (560, z - 20, "c"))); masonry(k, (-457, -1060), EDGE[3], low, z, 3, ivy=((215, z - 20, "a"),)); k.plate(masonry(k, EDGE[3], EDGE[4], low, z, 1), rect(0, low, math.dist(EDGE[3], EDGE[4]), z), 0, 12, CLIP, solid=True); masonry(k, EDGE[4], EDGE[5], low, z, 1)
+def planter(k, x, y, z, r=24): batch(k, lambda: (k.lathe(x, y, z + .5, [(r * .72, 0), (r * .78, 3), (r * .74, 5), (r * .95, 20), (r * 1.08, 22), (r * 1.08, 26), (r * .96, 26), (r * .9, 22.5), (0, 22.6)], "white", 20), k.lathe(x, y, z + 20, [(r * .885, 0), (r * .885, 4.4), (r * .5, 5.4), (0, 5.8)], "earth", 20))); k.box((x - r * .7, y - r * .7, z), (x + r * .7, y + r * .7, z + 24), CLIP, solid=True)
 # ---------------------------------------------------------------- stairs: railings beside the steps
 def stairs(k):
     for n, (x0, x1, y0, y1, z0, z1) in enumerate(STAIRS):
@@ -169,7 +176,7 @@ def cliff(k):
     c, r, n = (-4350, 150), 1193, 10; a0, a1 = [math.radians(v) for v in (225.9, 314.1)]; A = [a0 + (a1 - a0) * i / n for i in range(n + 1)]; Q = [(c[0] + r * math.cos(a), c[1] + r * math.sin(a)) for a in A]
     def arcade():
         for p, q in zip(Q, Q[1:]):
-            l = math.dist(p, q); f = (*q, (p[0] - q[0]) / l, (p[1] - q[1]) / l); w = l / 2; s = [(w - (w - 17) * math.cos(t), -96 + 62 * math.sin(t)) for t in np.linspace(0, math.pi, 17)]; k.plate(f, Polygon([(3, -96), *s, (l - 3, -96), (l - 3, -16.2), (3, -16.2)]), -11, 11, "ashlar", "white"); k.sweep([k.on(f, a, 11, b) for a, b in s[::-1]], [(-x, y) for x, y in CASING_(9)], "white", (-f[3], f[2], 0))
+            l = math.dist(p, q); f = (*q, (p[0] - q[0]) / l, (p[1] - q[1]) / l); w = l / 2; s = [(w - (w - 17) * math.cos(t), -96 + 62 * math.sin(t)) for t in np.linspace(0, math.pi, 17)]; k.plate(f, Polygon([(3, -96), *s, (l - 3, -96), (l - 3, -16.2), (3, -16.2)]), -11, 11, "ashlar", "white"); k.sweep([k.on(f, a, 11, b) for a, b in s[::-1]], [(x, y) for x, y in CASING_(9)], "white", (-f[3], f[2], 0))
         k.sweep([(c[0] + 1207 * math.cos(t), c[1] + 1207 * math.sin(t), -6) for t in np.linspace(a1 + .012, a0 - .012, 40)], [(0, -14), (6, -13), (8, -8), (13, -5), (14, 0), (14, 4), (0, 4)], "white")
     batch(k, arcade); [batch(k, lambda: (k.column(x, y, z + 20, -95, 13, "white", n=14), k.box((x - 22, y - 22, z), (x + 22, y + 22, z + 20.5), "blocks", 1))) for x, y in Q[1:-1]]; [k.box((x - 21, y - 21, z), (x + 21, y + 21, -96), CLIP, solid=True) for x, y in Q[1:-1]]
     for x in (-4750, -4350, -3950): k.tube([(x, -860, -15), (x, -860, -58)], .6, "iron", 6); k.cyl(x, -860, -17.5, -15.5, 5, "iron", 12); k.cyl(x, -860, -60, -57, 9, "iron_sea", 14); k.ball(x, -860, -68, 8.5, "lit_soft", 14, 8); k.lamp(x, -860, -84, 900, 620)
@@ -177,12 +184,13 @@ def pavilion(k):
     """the sports club: the score of yesterday's match is still on the board, the police is losing"""
     x0, x1, y0, y1, z = -2700, -1960, -856, -701, LAWN; f = (x1, y1 + 1, -1, 0); l = x1 - x0; X = [x0 + 20 + (l - 40) * i / 6 for i in range(7)]
     def make():
-        k.slab(rect(x0 - 14, y0 - 18, x1 + 14, y1), z + 1.1, z + 3.4, "terrazzo", "marble"); k.plate(f, rect(0, z + 3, l, -73), 0, 3, "ivory", wall=True); k.plate(f, rect(0, z + 3, l, z + 58), 2.9, 4, "tile_sea", at=(0, z + 58)); k.box_on(f, 0, l, 3, 6, z + 58, z + 62, "walnut")
-        for y in (y0,): k.box((x0 + 2, y - 12, -92.2), (x1 - 2, y + 12, -74), "white", 1)
-        for x in (x0 + 20, x1 - 20): k.box((x - 9, y0 + 12, -90), (x + 9, y1 - .5, -74.2), "white"); k.box((x - 8, y1 - 7, z + 3.2), (x + 8, y1 + .2, -90.2), "white")
-        k.slab(rect(x0 + 2, y0 + 12.2, x1 - 2, y1 - 2), -76, -73.7, "planks_white"); hip(k, x0, y0 - 6, x1, y1 - 20, -72, 62, 14)
+        k.plate(f, rect(0, z + 3, l, -73), 0, 3, "ivory", wall=True); k.plate(f, rect(0, z + 3.5, l, z + 58), 2.9, 4, "tile_sea", at=(0, z + 58)); k.box_on(f, 0, l, 3, 6, z + 58, z + 62, "walnut")
         m = l / 2; k.box_on(f, m - 78, m + 78, 2.8, 6, z + 62.3, z + 128, "walnut"); k.box_on(f, m - 72, m + 72, 5.9, 6.6, z + 67, z + 123, "ink"); k.box_on(f, m - 72, m + 72, 6, 10, z + 62.5, z + 65, "walnut")
-    batch(k, make); [(batch(k, lambda: k.column(x, y0, z + 3.3, -92, 9, "white", n=14)), k.box((x - 12, y0 - 12, z), (x + 12, y0 + 12, -92), CLIP, solid=True)) for x in X]; xm, yf = (x0 + x1) / 2, y1 + 1 - 7.3; k.text("YESTERDAY", xm, yf, z + 113, 270, 20, "235 232 220 255"); k.text("GUESTS  3 : 1  POLICE", xm, yf, z + 90, 270, 27, "245 240 226 255"); k.text("SPORTS CLUB", xm, y0 - 13, -83, 270, 22)
+    def roof():
+        for y in (y0,): k.box((x0 + 2, y - 12, -92.2), (x1 - 2, y + 12, -74), "white", 1)
+        for x in (x0 + 20, x1 - 20): k.box((x - 9, y0 + 12, -90), (x + 9, y1 - .5, -74.2), "white")
+        k.slab(rect(x0 + 2, y0 + 12.2, x1 - 2, y1 - 2), -76, -73.7, "planks_white"); hip(k, x0, y0 - 6, x1, y1 - 20, -72, 62, 14)
+    batch(k, roof); batch(k, make); k.slab(rect(x0 - 14, y0 - 18, x1 + 14, y1), z + 1.1, z + 3.4, "terrazzo", "marble"); [k.box((x - 8, y1 - 7, z + 3.2), (x + 8, y1 + .2, -89.5), "white") for x in (x0 + 20, x1 - 20)]; [(batch(k, lambda: k.column(x, y0, z + 3.3, -92, 9, "white", n=14)), k.box((x - 12, y0 - 12, z), (x + 12, y0 + 12, -92), CLIP, solid=True)) for x in X]; xm, yf = (x0 + x1) / 2, y1 + 1 - 7.3; k.text("YESTERDAY", xm, yf, z + 113, 270, 20, "235 232 220 255"); k.text("GUESTS  3 : 1  POLICE", xm, yf, z + 90, 270, 27, "245 240 226 255"); k.text("SPORTS CLUB", xm, y0 - 13, -83, 270, 22)
     for x in (x0 + 110, x1 - 110): k.prop("painted_wooden_bench", x, y1 - 14, z + 3.4, 270)
     for i, x in enumerate((x0 + 195, x1 - 195)): k.prop("lifebuoy", x, y1 + 1 - 3 - 3.05, z + 72, 270)
     [k.prop("football", x, y, z + 3.4, a) for x, y, a in ((x0 + 200, y1 - 22, 20), (x0 + 218, y1 - 30, 100), (x0 + 207, y1 - 42, 200))]; k.prop("wooden_crate_01", x1 - 200, y1 - 20, z + 3.4, 92); k.prop("Megaphone_01", x1 - 200, y1 - 20, z + 17.1, 250)
@@ -200,7 +208,7 @@ def grove(k):
 def water(k):
     import gray as b; W = b.U([b.WATER, b.pl("cave").intersection(rect(2000, -1650, 2500, -900)), *[rect(x, -1717, x + 200, -1649) for x in (1750, 2150, 2550)]]); [k.slab(q, W_ - 1, W_, "water", bottom=NODRAW) for q in house.tiles(W, 4096)]
     # the foot of the salon stands in the lake: arches over the three ways into the boat cave
-    X = 3762; masonry(k, (X, -1716), (1314, -1716), W_ - 6, 0, 6, arch=(.58, .36), holes=[(X - x - 200, W_ - 7, X - x, -170) for x in (2550, 2150, 1750)], fill="blocks"); masonry(k, (1314, -1716), (1314, -1258), W_ - 6, 0, 1, arch=(.5, .4), fill="blocks")
+    X = 3762; masonry(k, (X, -1716), (1314, -1716), W_ - 6, 0, 6, arch=(.58, .36), holes=[(X - x - 200, W_ - 7, X - x, -170) for x in (2550, 2150, 1750)], fill="blocks", at=[0, 512, 912, 1312, 1712, 2112, 2448]); masonry(k, (1314, -1716), (1314, -1258), W_ - 6, 0, 1, arch=(.5, .4), fill="blocks")
     k.rock([(5595, 300), (X, 300)], W_ - 12, -1, "rock", deep=46, cell=95, seed=8); k.rock([(X, 262), (X, -1690)], W_ - 12, -1, "rock", deep=30, cell=95, seed=9)
 def jetty(k):
     """the swans wait in a row, one got away"""
@@ -211,10 +219,10 @@ def jetty(k):
     lampp(k, 775 - 32, -2600, z); lampp(k, 1078, -2640, z); k.prop("lifebuoy", 1064, -2640 + 8, z + 50, 90) if 0 else None
     for x, y, a in ((494, -2290, 178), (490, -2374, 184), (498, -2460, 176)): k.prop("mi_swan", x, y, W_, a); k.tube(sag((x + 82, y, W_ + 27), (594, y + (-42 if y > -2400 else -46) if y < -2300 else -2332, z + 9), 5), .7, "canvas", 5)
     for x, y, a, s in ((880, -2330, 20, 1), (60, -2700, 215, 1), (-1300, -3900, 160, 1.25), (3300, -2300, 250, 1.1)): k.prop("mi_swan", x, y, W_, a, s)
-    R = random.Random(9); L = [(-410, -2110), (-300, -2230), (-420, -2290), (-130, -2100), (-390, -2460), (900, -1390), (1050, -1340), (1200, -1420), (980, -1560), (1170, -1600), (860, -1760), (-700, -3420), (-1100, -3380), (-3100, -3420), (-3400, -3560), (-4700, -3400), (1500, -1850), (3300, -1880), (3600, -1800), (3950, -1000), (4150, -700), (4000, 60)]
+    R = random.Random(9); L = [(-410, -2110), (-300, -2230), (-420, -2290), (-130, -2100), (-390, -2460), (900, -1390), (1050, -1340), (1200, -1420), (980, -1560), (860, -1760), (-700, -3420), (-1100, -3380), (-3100, -3420), (-4700, -3400), (1500, -1850), (3300, -1880), (3950, -1000), (4000, 60)]
     for x, y in L: k.prop("mi_lilies", x, y, W_ + .15, R.uniform(0, 360), R.uniform(.85, 1.3), solid=False, probed=False)
-    for x, y in ((-470, -2050), (-460, -2170), (-468, -2380), (-200, -2035), (820, -1290), (850, -1470), (1280, -1290), (1290, -1680), (-560, -3290), (-820, -3300), (-1900, -3300), (-2000, -3290), (-3250, -3310), (-4300, -3300), (-4420, -3290), (-5300, -3300), (3810, 220), (3830, -300), (4400, 230), (4900, 235), (3800, -1500)): k.prop("mi_reeds", x, y, W_, R.uniform(0, 360), R.uniform(.9, 1.35), solid=False)
-    for x, y, s in ((-470, -2130, 1.3), (-465, -2260, 1.1), (840, -1380, 1.8), (1270, -1500, 2), (1240, -1690, 1.3), (-1500, -3310, 1.8), (-2700, -3320, 2), (-2640, -3340, 1.2), (-3700, -3320, 1.7), (-5000, -3320, 2.2), (3840, 120, 3), (3830, -700, 2.5), (4650, 225, 3), (5200, 225, 2.4)): k.prop("mi_stone_" + R.choice("abc"), x, y, W_ - 5 * s, R.uniform(0, 360), s, solid=False, probed=False)
+    for x, y in ((-470, -2050), (-460, -2170), (-468, -2380), (-200, -2035), (820, -1290), (1280, -1290), (-560, -3290), (-1900, -3300), (-3250, -3310), (-4300, -3300), (3810, 220), (4400, 230), (3800, -1500)): k.prop("mi_reeds", x, y, W_, R.uniform(0, 360), R.uniform(.9, 1.35), solid=False)
+    for x, y, s in ((-476, -2170, 1.1), (-465, -2260, 1.1), (840, -1380, 1.8), (1270, -1500, 2), (1240, -1690, 1.3), (-1500, -3310, 1.8), (-2700, -3320, 2), (-3700, -3320, 1.7), (3840, 120, 3), (3830, -700, 2.5), (4650, 225, 3)): k.prop("mi_stone_" + R.choice("abc"), x, y, W_ - 5 * s, R.uniform(0, 360), s, solid=False, probed=False)
 def islet(k, x, y, r, seed):
     """a small island: pebbles, grass, something on it. Gives the height of its top"""
     n = 28; R = [1 + .16 * math.sin(2 * a + seed) + .1 * math.sin(3 * a + 2 * seed) for a in [2 * math.pi * i / n for i in range(n)]]; H = [(1.16, -26), (1, 5), (.9, 17), (.6, 29), (.3, 34)]; G = [[(x + r * q * R[i] * math.cos(2 * math.pi * i / n), y + r * q * R[i] * math.sin(2 * math.pi * i / n), W_ + h) for i in range(n)] for q, h in H]; F = []
@@ -226,8 +234,8 @@ def islet(k, x, y, r, seed):
     k.mesh(F, ["pebbles", "lawn", NODRAW], smooth=.6, weld=.005); return W_ + 34
 def islets(k):
     x, y = -2500, -4850; z = islet(k, x, y, 330, 1); temple(k, x, y, z + 3, 88, 128, 40); trees(k, [(x - 235, y + 40, .8), (x + 190, y - 130, .9), (x - 60, y - 245, .85)], z - 14); trees(k, [(x + 225, y + 70, -.8)], z - 10)
-    for a in range(20, 360, 40): a_ = math.radians(a); k.prop("mi_reeds", x + 345 * math.cos(a_), y + 340 * math.sin(a_), W_, a, 1.1, solid=False) if a % 80 == 20 else k.prop("mi_stone_" + "abc"[a % 3], x + 335 * math.cos(a_), y + 335 * math.sin(a_), W_ - 6, a, 1.8, solid=False, probed=False)
-    x, y = 3700, -3700; z = islet(k, x, y, 240, 4); trees(k, [(x - 60, y + 20, -1.05), (x + 70, y - 40, -.9), (x + 10, y + 90, -.8)], z - 6); trees(k, [(x + 128, y - 95, .6)], z - 9); [k.prop("mi_stone_a", x + 250 * math.cos(a), y + 245 * math.sin(a), W_ - 6, 60 * a, 2, solid=False, probed=False) for a in (.3, 1.9, 3.4, 5)]
+    for a in range(20, 360, 60): a_ = math.radians(a); k.prop("mi_reeds", x + 345 * math.cos(a_), y + 340 * math.sin(a_), W_, a, 1.1, solid=False) if a % 80 == 20 else k.prop("mi_stone_" + "abc"[a % 3], x + 335 * math.cos(a_), y + 335 * math.sin(a_), W_ - 6, a, 1.8, probed=False)
+    x, y = 3700, -3700; z = islet(k, x, y, 240, 4); trees(k, [(x - 60, y + 20, -1.05), (x + 70, y - 40, -.9), (x + 10, y + 90, -.8)], z - 6); trees(k, [(x + 128, y - 95, .6)], z - 9); [k.prop("mi_stone_a", x + 250 * math.cos(a), y + 245 * math.sin(a), W_ - 6, 60 * a, 2, probed=False) for a in (.3, 1.9, 3.4, 5)]
 # ---------------------------------------------------------------- the Sugarloaf
 C_ = (-200, -5300)
 def radius(t, z):
@@ -259,11 +267,11 @@ def loaf(k):
     # forest at its foot and in the ledges
     R = random.Random(3); on = lambda a, z, d=0: (lambda t: (C_[0] + (radius(t, z) + d) * math.cos(t), C_[1] + (radius(t, z) + d) * math.sin(t)))(math.radians(a))
     for i, a in enumerate((8, 24, 40, 118, 133, 150, 166, 184, 202, 222, 325, 345)): x, y = on(a + R.uniform(-3, 3), -215); k.prop(("mi_tree_a", "mi_tree_b", "mi_jacaranda", "mi_tree_b")[i % 4], x, y, -222, 50 * i, R.uniform(.9, 1.25), solid=False, tint=("255 255 255", "215 230 195")[i % 2])
-    for i, a in enumerate((60, 76, 104, 126, 176, 212)): x, y = on(a, -238); k.prop("mi_stone_" + "abc"[i % 3], x, y, -262, 70 * i, R.uniform(2.2, 3.6), solid=False, probed=False)
+    for i, a in enumerate((60, 76, 104, 126, 176, 212)): x, y = on(a, -238); k.prop("mi_stone_" + "abc"[i % 3], x, y, -262, 70 * i, R.uniform(2.2, 3.6), probed=False)
     for i in range(14): a = R.choice((R.uniform(112, 250), R.uniform(-30, 66))); z = R.uniform(300, 1500); x, y = on(a, z, 4); k.prop("models/props/de_dust/hr_dust/foliage/agave_plant_0%d.vmdl" % (i % 3 + 1), x, y, z - 4, R.uniform(0, 360), R.uniform(1.8, 3), solid=False)
 def split(k):
-    """inside the rock: the game climbs up here, so the walls only come out 15"""
-    P = [(-500, -4352), (-500, -4730), (-800, -4730), (-800, -5870), (400, -5870), (400, -4730), (100, -4730), (100, -4352)]; [k.rock([a, b], 300.5, 4499, "lake_granite", deep=14, cell=150, seed=6 + i, out=1) for i, (a, b) in enumerate(zip(P, P[1:]))]
+    """inside the rock: the game climbs up here, so the walls stay flat"""
+    P = [(-500, -4352), (-500, -4730), (-800, -4730), (-800, -5870), (400, -5870), (400, -4730), (100, -4730), (100, -4352)]; [k.plate((*a, (b[0] - a[0]) / l, (b[1] - a[1]) / l), rect(.2, 300.5, l - .2, 4499), 0, 2, "lake_granite", wall=True) for a, b in zip(P, P[1:]) for l in [math.dist(a, b)]]
     for x, y, s in ((-800, -5000, 1), (-800, -5600, 1), (400, -5000, -1), (400, -5600, -1)): k.box((x + s * 1, y - 6, 400), (x + s * 17, y + 6, 424), "iron_sea", 1); k.tube([(x + s * 15, y, 410), (x + s * 30, y, 414), (x + s * 34, y, 424)], 1.2, "iron_sea", 6); k.ball(x + s * 34, y, 431, 8, "lit_soft", 14, 8); k.lamp(x + s * 52, y, 436, 2200, 1100)
 def summit(k):
     """who comes up here may make a last wish"""
@@ -291,8 +299,8 @@ def upper(k):
         x = cable(y)[0]; k.box((x - 24, y - 9, z - 8), (x + 24, y + 9, z + 8), "iron_coral", 1); [k.box((a - 2 if a < 0 else a - 10, y - 20, z - 26), (a + 10 if a < 0 else a + 2, y + 20, z + 26), "iron", 1) for a in X]
         for x in (-470, -335, -200, -65, 70): k.box((x - 5, -4312, 262 - 3), (x + 5, -4092, 280.2), "planks_dark")        # beams between the rock and the jetty
         k.sweep([(-500, -4300, 279), (-500, -4090, 279), (100, -4090, 279), (100, -4300, 279)], [(0, 0), (2, 0), (2, 22.4), (0, 22.4)], "planks_dark")
-    batch(k, make); [rail(k, [(x, -4306, 300), (x, -4097, 300), (x2, -4097, 300)]) for x, x2 in ((-493, -290), (93, -96))]; lampp(k, -474, -4322, 300); lampp(k, 74, -4322, 300); k.text("SUGARLOAF", -200, y + 13.2, z + 1, 90, 24)
-def rail(k, P): batch(k, lambda: k.rail(P, "iron_sea", 38)); [k.sweep([a, b], [(-2, 0), (2, 0), (2, 38), (-2, 38)], CLIP, solid=True) for a, b in zip(P, P[1:]) if RAIL_SOLID]
+    batch(k, make); [rail(k, [(x, -4306, 300), (x, -4097, 300), (x2, -4097, 300)]) for x, x2 in ((-493, -290), (93, -96))]; lampp(k, -474, -4296, 300); lampp(k, 74, -4296, 300); k.text("SUGARLOAF", -200, y + 13.2, z + 1, 90, 24)
+def rail(k, P): [batch(k, lambda: k.rail([a, b], "iron_sea", 38, posts=n == 0)) for n, (a, b) in enumerate(zip(P, P[1:]))]; [k.sweep([a, b], [(-2, 0), (2, 0), (2, 38), (-2, 38)], CLIP, solid=True) for a, b in zip(P, P[1:]) if RAIL_SOLID]
 def cabin(k):
     """coral and ivory, open at both ends, hangs on one cable. People stand on the floor of the map (160 x 160)"""
     x, y, z = CARA; B = lambda a, b, *q, **w: k.box((x + a[0], y + a[1], z + a[2]), (x + b[0], y + b[1], z + b[2]), *q, **w)

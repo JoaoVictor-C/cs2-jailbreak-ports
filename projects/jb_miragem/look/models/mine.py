@@ -122,4 +122,4 @@ def steel(k):
     """riveted truss of the engine shed, 2600 long along x, 0 = its lower chord, 110 high"""
     M = "mine_iron_sea"; L = 1299; [k.box((0, s * 7, h), (2 * L, 5, 9), M) for s in (-1, 1) for h in (6, 103)]; [k.box((0, 0, h), (2 * L + 1, 22, 1.6), M) for h in (.8, 109)]; n = 20
     for i in range(n): x0, x1 = -L + 2 * L * i / n, -L + 2 * L * (i + 1) / n; l = math.hypot(x1 - x0, 94); k.box(((x0 + x1) / 2, 0, 54), (l, 6, 6), M, turn=(0, (-1 if i % 2 else 1) * math.degrees(math.atan2(94, x1 - x0)), 0))
-    for i in range(n + 1): k.box((max(-L + 7, min(L - 7, -L + 2 * L * i / n)), 0, 54), (5, 8.6, 100), M); k.box((max(-L + 13, min(L - 13, -L + 2 * L * i / n)), 0, 11 if i % 2 else 99), (26, 20.6, 16), M)
+    for i in range(n + 1): k.box((max(-L + 7, min(L - 7, -L + 2 * L * i / n)), 0, 54), (5, 8.6, 100), M); k.box((max(-L + 14, min(L - 14, -L + 2 * L * i / n)), 0, 11 if i % 2 else 99), (26, 20.6, 16), M)

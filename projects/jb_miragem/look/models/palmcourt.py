@@ -83,7 +83,7 @@ def piano(k):
     for s in (-1, 1): k.box((25.6, s * 27.2, 32.2), (12.6, 3.4, 7), W, .8); 
     k.box((27.2, 0, 30), (8.4, 50.8, 1.6), "porcelain", .2); [k.box((24.6, -24.6 + i * 1.44 * 1.0 + .7, 31.1), (4.6, .75, 1), W, .1) for i in range(35) if i % 7 not in (2, 6)]; k.box((21.4, 0, 33.6), (1.6, 51, 8), W, .4); k.box((32.1, 0, 29.9), (.9, 51, 1.8), W, .3)
     for i in range(26): y = -25 + i * 2; x0 = 18; x1 = next((p[0] for p in inner[:23] if p[1] > y), -36) + 2; (k.box(((x0 + x1) / 2, y, 38.9), (x0 - x1, .14, .14), "brass") if x0 - x1 > 6 else None)
-    lid = k.plate(body[::-1], .9, W, .3, at=(0, -29, .2)); lid.turn(x=-33).move(0, 29.4, 38.6) if False else lid.move(0, 58, 0); lid.m = Matrix.Translation((0, 29.6, 38.4)) @ rot(x=-34) @ Matrix.Translation((0, -29.2, 0)) if False else Matrix.Translation((0, 29.2, 38.3)) @ rot(x=-34) @ Matrix.Translation((0, -29.2, 0))
+    lid = k.plate(body[::-1], .9, W, .3, at=(0, -29, .2)); lid.m = Matrix.Translation((0, 29.2, 38.3)) @ rot(x=-34) @ Matrix.Translation((0, -29.2, 0))
     a = math.radians(34); k.tube([(6, -25, 37), (6, 29.2 - 50 * math.cos(a), 38.3 + 50 * math.sin(a) + .3)], .5, W, 8)        # the stick that holds the lid
     n = len(k.parts); k.box((0, 0, 5.4), (.7, 30, 10.4), W, .3); k.box((1, 0, .7), (2.6, 30, .8), W, .3); [p.turn(y=-14).move(17.4, 0, 38) for p in k.parts[n:]]; [k.box((18.6 - .12 * i, y, 44.6), (.16, 8.6, 11), "paper", turn=(0, -14, t)) for i, (y, t) in enumerate(((-4.6, 1), (4.8, -1)))]
     for x, y in ((21, -24), (21, 24), (-27, 17)): k.lathe([(1.4, 2), (1.9, 3), (1.5, 5), (2.5, 18), (3.4, 25), (3.4, 27.4)], W, 12, (x, y, 0)); k.cyl((x, y - .7, 1.2), 1.2, 1.4, "brass", 12, .1, (-90, 0, 0)); k.cyl((x, y, 1.6), .8, 1, "brass", 10)

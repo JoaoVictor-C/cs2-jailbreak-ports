@@ -113,7 +113,7 @@ def reeds(k):
         k.loft([*[[(x + d[0] * l * t * t - d[1] * w * s * (1 - t * .5), y + d[1] * l * t * t + d[0] * w * s * (1 - t * .5), -14 + (h + 14) * t + e) for s, e in ((-1, 0), (1, 0), (0, .9))] for t in (0, .4, .75)], [(x + d[0] * l, y + d[1] * l, h)]], "lake_leaf")
         if i % 9 == 0: k.tube([(x, y, -14), (x, y + 1, h + 6), (x, y + 1.4, h + 16)], .35, "lake_leaf", 4); k.cyl((x, y + 1.2, h + 3), 1.5, 10, "walnut", 8, .8)
 for i, (nm, sz, m) in enumerate((("stone_a", (1, .8, .55), "rock"), ("stone_b", (.9, 1, .75), "rock"), ("stone_c", (1.2, .7, .4), "rock_moss"))):
-    def make(k, sz=sz, m=m, i=i): k.R.seed(i + 3); lump(k, (0, 0, 20 * sz[2] * .55), 20, m, .5, sz, 12, 8)
+    def make(k, sz=sz, m=m, i=i): k.R.seed(i + 3); lump(k, (0, 0, 20 * sz[2] * .55), 20, m, .5, sz, 12, 8); k.hull([(18 * sz[0] * r * math.cos(t * math.pi / 4), 18 * sz[1] * r * math.sin(t * math.pi / 4), sz[2] * (11 + 18 * h)) for h, r in ((-.8, .6), (0, 1), (.85, .52)) for t in range(8)])
     model(nm, budget=300, sharp=70)(make)
 def tree(leaf, blossoms=None, n=1150, seed=1):
     """a broad crown on a forked trunk, 330 high. The leaves are real shapes, no pictures"""

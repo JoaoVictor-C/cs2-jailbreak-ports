@@ -7,10 +7,11 @@ from shapely.geometry import Point, Polygon, LineString, box as rect
 import gray as b, layout
 from kit import CASING_, CORNICE, PICTURE, RAIL, SKIRT
 BOX = ((-2930, -1000, -10), (1330, 1270, 520)); M = "mi_rooms_"; WARM = "255 226 186"; STOP = "materials/tools/toolsplayerclip.vmat"
-VIEWS = dict(corridor=(-2000, 905, 64, 2, 0, 80), corridor_west=(-1150, 940, 64, 2, 186, 80), room101=(-2690, 770, 64, 8, 222, 95), room104=(-1860, 770, 64, 8, 300, 95), room108=(-2590, 1050, 64, 8, 50, 95), room112=(-1440, 1050, 64, 8, 40, 95), upper=(-1500, 905, 240, 2, 180, 80), post=(-620, 400, 240, 4, 130, 95), post_map=(-760, 520, 240, 4, 275, 90), east=(480, 700, 240, 2, 0, 80), lounge=(690, 330, 352, 6, 200, 100), linen=(1010, -110, 352, 6, 20, 95), guest_hall=(590, -215, 352, 4, 335, 90), royal=(660, -10, 352, 4, 20, 95))
+VIEWS = dict(corridor=(-2000, 905, 64, 2, 0, 80), corridor_west=(-1150, 940, 64, 2, 186, 80), room101=(-2780, 770, 64, 8, 290, 95), room104=(-1860, 770, 64, 8, 300, 95), room108=(-2590, 1050, 64, 8, 50, 95), room112=(-1440, 1050, 64, 8, 40, 95), upper=(-1500, 905, 240, 2, 180, 80), post=(-620, 400, 240, 4, 130, 95), post_map=(-760, 520, 240, 4, 275, 90), east=(480, 700, 240, 2, 0, 80), lounge=(690, 330, 352, 6, 200, 100), linen=(1040, -215, 352, 8, 62, 95), upper_doors=(-2230, 905, 240, 2, 130, 90), room_door=(-2590, 740, 64, 4, 75, 90), guest_hall=(590, -215, 352, 4, 335, 90), royal=(660, -10, 352, 4, 20, 95))
 MATERIALS = dict(        # quieter than the big patterns of the map: these walls are seen from two steps away
     rooms_runner=dict(draw="runner", a="#2f6d63", b="#173c39", units=128), rooms_runner_wine=dict(draw="runner", a="#7a2a2a", b="#1f4440", units=128), rooms_rug_ivory=dict(draw="rug", a="#d9ccb0", b="#2f6d63", units=(192, 128), px=2048), rooms_rug_wine=dict(draw="rug", a="#6b2429", b="#1d3a37", units=(192, 128), px=2048),
     rooms_damask_light=dict(draw="damask", paper="#b5d0c3", ink="#98bfb0", units=128), rooms_damask_rose=dict(draw="damask", paper="#ecd6c6", ink="#dfbda9", units=128), rooms_damask_old=dict(draw="damask", paper="#cfb698", ink="#bb9a7c", units=128), rooms_azulejo=dict(draw="azulejo", a="#f2ecdd", b="#5c9f95", units=64))
+TAKES = {"shut"}        # house.door looks into the wall, see shut()
 FINE = ["through walnut (71 x 39 x 112)", "through walnut (49 x 28 x 112)",        # door frames of the old floor: people walk through the opening, the wall beside it is solid
     "through planks_white (108", '"LIFT"', '"RECEPTION"', '"OLD BATHS"']        # the parapet of the chute: solid, its middle is the hole. Letters of the lobby and the baths
 # ---------------------------------------------------------------- four kinds of rooms. kind: (style, bed, wardrobe, desk, curtain, rug, color of the crown)
@@ -26,7 +27,7 @@ STYLES = {**{"ROOM " + n: KIND[q][0] for n, q in ROOMS.items()},
     "UPPER CORRIDOR": dict(floor="parquet_dark", wall="rooms_damask_light", dado=("panel_ivory", 52), rail="white", skirt="white", casing="walnut", sash="white", cornice=("white", .8)),
     "EAST CORRIDOR": dict(floor="parquet_dark", wall="rooms_damask_rose", dado=("panel_ivory", 52), rail="white", skirt="white", casing="walnut", sash="white", cornice=("white", .8)),
     "POLICE POST": dict(floor="parquet_dark", wall="ivory", dado=None, picture=None, skirt="walnut", casing="walnut", sash="walnut", cornice=("white", 1.), step="walnut"),
-    "STAFF PASSAGE": dict(floor="tile_floor", wall="sealight", dado=("sea", 52), rail="sea", skirt="ink", cornice=None, casing="sea", step="walnut"),
+    "STAFF PASSAGE": dict(floor="tile_floor", wall="sealight", dado=("sea", 52), rail="sea", skirt="ink", cornice=None, casing="sea", step="terrazzo"),
     "GUEST FLOOR": dict(floor="planks_dark", wall="rooms_damask_old", dado=("panel_ivory", 48), rail="white", skirt="white", casing="white", sash="white", cornice=("white", 1.1), picture=None)}
 LIT = {"ROOM " + n for n in ROOMS} | {"GUEST CORRIDOR", "UPPER CORRIDOR", "EAST CORRIDOR", "POLICE POST", "STAFF PASSAGE", "GUEST FLOOR"}
 SP = lambda n: next(q for q in b.SPACE if q["n"] == n)
@@ -45,8 +46,8 @@ ART = [("sealight", "seamid", "sea", "hedge"), ("rose", "ochre", "walnut", "sea"
 def picture(k, f, s, z, seed, size=1., d=.6):
     """a landscape of the mountains in a gold frame (inside 30 x 22), made of thin layers"""
     R = random.Random(seed); m = ART[seed % 4]; w, h = 15.2 * size, 11.2 * size; k.sweep([k.on(f, a, d - .3, h) for a, h in ((s + w - .6, z - h + .6), (s + w - .6, z + h - .6), (s - w + .6, z + h - .6), (s - w + .6, z - h + .6))], [(0, 0), (0, 1.3), (-.6 * size, 1.2), (-1.6 * size, 2.3), (-2.6 * size, 2), (-3.2 * size, 0)], "gilded", (-f[3], f[2], 0), closed=True); k.plate(f, rect(s - w, z - h, s + w, z + h), d - .3, d + .3, m[0], wall=True)
-    if seed % 3: k.plate(f, Point(s + R.uniform(-8, 8) * size, z + 5 * size).buffer(2.3 * size, 6), d + .3, d + .42, "ochre" if seed % 2 else "white", wall=True)
-    for i, (top, rough) in enumerate(((4.5, 4), (-1, 2.6), (-5.5, 1.3))): e = .15 * (i + 1); P = [(s - w + e, z - h + e), *[(s - w + e + (2 * w - 2 * e) * j / 9, z + size * (top + rough * (R.uniform(-1, 1) + 1.1 * math.sin(j * (1.1 + .3 * i) + seed)))) for j in range(10)], (s + w - e, z - h + e)]; k.plate(f, Polygon(P), d + .3, d + .56 + .14 * i, m[i + 1], wall=True)
+    if seed % 3: k.plate(f, Point(s + R.uniform(-8, 8) * size, z + 5 * size).buffer(2.3 * size, 6), d + .3, d + .46, "ochre" if seed % 2 else "white", wall=True)
+    for i, (top, rough) in enumerate(((4.5, 4), (-1, 2.6), (-5.5, 1.3))): e = .15 * (i + 1); P = [(s - w + e, z - h + e), *[(s - w + e + (2 * w - 2 * e) * j / 9, z + size * (top + rough * (R.uniform(-1, 1) + 1.1 * math.sin(j * (1.1 + .3 * i) + seed)))) for j in range(10)], (s + w - e, z - h + e)]; k.plate(f, Polygon(P), d + .3, d + .63 + .16 * i, m[i + 1], wall=True)
 def loop(k, p, z, mat="white", inset=26, prof=((0, -.1), (0, -1.6), (1.2, -2.2), (2.6, -1.9), (3.4, -.9), (3.6, -.1))):
     """a raised line under a ceiling, all around"""
     p = shapely.geometry.polygon.orient(p.buffer(-inset, join_style=2)); k.sweep([(*c, z) for c in list(p.exterior.coords)[:-1]], list(prof), mat, closed=True)
@@ -92,8 +93,11 @@ def g106(k, R):        # just married
     k.many([q for i, q in enumerate(B) if all(abs(q[0][0] - p[0][0]) > 2.4 or abs(q[0][1] - p[0][1]) > 2 for p in B[:i])], "coral")
 def g107(k, R): R.put(M + "telescope", R.w / 2 + 12, 192, 0, 82); R.stop(R.w / 2 + 12, 194, 28, 36, 50); f = R.west; picture(k, f, R.side(f, 166), R.z + 84, 9, 1.1); R.put("binoculars", 22, 206, 30.1, 40)        # the captain on holiday
 def g108(k, R):        # the writer: a page for every bad idea
-    R.put(M + "typewriter", 33, 217, 30.1, 270); r = random.Random(8)
-    for i in range(13): x, y = R.at(r.uniform(30, 150), r.uniform(70, 186)); k.box((x - 4.3, y - 5.5, R.z + 1.95 + .11 * i), (x + 4.3, y + 5.5, R.z + 2.03 + .11 * i), "paper" if i % 3 else "white", yaw=r.uniform(0, 180))
+    R.put(M + "typewriter", 33, 217, 30.1, 270); r = random.Random(8); c = (R.x0 + R.w * .5 - 8, R.y0 + 101); carpet = shapely.affinity.rotate(rect(c[0] - 72, c[1] - 48, c[0] + 72, c[1] + 48), (108 * 37) % 7 - 3, origin=c); done = []
+    for i in range(40):        # every page lies flat: on the rug or on the floor, never half on its edge or on another page
+        x, y = R.at(r.uniform(30, 150), r.uniform(70, 186)); a = r.uniform(0, 180); p = shapely.affinity.rotate(rect(x - 4.3, y - 5.5, x + 4.3, y + 5.5), a); z = R.z + (1.9 if carpet.contains(p) else 1)
+        if p.intersects(carpet.exterior) or any(p.distance(q) < 1 for q in done) or len(done) > 12: continue
+        done.append(p); k.box((x - 4.3, y - 5.5, z - .1), (x + 4.3, y + 5.5, z + .2), "paper" if i % 3 else "white", yaw=a)
     R.put("wicker_basket_01", 74, 205, 0, 0)
 def g109(k, R): R.put(M + "bass", R.w - 20, 24, 0, 148); R.stop(R.w - 24, 28, 30, 30, 70); R.put(M + "gramophone", R.w / 2 + 2, 206, 0, 270, .9) if False else R.put("brass_candleholders", 24, 207, 30.1, 90, .55)        # the musician: too big for the police car
 def g110(k, R):        # the old lady: the bird is gone, her plants are well
@@ -130,9 +134,17 @@ def rib(k, x, y0, y1, z, top, mat="white", foot="walnut", w=12):
         for a, c, g, m in ((0, 11, 1.6, foot), (51, 55, 1.4, foot), (top - z - t - r - 4, top - z - t - r, 1.4, "gilded")): k.box((x - w / 2 - g, y - .2 * e, z + a + .05), (x + w / 2 + g, y + e * (d + g), z + c), m, .5)
 def runner(k, x0, x1, y, z, w=112, mat="rooms_runner"): k.slab((x0, y - w / 2, x1, y + w / 2), z + 1.05, z + 1.8, mat, "sea", turn=90, at=(x0, y - w / 2, 0), scale=w / 128)
 RIBS = (-2700, -2440, -2170, -1762, -1480, -1190, -910, -630); LAMPS = (-2570, -1966, -1335, -770)
+def shut(k):
+    """the doors of the rooms nobody opens. Thick enough to stand in front of the panels and the rail of the wall"""
+    for x, y, z, a, n in k.gray.SHUT:
+        f = (x, y, 1, 0) if a == 90 else (x, y, -1, 0); up = (-f[3], f[2], 0); P = lambda s, h: k.on(f, s, 0, z + h); k.plate(f, rect(-38.5, z + 1, 38.5, z + 110.5), 0, 4.7, "walnut", wall=True)
+        k.sweep([P(38, 1), P(38, 110), P(-38, 110), P(-38, 1)], [(q, b + 4.2 if b else 0) for q, b in CASING_(8.4)], "walnut", up); k.box_on(f, -47.4, 47.4, 0, 7.6, z + 118.4, z + 120.4, "walnut")
+        for lo, hi in ((16, 48), (56, 104)): k.sweep([P(30, lo), P(30, hi), P(-30, hi), P(-30, lo)], [(0, 4.6), (0, 5.9), (1.4, 5.6), (2.6, 4.8), (2.6, 4.6)], "walnut", up, closed=True)
+        k.box_on(f, -36, 36, 4.6, 5.1, z + 2, z + 11, "brass_old"); k.ball(*k.on(f, -34, 6.6, z + 51), 1.9, "brass", 10, 6); plaque(k, n, f, -59 if n in ("211", "214") else 59, z + 84, 24 if len(n) < 4 else 13)
 def corridor(k, z):
     y0, y1 = b.CORR; top = z + 160; f = frame4((-2900, y0, -556, y1)); S, N = f["s"], f["n"]; us = lambda x: x + 2900; un = lambda x: -556 - x; runner(k, -2856, -572, 910, z, 112, "rooms_runner_wine" if z else "rooms_runner")
-    for i, x in enumerate(RIBS):
+    for i, x in enumerate(RIBS[:-1] + ((-690,) if z else (-630,))):        # upstairs the last one stands beside the door of the police
+       
         rib(k, x, y0, y1, z, top)
         if i in ((1, 4, 6) if not z else (1, 5)): [k.prop(M + "sconce", x, y, z + 80, a) for y, a in ((y0 + 5, 90), (y1 - 5, 270))]
     for x in LAMPS: k.prop(M + "lantern", x, 910, top, 0, 1.3); k.lamp(x, 910, top - 38, 2400, 760, WARM)
@@ -154,6 +166,7 @@ def east(k):
     for x, a in ((640, 1), (740, -1)): L = [(x + a * 3.4, 616, 176 + 36), (x + a * 3.4, 428, 288 + 36)]; k.tube(L, 1.2, "walnut", 8); [k.tube([(x - a * .3, y, h - 3), (x + a * 3.2, y, h - 1)], .5, "brass", 6) for t in (.08, .5, .92) for y, h in ((616 - 188 * t, 212 + 112 * t),)]
 # ---------------------------------------------------------------- the police post: staff room of the hotel, taken over at three in the morning
 def post(k):
+    k.prop("mi_cellars_bulkhead", -584, 560, 205, 180, probed=False); k.lamp(-602, 560, 205, 1800, 480, WARM); k.prop("mi_cellars_bulkhead", -676, 660, 110, 0, probed=False); k.lamp(-658, 660, 110, 1500, 420, WARM)        # the stairs were black
     """The one thing: the plan of the whole hotel on the wall, with red strings to every place where a guest is missing."""
     x0, y0, x1, y1 = -884, 90, -576, 790; z = 176; F = frame4((x0, y0, x1, y1)); W, N, S, E_ = F["w"], F["n"], F["s"], F["e"]; way = lambda f, a, c, z0, z1: [k.on(f, q, .1, h) for q, h in ((c, z0), (c, z1), (a, z1), (a, z0))]; un = lambda f: (-f[3], f[2], 0)
     def board(f, a, c, z0, z1): k.plate(f, rect(a - 1, z0 - 1, c + 1, z1 + 1), .02, .3, "felt", wall=True); k.sweep(way(f, a, c, z0, z1), [(0, 0), (0, 2.2), (-1.2, 2.8), (-3.4, 2.4), (-4, 0)], "walnut", un(f), closed=True)
@@ -161,7 +174,8 @@ def post(k):
     k.many([((-884.2, y - 12 + d - .5, 238.6), (-869.5, y - 12 + d + .5, 239.8)) for y in range(340, 760, 48) for d in (-7, 9)], "brass")        # two pegs for every gun
     k.many([((x + d - .4, 775, (236 if i % 2 else 260) - 5.6), (x + d + .4, 790.2, (236 if i % 2 else 260) - 4.6)) for i, x in enumerate(range(-866, -660, 31)) for d in (-4, 4)], "brass")
     for s, n in ((y1 - 225, "CABINS"), (y1 - 350, "BIG BELL")): k.plate(W, rect(s - 17, 253, s + 17, 263), .25, .7, "brass", wall=True); k.text(n, *k.on(W, s, 1.7, 258), 0, 18, "60 36 22 255")
-    for f, a, c in (((-684, 738, 0, -1), 0, 308), ((-676, 430, 0, 1), 0, 270)): k.plate(f, rect(a + .1, z + 1 if f[3] < 0 else z - 14, c - .1, z + 34.9), .1, .9, "panel_walnut", at=(0, z + 35), fit=(44, 35), wall=True)        # the low wall at the stairs
+    for f, a, c in (((-684, 430, 0, 1), 0, 308), ((-676, 738, 0, -1), 0, 308)): k.plate(f, rect(a + .1, z + 1.2, c - .1, z + 34.9), .1, .9, "panel_walnut", at=(0, z + 35), fit=(44, 35), wall=True)
+    k.plate((-680, 430, 1, 0), rect(-4.9, z + 1.2, 4.9, z + 34.9), -.9, -.1, "walnut")        # the low wall at the stairs
     map_(k, S, 178, 276); k.prop(M + "policedesk", x1 - .4, 215, z, 180); clip(k, x1 - 23, 215, z, 46, 148, 30); k.prop("GreenChair_01", -606, 314, z, 268); k.prop(M + "files", -850, y0 + 1, z, 90); clip(k, -850, y0 + 9, z, 66, 17, 52)
     k.prop(M + "evidence", -684.6, 560, z, 180); clip(k, -694.6, 560, z, 20, 70, 30); k.prop(M + "coats", -598, 740, z, 20) if False else None
     k.sweep([(-680, 431, z + 36), (-680, 737, z + 36)], [(-5.6, 0), (5.6, 0), (6, 1), (5.4, 2.2), (-5.4, 2.2), (-6, 1)], "walnut"); k.rail([(-675.6, 702, z), (-580.4, 702, z)], "brass", 36)
@@ -171,7 +185,7 @@ def map_(k, f, s0, z0):
     """the plan of the hotel, painted on paper: 1 unit = 29 units of the map, north is up"""
     q = 1 / 29; T = lambda p: Polygon([(s0 - (x - 300) * q, z0 + (y - 200) * q) for x, y in p]); R_ = rect(s0 - 116, z0 - 68, s0 + 116, z0 + 68); k.plate(f, R_.buffer(1.5, join_style=2), .1, .8, "paper", wall=True); k.sweep([k.on(f, s, .1, z) for s, z in ((s0 + 116, z0 - 68), (s0 + 116, z0 + 68), (s0 - 116, z0 + 68), (s0 - 116, z0 - 68))], [(0, 0), (0, 2.4), (-1.6, 3.4), (-5, 2.6), (-6, 0)], "walnut", (-f[3], f[2], 0), closed=True)
     C = dict(jail="seamid", guard="sea", way="ochre", rebel="rose", game="canvas", free="sealight"); P = {n: v for n, v in layout.PLACES.items() if v[0] in ("hotel",) or n in ("court", "terrace")}; G = shapely.union_all([T(v[1]).buffer(1.3, join_style=2) for v in P.values()]); k.plate(f, G.intersection(R_.buffer(-2)), .8, 1., "walnut", wall=True)
-    for n, v in P.items(): k.plate(f, T(v[1]).intersection(R_.buffer(-3)), 1., 1.25, C.get(v[4], "canvas") if n not in ("court", "terrace") else "sealight", wall=True)
+    for n, v in P.items(): k.plate(f, T(v[1]).intersection(R_.buffer(-3)), 1., 1.3 if n not in ("court", "terrace") else 1.15, C.get(v[4], "canvas") if n not in ("court", "terrace") else "sealight", wall=True)
     k.plate(f, T([(-3600, -1750), (-600, -1750), (-600, -1250), (900, -1400), (900, -1750)]).buffer(0).intersection(R_.buffer(-3)), .8, 1.1, "seamid", wall=True); A = lambda x, y: (s0 - (x - 300) * q, z0 + (y - 200) * q); pins = [A(-2000, 910), A(0, -150), A(2300, -700), A(2500, 1200), A(800, 300), A(-1900, 0)]
     for s, z in pins: k.ball(*k.on(f, s, 3, z), 1.3, "coral", 8, 5); k.tube([k.on(f, s, .9, z), k.on(f, s, 2.4, z)], .25, "steel", 5)
     for (a, c), (e, g) in zip([pins[1]] * 5, [pins[0], *pins[2:]]): k.tube([k.on(f, a, 2.6, c), k.on(f, e, 2.6, g)], .22, "coral", 5)
@@ -196,13 +210,13 @@ def guest_floor(k):
     for a, c, v0, v1 in ((640, 720, -56, -46), (830, 910, -56, -46), (1020, 1100, -56, -46), (640, 720, 198, 208), (1215, 1270, 198, 208)):        # frames and the cornice over the five doors
         for f, s0, s1 in ((Nf(a, v1), 0, c - a), (Sf(c, v0), 0, c - a)):
             up = (-f[3], f[2], 0); k.sweep([k.on(f, q, 0, h) for q, h in ((s1, ZG + .1), (s1, ZG + 112), (s0, ZG + 112), (s0, ZG + .1))], [(-x, y) for x, y in CASING_(8.4)], "walnut", up); k.sweep([k.on(f, s0 - 11, 0, TG - .1), k.on(f, s1 + 11, 0, TG - .1)], CORNICE(1.1), "white", wall=True)
-        m = (v0 + v1) / 2; [k.slab(Polygon([E(u, v0 - .2), E(u + .6 * d, v0 - .2), E(u + .6 * d, v1 + .2), E(u, v1 + .2)]), ZG + 1, ZG + 112, "walnut") for u, d in ((a, 1), (c, -1))]; k.slab(Polygon([E(a + .6, v0 - .2), E(c - .6, v0 - .2), E(c - .6, v1 + .2), E(a + .6, v1 + .2)]), ZG + 111.2, ZG + 111.95, "walnut")
+        m = (v0 + v1) / 2; [k.slab(Polygon([E(u, v0 - 1.55), E(u + 3.2 * d, v0 - 1.55), E(u + 3.2 * d, v1 + 1.55), E(u, v1 + 1.55)]), ZG + 1, ZG + 112, "walnut") for u, d in ((a, 1), (c, -1))]; k.slab(Polygon([E(a + 3.1, v0 - 1.55), E(c - 3.1, v0 - 1.55), E(c - 3.1, v1 + 1.55), E(a + 3.1, v1 + 1.55)]), ZG + 109, ZG + 111.95, "walnut")
     lounge(k, Nf, Sf); royal(k, Nf, Sf); linen(k, Nf, Sf); k.rail([(*E(782, 96), ZG), (*E(1202, 96), ZG)], "iron", 36, "iron", 8)
     for i, (u0, u1) in enumerate(((690, 0), (870, 0), (1050, 0))):        # three small rooms to the lake
         gput(k, M + "bed_old", u0 + 47, -243.4, 0, 90); w = (735, 875, 1075)[i]; on_wall(k, M + "curtain", Nf(600, -252), w - 600, ZG, 3.6, 1.22, tint=("255 214 200", "220 240 232", "255 236 205")[i]); u = (610, 870, 1160)[i]; hang(k, M + "bowl", (640, 870, 1120)[i], -150, 1.2, 36); k.lamp(*E((640, 870, 1120)[i], -150), TG - 82, 2000, 480, WARM)
     gput(k, "painted_wooden_cabinet", 792.4, -150, 0, 0); gput(k, "ClassicNightstand_01", 1160, -240, 0, 90); gput(k, M + "suitcase", 1240, -100, 0, 250, stop=(20, 28, 24)); gput(k, "SchoolChair_01", 800, -100, 0, 40) if False else gput(k, "Rockingchair_01", 836, -208, 0, 50)
     hang(k, M + "lantern", 640, 75, 1.5, 24); hang(k, M + "lantern", 1000, 20, 1.5, 24); k.lamp(*E(1000, 20), TG - 72, 3600, 760, WARM); f = Nf(400, -46)
-    for s, n in ((410, 1), (560 + 30, 4), (760, 9), (880, 2)): picture(k, f, s, ZG + 88, n, 1.5, .2)
+    for s, n in ((170, 1), (375, 4), (565, 9), (790, 2)): picture(k, f, s, ZG + 88, n, 1.5, .2)
     runner_u(k, 600, 1240, 20, 96)
 def runner_u(k, u0, u1, v, w): k.slab(Polygon([E(u0, v - w / 2), E(u1, v - w / 2), E(u1, v + w / 2), E(u0, v + w / 2)]).intersection(b.OLD.buffer(-14)), ZG + 1.05, ZG + 1.8, "rooms_runner", "sea", turn=90 - TU, at=(*E(u0, v - w / 2), 0), scale=w / 128)
 def lounge(k, Nf, Sf):
@@ -224,4 +238,4 @@ def linen(k, Nf, Sf):
     c = hang(k, M + "bowl", 1090, 440, 1.4, 30); k.lamp(*c, TG - 78, 3600, 640, WARM)
 def build(k):
     for n in ROOMS: guest_room(k, n); globals()["g" + n](k, Room(k, n))
-    corridor(k, 0); corridor(k, 176); east(k); post(k); passage(k); guest_floor(k)
+    shut(k); corridor(k, 0); corridor(k, 176); east(k); post(k); passage(k); guest_floor(k)

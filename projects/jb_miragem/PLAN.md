@@ -23,6 +23,21 @@
 
 **Chat words for testing** (only when one human is on the server): `go` (list), `go vault`, `open` (all guard doors), `animals` (where they are), `find` (collect all), `new` (new round).
 
+## The look: folder `look/` (2027-01-02)
+João: "Model everything now ... Make it as beautiful as you can", and: "There are a ton of model bugs, things that don't look correctly placed, or that there is something that doesn't connect to the others, be extra careful with that." `gray.py` stays the truth for everything people stand on or bump into, `look/` draws it. Guide: [look/STYLE.md](look/STYLE.md), what each area tells: [look/AREAS.md](look/AREAS.md).
+| | |
+|---|---|
+| `look/areas/AREA.py`, `look/models/AREA.py` | the 14 areas: horizon, front, lobby, palmcourt, rooms, baths, restaurant, salon, casino, cellars, mine, lake, halls, north, and their own models |
+| `look/house.py` | the shell of all rooms (floors, panels, rails, frames, cornices), `MAP` = sky, light, exposure, factor for all lamps |
+| `look/kit.py`, `look/materials.py` | the building box and the materials (`materials.py area AREA` = own materials of an area) |
+| `python look/preview.py AREA [--at "x y z pitch yaw"]` | picture with Blender, 30 s |
+| `python look/models_build.py AREA [NAMES]`, `look/catalogue.py WORD` | own models, list of all models |
+| **`python look/check_place.py AREA`** | floats? in a wall? in a door? walk-through or invisible? flickers? a light without a lamp? Must say 0. `check_place.py selftest` = ten mistakes on purpose, it must find ten |
+| `python look/check_holes.py AREA` | can people look through a wall, floor or ceiling somewhere? |
+| `KEEP=1 bash build.sh good` | compile the map as it was written last. `MIRAGEM_SKIP="halls"` leaves an area out |
+
+Lessons: (1) the frames of ALL doors and windows stood inside the opening, not around it: a sign in one line of `house.py`. Whole pictures looked fine, a picture from one step away showed it at once. **Look at joints from near first, because the shell repeats in every room.** (2) At most 3 previews or checks at the same time (1 GB each, they wait for a seat), 7 agents at most: 14 used up the limit in 20 minutes. (3) CS2 shows lamps and wood more orange than Blender: `lamps=(.45, ...)` in `MAP` makes all lamps whiter.
+
 ## What makes it a hotel (version 4)
 **Lesson: a hotel is known by how you move through it: front, reception, stairs, corridor, numbered door, room. Halls with hotel names are not a hotel.** It has to work in gray, furniture does not repair it.
 | Part | What |

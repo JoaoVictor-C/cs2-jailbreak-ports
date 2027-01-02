@@ -79,7 +79,11 @@ def turn(name, n):
                 os.close(os.open(L, os.O_CREAT | os.O_EXCL)); return L
             except OSError: pass
         time.sleep(1)
+def seat():
+    """this whole program takes one of 3 seats (a build of an area needs about 1 GB of memory), free again when it ends"""
+    import atexit; L = turn("seat", 3); atexit.register(lambda: os.path.exists(L) and os.remove(L))
 def main():
+    seat()
     A = sys.argv[1:]; opt = {k: None for k in ("--at", "--size", "--out", "--box", "--samples", "--engine")}
     for k in opt:
         if k in A: i = A.index(k); opt[k] = A[i + 1]; del A[i:i + 2]

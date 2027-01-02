@@ -20,6 +20,7 @@ for i, e in enumerate(eyes):
 np.save(J[:-4] + ".npy", R)
 '''
 def main():
+    preview.seat()
     A = sys.argv[1:]; rays = 100; t0 = time.time(); own = None
     if "--box" in A: i = A.index("--box"); own = [float(v) for v in A[i + 1].split()]; del A[i:i + 2]
     if "--rays" in A: i = A.index("--rays"); rays = int(A[i + 1]); del A[i:i + 2]
@@ -38,7 +39,7 @@ def main():
             except Exception: models[p] = None
         if not models[p]: continue
         W, t = models[p]; W = (rotation(ang) @ (W * R.scale(i)).T).T + np.array(pos); V.extend(W.tolist()); T.extend((t + n).tolist()); N.extend([(0, 0, 0)] * len(t)); both.extend([True] * len(t)); n += len(W)
-    shut = [(l["p"], l["z0"], l["z1"]) for l in gray.LEAF] + [(q[0], q[1], q[2]) for q in gray.SOLID if q[3] in ("step", "carpet")]; eyes, names = [], []; solids = [(p, a, b) for p, a, b, m in gray.solids() if m != "glass" and not any(h[1] < (a + b) / 2 < h[2] and h[0].intersection(p).area > .5 * p.area for h in k.hidden)]; tree = shapely.STRtree([q[0] for q in solids]); inner = [q[0].buffer(-3) for q in solids]; itree = shapely.STRtree(inner)
+    shut = [(l["p"], l["z0"], l["z1"]) for l in (gray.GATE + gray.CELL + gray.LID)] + [(q[0], q[1], q[2]) for q in gray.SOLID if q[3] in ("step", "carpet")]; eyes, names = [], []; solids = [(p, a, b) for p, a, b, m in gray.solids() if m != "glass" and not any(h[1] < (a + b) / 2 < h[2] and h[0].intersection(p).area > .5 * p.area for h in k.hidden)]; tree = shapely.STRtree([q[0] for q in solids]); inner = [q[0].buffer(-3) for q in solids]; itree = shapely.STRtree(inner)
     def solid(P):
         """which points are 3 deep inside something solid"""
         r = np.zeros(len(P), bool); a, b = itree.query(shapely.points(P[:, :2]), "intersects"); z = P[a, 2]; lo = np.array([q[1] for q in solids])[b]; hi = np.array([q[2] for q in solids])[b]; r[a[(z > lo + 3) & (z < hi - 3)]] = True; return r
