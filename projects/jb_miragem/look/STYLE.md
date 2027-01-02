@@ -79,6 +79,7 @@ This is as important as beauty. One chair that hangs 3 units above the floor spo
 - **Hanging cloth has two skins.** When the folds move each skin on its own way they cut through each other: short dark dashes on the front. Keep them further apart than the fold moves them (sheets: 1.6, stage curtain: 3.6 thick). It looked like a shadow mistake and was the shape.
 - **Grain follows the part, also its bumps.** `k.box_on` turns wood on upright bars by itself since 2027-01-02 (before, every door stile had sideways grain). In a texture with wood turn color, roughness AND height.
 - **The baked shadow reaches only 11 units** (`shade()` in `finer_blender.py`). With 26 it counted walls and things above, which the light of the map knows already, and white bedding became gray.
+- **White furniture is gray but the wall behind it is bright? The light grid is too coarse**, not the texture. Models get their light from `g.b.probe(lo, hi, size)` in `build_jb_miragem.py`. Small rooms need 48 to 80 units, 128 is only for big halls (2027-01-02, laundry and restaurant wing). Needs a map build.
 - CS2 that runs with `-tools` compiles changed textures by itself: do not change materials while it takes pictures (the picture script stops).
 - The lining of a door opening (`rooms.jambs`) may be 3 thick, `check_place.py` allows that.
 
