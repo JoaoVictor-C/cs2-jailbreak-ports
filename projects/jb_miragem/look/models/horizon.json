@@ -1,0 +1,4 @@
+{
+ "mi_horizon_tree_gold": {"model": "models/miragem/horizon_horizon_tree_gold.vmdl", "tris": 10868, "lo": [-221.21, -214.96, -30.0], "hi": [255.82, 204.86, 349.35], "hulls": 0},
+ "mi_horizon_tree_rose": {"model": "models/miragem/horizon_horizon_tree_rose.vmdl", "tris": 10520, "lo": [-204.07, -152.87, -30.0], "hi": [252.12, 262.1, 340.0], "hulls": 0}
+}

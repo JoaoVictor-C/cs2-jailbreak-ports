@@ -5,7 +5,7 @@ import numpy as np, shapely, shapely.affinity
 from shapely.geometry import Polygon as P, Point, LineString, box; from shapely.ops import unary_union as U
 from layout import *
 T = 16; MITRE = dict(join_style=2, mitre_limit=3); pl = lambda k: P(PLACES[k][1])
-SPACE, MASS, OPEN, SOLID, GLASS, GATE, CELL, LID, TEXT, SIGN, PRESS, PAINT, FLIGHTS, CLIPS, LAMP, PROP = ([] for _ in range(16))
+SPACE, MASS, OPEN, SOLID, GLASS, GATE, CELL, LID, TEXT, SIGN, PRESS, PAINT, FLIGHTS, CLIPS, LAMP, PROP, FRONTS, SHUT, ROOFS = ([] for _ in range(19))        # FRONTS = false windows outside, SHUT = doors that never open, ROOFS: only to look at, look/house.py draws them
 def space(n, p, z, top, c="wall", lamp=True): SPACE.append(dict(n=n, p=p, z=z, top=top, c=c, lamp=lamp)); return p
 def hole(x0, y0, x1, y1, z0, z1): OPEN.append((box(x0, y0, x1, y1), z0, z1))
 def way(x0, y0, x1, y1, z0, z1): space("WAY", box(x0, y0, x1, y1), z0, z1, "cellar", lamp=False)        # a short corridor between two rooms, with its own floor and walls
@@ -57,15 +57,9 @@ def furnish(p, z, south, more=True):
     """a guest room: bed with pillow and headboard, night table, wardrobe, desk"""
     w = p.bounds[2] - p.bounds[0]; put = lambda a, h0, h1, c: SOLID.append((rel(p, *a, south), z + h0, z + h1, c))
     put((w - 92, 118, w - 4, 192), 0, 22, "bed"); put((w - 30, 124, w - 6, 186), 22, 28, "linen"); put((w - 4, 110, w, 200), 0, 52, "wood"); put((w - 26, 86, w, 108), 0, 24, "wood"); put((132, 0, 186, 24), 0, 88, "wood"); put((0, 194, 62, 218), 0, 30, "wood")
-def shut(x, y, z, f, n):
-    """a door that never opens, with its number"""
-    d = 3 if f == 90 else -3; block(x - 44, min(y, y + d * .6), x + 44, max(y, y + d * .6), z, z + 116, "trim"); block(x - 38, min(y, y + d), x + 38, max(y, y + d), z, z + 110, "door"); label(n, x, y + d * 1.4, z + 84, f, 34)
-def front(f, at, a0, a1, z0, z1, balcony=False):
-    """a lit window on a wall from outside. f = direction it looks to, at = the plane of the wall, a0 to a1 along the wall"""
-    s = 1 if f in (0, 90) else -1; q = lambda u0, u1, d0, d1: box(u0, min(at + s * d0, at + s * d1), u1, max(at + s * d0, at + s * d1)) if f in (90, 270) else box(min(at + s * d0, at + s * d1), u0, max(at + s * d0, at + s * d1), u1)
-    SOLID.append((q(a0 - 8, a1 + 8, 0, 4), z0 - 8, z1 + 8, "trim")); SOLID.append((q(a0, a1, 4, 7), z0, z1, "window")); m = (a0 + a1) / 2; SOLID.append((q(m - 2, m + 2, 7, 9), z0, z1, "trim"))
-    if balcony: SOLID.append((q(a0 - 22, a1 + 22, 0, 44), z0 - 24, z0 - 14, "trim")); SOLID.append((q(a0 - 22, a1 + 22, 40, 44), z0 - 14, z0 + 22, "rail")); [SOLID.append((q(u, u + 4, 0, 40), z0 - 14, z0 + 22, "rail")) for u in (a0 - 22, a1 + 18)]
-def roof(p, z, h=120): SOLID.extend([(p.buffer(18, **MITRE), z, z + 14, "trim"), (p.buffer(-8, **MITRE), z + 14, z + h * .6, "roof"), (p.buffer(-56, **MITRE), z + h * .6, z + h, "roof")])
+def shut(x, y, z, f, n): SHUT.append((x, y, z, f, n))        # a door that never opens, 76 x 110, with its number
+def front(f, at, a0, a1, z0, z1, balcony=False): FRONTS.append((f, at, a0, a1, z0, z1, balcony))        # a window on a wall from outside. f = direction it looks to, at = the plane of the wall, a0 to a1 along the wall
+def roof(p, z, h=120): ROOFS.append((p, z, h))
 def bench(x0, y0, x1, y1, f, c="sofa"):
     """sofa: f = direction it looks to"""
     block(x0, y0, x1, y1, 0, 18, c); b_ = {0: (x0, y0, x0 + 10, y1), 180: (x1 - 10, y0, x1, y1), 90: (x0, y0, x1, y0 + 10), 270: (x0, y1 - 10, x1, y1)}[f]; block(*b_, 18, 38, c)

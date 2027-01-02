@@ -1,0 +1,19 @@
+{
+ "mi_baths_bench": {"model": "models/miragem/baths_baths_bench.vmdl", "tris": 1188, "lo": [-8.7, -55.0, 0.0], "hi": [8.7, 55.0, 17.1], "hulls": 1},
+ "mi_baths_bracket": {"model": "models/miragem/baths_baths_bracket.vmdl", "tris": 1404, "lo": [-1.1, -3.5, -57.6], "hi": [74.0, 3.5, 0.0], "hulls": 0},
+ "mi_baths_clock": {"model": "models/miragem/baths_baths_clock.vmdl", "tris": 2036, "lo": [-0.0, -46.0, -46.0], "hi": [6.0, 46.0, 46.0], "hulls": 0},
+ "mi_baths_globe": {"model": "models/miragem/baths_baths_globe.vmdl", "tris": 936, "lo": [0.0, -8.0, -13.0], "hi": [20.6, 8.0, 16.6], "hulls": 0},
+ "mi_baths_guard": {"model": "models/miragem/baths_baths_guard.vmdl", "tris": 4636, "lo": [-66.6, -42.0, 0.0], "hi": [32.0, 42.0, 151.3], "hulls": 1},
+ "mi_baths_hooks": {"model": "models/miragem/baths_baths_hooks.vmdl", "tris": 1372, "lo": [0.0, -34.8, -46.0], "hi": [5.58, 31.0, 3.0], "hulls": 0},
+ "mi_baths_ladder": {"model": "models/miragem/baths_baths_ladder.vmdl", "tris": 2056, "lo": [-15.6, -13.53, -62.95], "hi": [9.2, 13.53, 30.95], "hulls": 0},
+ "mi_baths_lockers": {"model": "models/miragem/baths_baths_lockers.vmdl", "tris": 4440, "lo": [-0.3, -65.0, 0.0], "hi": [46.88, 65.0, 84.1], "hulls": 1},
+ "mi_baths_lounger_a": {"model": "models/miragem/baths_baths_lounger_a.vmdl", "tris": 2384, "lo": [-49.5, -19.5, 0.0], "hi": [49.5, 19.5, 40.58], "hulls": 1},
+ "mi_baths_lounger_b": {"model": "models/miragem/baths_baths_lounger_b.vmdl", "tris": 2688, "lo": [-49.5, -19.5, 0.0], "hi": [49.5, 19.5, 40.58], "hulls": 1},
+ "mi_baths_lounger_c": {"model": "models/miragem/baths_baths_lounger_c.vmdl", "tris": 2604, "lo": [-49.5, -20.6, 0.0], "hi": [49.5, 19.5, 20.7], "hulls": 1},
+ "mi_baths_lounger_d": {"model": "models/miragem/baths_baths_lounger_d.vmdl", "tris": 2660, "lo": [-49.5, -20.6, 0.0], "hi": [49.5, 19.5, 34.76], "hulls": 1},
+ "mi_baths_pendant": {"model": "models/miragem/baths_baths_pendant.vmdl", "tris": 1298, "lo": [-15.8, -15.8, -38.6], "hi": [15.8, 15.8, 0.6], "hulls": 0},
+ "mi_baths_radiator": {"model": "models/miragem/baths_baths_radiator.vmdl", "tris": 2268, "lo": [-0.1, -67.0, 0.0], "hi": [12.5, 67.0, 38.6], "hulls": 1},
+ "mi_baths_shower": {"model": "models/miragem/baths_baths_shower.vmdl", "tris": 1976, "lo": [-0.0, -9.57, 39.43], "hi": [30.6, 19.5, 104.01], "hulls": 0},
+ "mi_baths_towels": {"model": "models/miragem/baths_baths_towels.vmdl", "tris": 6672, "lo": [0.0, -42.0, 0.0], "hi": [18.0, 42.0, 71.7], "hulls": 1},
+ "mi_baths_tub": {"model": "models/miragem/baths_baths_tub.vmdl", "tris": 1458, "lo": [-18.2, -18.2, 0.0], "hi": [18.2, 18.2, 25.0], "hulls": 1}
+}
