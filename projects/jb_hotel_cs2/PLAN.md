@@ -2,6 +2,8 @@
 
 **State (2027-01-01): version 2 of the gray building stands and can be walked: `map_workshop jail_sky_games jb_hotel_cs2`.** The old inn with its bell, secrets, armory and infirmary exist. No games in it yet, no real player has been in it. **Next: models and look, start with [MODELS.md](MODELS.md).** The sky map stays as it is (`../sky_islands`), its games are our parts box.
 
+**The look (2027-01-01): rules, tools and a finished test room in `design/DESIGN.md`, to walk through: `map_workshop jail_sky_games hotel_look`.**
+
 ![floors](floors.png)
 | | |
 |---|---|

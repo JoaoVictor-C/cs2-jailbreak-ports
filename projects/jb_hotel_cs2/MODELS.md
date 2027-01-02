@@ -1,5 +1,7 @@
 # Models for the hotel: start here
 
+**First read `design/DESIGN.md`** (2027-01-01): the rules for the look, where furniture comes from (Valve's library, Poly Haven, own pieces), and a finished test room to copy from: `map_workshop jail_sky_games hotel_look`.
+
 For the session that makes the look. Everything in the map is a plain gray or colored shape now. The plan stays in `PLAN.md`, how our own models are made in `../../docs/11-blender-models.md` (scale, axes, collision: all measured).
 
 ## On another PC

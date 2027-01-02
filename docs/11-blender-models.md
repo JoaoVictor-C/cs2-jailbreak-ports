@@ -69,6 +69,11 @@ A box of 10 x 20 x 40 went through every setting, then its size was read from th
 
 - **Two parts that end on the same plane flicker** (z-fighting): the gold cuff and the arm of the first angel had their ends at the same place, the game could not decide which to draw. João saw it at once, no preview shows it. `flicker()` in `kit.py` now looks for it in every model and stops the build with the place. Cure: let one part end a little earlier (`k.cuff` is a hollow ring for ends of sleeves).
 
+## Artist-made furniture, metal, real photos (hotel, 2027-01-01)
+- Before modeling: Valve's own models (`projects/jb_hotel_cs2/design/valve_models.py WORD`) and Poly Haven (`design/library.py`, CC0) have most furniture. Model only what makes the map ours. All rules: `projects/jb_hotel_cs2/design/DESIGN.md`.
+- Metal: `csgo_complex.vfx`. With `csgo_lightmappedgeneric` and metalness the brass was black in the game.
+- Real photos, recolored, beat every pattern painted by a formula. Pictures must be a power of 2.
+
 ## Things that move
 `g.turning(name, model, pos, axis, speed)` in `games/common.py`: a `func_rotating` with an invisible cube, the model hangs on it with `parentname`. It turns smoothly without the script (seen in CS2 with the star sphere). Never solid. A model that turns has its origin in its middle, group `part`. A leaning wheel: build it around the x axis, `axis="x"`, and lean it with pitch and yaw, then it turns around its own middle line (`g.seraph`).
 

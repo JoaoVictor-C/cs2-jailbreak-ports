@@ -106,6 +106,9 @@ Cause: the mesh has the same material twice in its `materials` list. The compile
 ### Metal has the color of another room (Undertale, 2026-12-25)
 - Seen: pink guns in a blue armory, normal in other rooms, and `buildcubemaps` changes nothing. Cause: an `env_combined_light_probe_volume` takes one reflection picture at its own position. A big volume over several rooms gives all of them the picture of one room. Fix: one `env_cubemap_box` per room, with its position inside that room (`reflections()` in `tools/rooms.py`). The pictures can be checked: `env_cubemap_array.vtex_c` in the map .vpk is BC6H, 256 x 256, 6 sides per place.
 
+### A bright line on a wall made of pieces (hotel, 2027-01-01)
+The sun shines through the joint between two pieces. Put a closed shell of simple blocks behind the walls (`design/room.py`).
+
 ### A lamp close to a surface burns a spot
 - Old lamps with `_linear_attn` lose light slowly and can hang close to a floor. `light_omni2` loses it with the square of the distance. Hang it higher and make it weaker.
 
