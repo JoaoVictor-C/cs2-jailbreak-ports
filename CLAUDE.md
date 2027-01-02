@@ -146,7 +146,7 @@ Python 3 and Node are needed. On felipe, `C:\Python27` exists for Valve's import
 ## Next
 Both ports are finished (2026-12-26), their lessons are in `docs/9-next-port.md`. Undertale is on the Workshop for friends. João uploads Arcade himself after `buildcubemaps`.
 
-**Newest (João, 2027-01-02): Hotel Miragem, a hotel map from zero, nothing of the old building. The GRAY version can be walked: `map_workshop jail_sky_games jb_miragem`. State and commands: `projects/jb_miragem/PLAN.md`, secrets, guns and why: `projects/jb_miragem/JAIL.md` (first what it does in a round, then the look). Do not continue the building of `jb_hotel_cs2` below.**
+**Newest (João, 2027-01-02): Hotel Miragem, a hotel map from zero, nothing of the old building. GRAY version 4 (a real hotel in the middle: front, lobby, corridors with rooms) can be walked: `map_workshop jail_sky_games jb_miragem`. State and commands: `projects/jb_miragem/PLAN.md`, secrets, guns and why: `projects/jb_miragem/JAIL.md` (first what it does in a round, then the look). Do not continue the building of `jb_hotel_cs2` below.**
 
 **New direction (João, 2027-01-01): a new map, `jb_hotel_cs2`, that reuses many of our games.** The gray building (version 2, a grown old hotel, not a ring) can be walked: `map_workshop jail_sky_games jb_hotel_cs2`. Plan, commands and state: `projects/jb_hotel_cs2/PLAN.md`. **The look (rules, tools, finished test room `hotel_look`): `projects/jb_hotel_cs2/design/DESIGN.md`. What has to be modeled: `projects/jb_hotel_cs2/MODELS.md`.** The sky map below waits, its games are the parts.
 

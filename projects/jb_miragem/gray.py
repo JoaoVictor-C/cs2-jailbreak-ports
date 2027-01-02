@@ -49,44 +49,111 @@ block(600, -2500, 760, -1990, -244, -224, "jetty"); block(600, -2660, 1100, -249
 for y in (2195,): [MASS.append((box(a, y, c, y + 30), -16, 260)) for a, c in ((-5900, -600), (-400, 900), (1100, 5600))]        # the hedge of the north grounds
 gate("gate_west", -600, 2207, -400, 2213, 0, 128, "NORTH GROUNDS"); gate("gate_east", 900, 2207, 1100, 2213, 0, 128, "NORTH GROUNDS"); MASS += [(box(-600, 2195, -400, 2225), 128, 260), (box(900, 2195, 1100, 2225), 128, 260)]
 CLIPS += [(box(-5900, 2200, 5600, 2215), 260, 1400), (WORLD.buffer(20, **MITRE).difference(WORLD), 780, 1600), (ROCK.buffer(4).difference(ROCK.buffer(-6)), 4500, 4620)]
-# ================================================================ the baths: cabins on two floors, the empty pool
+# ================================================================ helpers of the hotel: furniture as plain blocks, windows, doors that stay closed, roofs
+def rel(p, u0, s0, u1, s1, south):
+    """a box inside a room: u from its west wall, s from the wall with the door"""
+    x0, y0, x1, y1 = p.bounds; return box(x0 + u0, *( (y1 - s1, x0 + u1, y1 - s0) if south else (y0 + s0, x0 + u1, y0 + s1)))
+def furnish(p, z, south, more=True):
+    """a guest room: bed with pillow and headboard, night table, wardrobe, desk"""
+    w = p.bounds[2] - p.bounds[0]; put = lambda a, h0, h1, c: SOLID.append((rel(p, *a, south), z + h0, z + h1, c))
+    put((w - 92, 118, w - 4, 192), 0, 22, "bed"); put((w - 30, 124, w - 6, 186), 22, 28, "linen"); put((w - 4, 110, w, 200), 0, 52, "wood"); put((w - 26, 86, w, 108), 0, 24, "wood"); put((132, 0, 186, 24), 0, 88, "wood"); put((0, 194, 62, 218), 0, 30, "wood")
+def shut(x, y, z, f, n):
+    """a door that never opens, with its number"""
+    d = 3 if f == 90 else -3; block(x - 44, min(y, y + d * .6), x + 44, max(y, y + d * .6), z, z + 116, "trim"); block(x - 38, min(y, y + d), x + 38, max(y, y + d), z, z + 110, "door"); label(n, x, y + d * 1.4, z + 84, f, 34)
+def front(f, at, a0, a1, z0, z1, balcony=False):
+    """a lit window on a wall from outside. f = direction it looks to, at = the plane of the wall, a0 to a1 along the wall"""
+    s = 1 if f in (0, 90) else -1; q = lambda u0, u1, d0, d1: box(u0, min(at + s * d0, at + s * d1), u1, max(at + s * d0, at + s * d1)) if f in (90, 270) else box(min(at + s * d0, at + s * d1), u0, max(at + s * d0, at + s * d1), u1)
+    SOLID.append((q(a0 - 8, a1 + 8, 0, 4), z0 - 8, z1 + 8, "trim")); SOLID.append((q(a0, a1, 4, 7), z0, z1, "window")); m = (a0 + a1) / 2; SOLID.append((q(m - 2, m + 2, 7, 9), z0, z1, "trim"))
+    if balcony: SOLID.append((q(a0 - 22, a1 + 22, 0, 44), z0 - 24, z0 - 14, "trim")); SOLID.append((q(a0 - 22, a1 + 22, 40, 44), z0 - 14, z0 + 22, "rail")); [SOLID.append((q(u, u + 4, 0, 40), z0 - 14, z0 + 22, "rail")) for u in (a0 - 22, a1 + 18)]
+def roof(p, z, h=120): SOLID.extend([(p.buffer(18, **MITRE), z, z + 14, "trim"), (p.buffer(-8, **MITRE), z + 14, z + h * .6, "roof"), (p.buffer(-56, **MITRE), z + h * .6, z + h, "roof")])
+def bench(x0, y0, x1, y1, f, c="sofa"):
+    """sofa: f = direction it looks to"""
+    block(x0, y0, x1, y1, 0, 18, c); b_ = {0: (x0, y0, x0 + 10, y1), 180: (x1 - 10, y0, x1, y1), 90: (x0, y0, x1, y0 + 10), 270: (x0, y1 - 10, x1, y1)}[f]; block(*b_, 18, 38, c)
+def palm(x, y, h=150): SOLID.extend([(Point(x, y).buffer(30, 2), 0, 26, "trim"), (Point(x, y).buffer(7, 2), 26, h, "wood"), (Point(x, y).buffer(62, 2), h, h + 8, "garden"), (Point(x, y).buffer(36, 2), h + 8, h + 20, "garden")])
+# ================================================================ the baths with the empty pool, and the guest wing beside them: here the prisoners wake up
 space("OLD BATHS", pl("baths"), 0, 560, "jail"); space("THE POOL", box(*BASIN), -DEPTH, 0, "pool", lamp=False); x0, y0, x1, y1 = BASIN; stair((x1, y0), (-1, 0), -(y1 - y0), 0, -DEPTH, tread=20, deep=-DEPTH)
-cut = [(box(x, 340, x + w - 16, 560), 0, 160) for x, w in CABINS] + [(box(x, 340, x + w - 16, 560), 176, 336) for x, w in UPPER]; doors = []
-for i, (p, z, _) in enumerate(cut): x = (p.bounds[0] + p.bounds[2]) / 2; doors.append((box(x - 40, 323, x + 40, 341), z, z + 112)); CELL.append(dict(n=f"cell_{i}", p=box(x - 41, 330, x + 41, 334), z0=z, z1=z + 112, at=[x, 332, z + 56], to=[0, 0, 110] if z else [84, 0, 0], mid=[x, 332, z + 56])); label(str(i + 1), x + 58, 322, z + 80, 270, 90)
-for zs in ((0, 160), (160, 176), (176, 336), (336, 352)):
-    q = box(-2900, 324, -940, 560); h = [p for p, a, b in cut + doors if a <= zs[0] and b >= zs[1]]
-    if zs == (0, 160) or zs == (176, 336):        # below the lintel of the doors and above
-        SOLID.append((q.difference(U(h + [p for p, a, b in doors if a == zs[0]])), zs[0], zs[0] + 112, "wall")); SOLID.append((q.difference(U(h)), zs[0] + 112, zs[1], "wall"))
-    else: SOLID.append((q, *zs, "floor"))
-BEDS = [[round(p.bounds[0] + (p.bounds[2] - p.bounds[0]) * u), y, z + 4, 270] for y in (500, 410) for u in (.27, .73) for p, z, _ in cut]; BEDS = [BEDS[i + 12 * k] for k in range(4) for i in range(12)]
-block(-2900, 240, -900, 324, 160, 176, "floor"); block(-2900, 240, -1000, 244, 176, 212, "rail"); stair((-1000, -58), (0, 1), -84, 0, 176, deep=0); block(-1004, -58, -1000, 240, 176, 212, "rail")
+WING = U([box(-2916, 576, -900, 1260), box(-900, 806, -556, 1260)]); MASS.append((WING, 0, 544)); roof(WING, 544); BEDS = []; EXTRA = []
+for z in (0, FLOOR1):
+    space("GUEST CORRIDOR" if not z else "UPPER CORRIDOR", box(-2900, CORR[0], -556, CORR[1]), z, z + 160, "carpet"); space("WAY", box(PASS[0], 556, PASS[1], 814), z, z + 140, lamp=False); LAMP.append(((PASS[0] + PASS[1]) / 2, 690, z + 110, 900, 600)); pane(box(-2920, 850, -2896, 970), z + 40, z + 136)
+    for south, row, (y0, y1), free in ((True, SOUTH, ROW_S, OPEN_S), (False, NORTH_, ROW_N, OPEN_N)):
+        for i, (x, w) in enumerate(row):
+            k = i + (0 if south else 6); n = str((200 if z else 100) + k + 1); f = 90 if south else 270; wy = CORR[0] if south else CORR[1]; label(n, x + 130, wy + (1.5 if south else -1.5), z + 84, f, 46) if not z or i in free else shut(x + 64, wy, z, f, n)
+            if z and i not in free: front(90, 1260, x + w / 2 - 45, x + w / 2 + 45, z + 46, z + 130) if not south else None; continue
+            p = space("ROOM " + n, box(x, y0, x + w, y1), z, z + 150, "room"); furnish(p, z, south); d = (y1, wy) if south else (wy, y0); OPEN.append((box(x + 24, d[0] - 1, x + 104, d[1] + 1), z, z + 112)); o = (556, 580) if south else (1240, 1264); pane(box(x + w / 2 - 50, o[0], x + w / 2 + 50, o[1]), z + 46, z + 130)
+            if not z: m = (d[0] + d[1]) / 2; CELL.append(dict(n=f"cell_{k}", p=box(x + 23, m - 2, x + 105, m + 2), z0=0, z1=112, at=[x + 64, m, 56], to=[84, 0, 0], mid=[x + 64, m, 56])); EXTRA.append([[round(x + u), round(y1 - s if south else y0 + s), 4, 90 if south else 270] for u, s in ((98, 104), (40, 62), (40, 136), (100, 176))])
+BEDS = [EXTRA[i][k] for k in range(4) for i in range(12)]; space("LUGGAGE", pl("luggage"), 0, 160, "staff"); hole(-770, 1006, -670, 1030, 0, 112); label("LUGGAGE", -720, 1008.5, 130, 270, 40)
+for x0, y0, x1, y1, h in ((-870, 1180, -800, 1230, 40), (-790, 1190, -740, 1230, 30), (-640, 1170, -570, 1230, 60), (-640, 1060, -590, 1130, 34), (-860, 1180, -820, 1220, 70)): block(x0, y0, x1, y1, 0 if h != 70 else 40, h, "wood")
+shut(-1010, CORR[1], 0, 270, "LINEN")
+for i, x in enumerate(range(-2840, -960, 190)): front(90, 1260, x, x + 90, 392, 480, i in (1, 4, 5, 8)); front(270, 576, x, x + 90, 392, 480) if False else None
+[front(180, -2916, y, y + 90, z, z + 86) for y in (620, 1090) for z in (46, 222, 392)]
+# the balcony of the baths: from the police post, along the rooms, stairs down to the pool
+block(-1000, 250, -900, 560, 160, 176, "floor"); block(-2900, 470, -1000, 560, 160, 176, "floor"); stair((-1000, -58), (0, 1), -84, 0, 176, deep=0); block(-1004, -58, -1000, 474, 176, 212, "rail"); block(-2900, 470, -1004, 474, 176, 212, "rail")
 pane(box(-2700, -400, -1100, 200), 556, 580); [pane(box(x, -580, x + 220, -556), 60, 440) for x in (-2700, -2340, -1980, -1620, -1260)]; hole(-904, -250, -880, -100, 0, 150)
-block(-2560, -500, -2500, -440, 0, 90, "wood"); label("SILENCE", -2000, 322, 460, 270, 300); label("OLD BATHS", -892, -175, 190, 180, 90)
+block(-2560, -500, -2500, -440, 0, 90, "wood"); label("SILENCE", -2000, 558, 440, 270, 260); label("OLD BATHS", -892, -175, 190, 180, 90); [block(x, 300, x + 40, 400, 0, 14, "linen") for x in (-2700, -2600, -2460, -1700, -1600, -1420)]
 # ================================================================ link, police post, the ways of the guards
 space("LINK", pl("link"), 0, 170, "lobby"); x0, y0, x1, y1 = pl("post").bounds; space("STAFF PASSAGE", pl("post"), 0, 160, "staff"); space("POLICE POST", pl("post"), 176, 376, "staff")
-OPEN.append((box(-676, 500, -580, 770), 160, 176)); stair((-676, 500), (0, 1), -92, 176, 0, deep=0); block(-684, 500, -676, 808, 0, 212, "wall"); block(-676, 770, -580, 774, 176, 212, "rail")
-hole(-800, 72, -700, 92, 0, 112); gate("staff_link", -800, 79, -700, 85, 0, 112, "STAFF", "staff"); way(-580, 120, -500, 210, 0, 112); gate("staff_hall", -569, 120, -563, 210, 0, 112, "STAFF", "staff"); hole(-780, 858, -690, 878, 0, 112); gate("staff_court", -780, 865, -690, 871, 0, 112, "STAFF", "staff")
-hole(-904, 250, -880, 316, 176, 288); gate("staff_balcony", -895, 250, -889, 316, 176, 112, "STAFF", "staff"); pane(box(-904, 110, -880, 200), 216, 310); hole(-902, 770, -882, 850, 0, 150)
-LAMP += [(-730, 200, 120, 900, 600), (-730, 640, 120, 900, 600)]
-e = tunnel("SERVICE STAIRS", (-900, 850), (-1, 0), 80, 0, -480, cap=-8); space("SERVICE CORRIDOR", box(e[0] - 100, 356, e[0] + 2, 850), -480, -350, "staff"); hole(e[0] - 90, 336, e[0] - 10, 360, -480, -368)        # post to the boiler room, below the cabins
-# ================================================================ the hall, the glass in its floor, stairs down to the club
-space("PALM HALL", HALL, 0, 1060, "lobby"); hole(-580, -190, -500, 50, 0, 150); hole(-130, 520, 130, 590, 0, 150); hole(-140, -600, 140, -520, 0, 150); stair((-140, -548), (0, -1), 280, 0, -64, deep=-70)
-pane(Point(0, 0).buffer(300, 8), 1056, 1080); OPEN.append((Point(0, 0).buffer(150, 8), -130, 0)); GLASS.append((Point(0, 0).buffer(150, 8), -12, 0)); [pane(box(x - 50, y - 50, x + 50, y + 50), 560, 800) for x, y in [(566 * math.cos(math.radians(a)), 566 * math.sin(math.radians(a))) for a in range(15, 375, 45)]]
-space("WAY", P([(-400, 340), (-290, 430), (-350, 592), (-520, 592)]), 0, 128, lamp=False); LAMP.append((-400, 480, 100, 900, 600)); space("CLUB STAIRS", box(-540, 580, -180, 1000), -560, 150, "casino", lamp=False); gate("gate_club", -520, 566, -350, 572, 0, 128, "MIDNIGHT CLUB")
-lane = [(-540, 170), (-350, 170)]; zz = [0, -144, -280, -424, -560]
+OPEN.append((box(-676, 430, -580, 700), 160, 176)); stair((-676, 430), (0, 1), -92, 176, 0, deep=0); block(-684, 430, -676, 738, 0, 212, "wall"); block(-676, 700, -580, 704, 176, 212, "rail")
+hole(-800, 72, -700, 92, 0, 112); gate("staff_link", -800, 79, -700, 85, 0, 112, "STAFF", "staff"); way(-580, 120, -536, 210, 0, 112); gate("staff_hall", -561, 120, -555, 210, 0, 112, "STAFF", "staff"); hole(-780, 788, -690, 812, 0, 112); gate("staff_rooms", -780, 797, -690, 803, 0, 112, "STAFF", "staff")
+hole(-660, 788, -586, 812, 176, 288); gate("staff_gallery", -660, 797, -586, 803, 176, 112, "STAFF", "staff"); hole(-904, 250, -880, 316, 176, 288); gate("staff_balcony", -895, 250, -889, 316, 176, 112, "STAFF", "staff"); pane(box(-904, 110, -880, 200), 216, 310); pane(box(-580, 230, -536, 400), 216, 310); hole(-902, 690, -882, 770, 0, 150)
+LAMP += [(-730, 200, 120, 900, 600), (-730, 560, 120, 900, 600)]
+e = tunnel("SERVICE STAIRS", (-900, 770), (-1, 0), 80, 0, -480, cap=-8); space("SERVICE CORRIDOR", box(e[0] - 100, 356, e[0] + 2, 770), -480, -350, "staff"); hole(e[0] - 90, 336, e[0] - 10, 360, -480, -368)        # post to the boiler room, below the guest wing
+# ================================================================ the main house: lobby with reception, grand stairs, cage lift and gallery. Behind it the Palm Court with the glass in its floor
+MAIN = U([box(-556, 304, 436, 1040), P([line(692, 436), line(692, 1316), (1316, 1040), (436, 1040)]).buffer(0)]).buffer(.1, **MITRE); MASS.append((MAIN, 0, 704)); roof(MAIN, 704); BELV = box(1040, 764, 1316, 1040); MASS.append((BELV, 704, 940)); roof(BELV, 940, 160)
+space("LOBBY", pl("lobby"), 0, 512, "lobby"); space("PALM COURT", HALL, 0, 512, "court"); hole(-560, CORR[0] + 10, -536, CORR[1] - 10, 0, 140); hole(-560, CORR[0] + 10, -536, CORR[1] - 10, 176, 300)
+hole(-480, 300, -300, 324, 0, 140); hole(40, 300, 190, 324, 0, 140); hole(-400, 300, 260, 324, 176, 400); hole(-560, -190, -536, 50, 0, 150); hole(-140, -560, 140, -536, 0, 150); stair((-140, -556), (0, -1), 280, 0, -64, deep=-70)
+hole(-50, 1020, 130, 1044, 0, 140); [pane(box(x, 1020, x + 110, 1044), 24, 440) for x in (-410, -240, 210)]; pane(box(-50, 1020, 130, 1044), 190, 440)
+block(-540, 320, 420, 420, 160, 176, "floor"); block(-540, 420, -420, 1024, 160, 176, "floor"); block(300, 420, 420, 790, 160, 176, "floor"); stair((-260, 728), (0, -1), 240, 0, 176, deep=0, c="carpet")        # gallery and grand stairs
+[block(*q, 176, 212, "rail") for q in ((-420, 416, -260, 420), (-20, 416, 204, 420), (296, 416, 304, 420), (-424, 420, -420, 1024), (300, 420, 304, 790), (300, 786, 420, 790), (-400, 308, 260, 312))]; [SOLID.append((Point(x, y).buffer(13, 2), 0, 160, "trim")) for x, y in ((-434, 640), (-434, 800), (-434, 404), (-290, 404), (314, 560), (314, 774), (150, 404))]
+[block(x, 420, x + 6, 728, 0, 30, "trim") for x in (-268, -18)]; CAGE = (250, 470); [block(x, y, x + 5, y + 5, 0, 330, "shine") for x in (199, 296) for y in (424, 516)]; block(196, 424, 304, 524, 330, 340, "shine"); [block(x, y, x + 3, y + 3, 0, 330, "shine") for x in (199, 298) for y in range(440, 512, 15)]        # a lift in an open cage
+block(306, 528, 314, 534, 0, 70, "wood"); button("cage_low", "cage", 310, 534, 54, 90, "LIFT"); block(178, 412, 186, 420, 176, 240, "wood"); button("cage_top", "cage", 182, 412, 226, 270, "LIFT")
+block(296, 712, 322, 980, 0, 46, "wood"); block(290, 706, 328, 986, 46, 50, "trim"); block(322, 954, 420, 980, 0, 46, "wood"); block(412, 700, 420, 1000, 60, 140, "wood"); [block(408, 712 + 24 * i, 412, 726 + 24 * i, 68 + 24 * j, 82 + 24 * j, "shine") for i in range(12) for j in range(3)]; label("RECEPTION", 411, 890, 149, 180, 40); block(300, 760, 310, 772, 50, 58, "shine")        # desk, wall of keys, the small bell
+label("CHECK-IN ANY TIME.  NO CHECK-OUT.", 295, 846, 28, 180, 26); bench(-380, 860, -250, 900, 270); bench(-380, 740, -340, 840, 0); block(-310, 790, -260, 830, 0, 16, "wood"); bench(-150, 860, -110, 980, 0) if False else None; palm(-380, 970); palm(210, 960); block(-180, 790, -100, 830, 0, 22, "wood"); block(-176, 794, -140, 826, 22, 44, "wood")
+# ---- the Palm Court
+pane(box(-440, -440, 320, 200), 508, 532); OPEN.append((Point(0, 0).buffer(150, 8), -130, 0)); GLASS.append((Point(0, 0).buffer(150, 8), -12, 0)); [palm(x, y, h) for x, y, h in ((-400, -400, 190), (-430, 210, 160), (300, 230, 200), (300, -60, 150), (-250, -470, 150), (-300, 130, 130))]; [bench(*q) for q in ((-330, -330, -210, -290, 90), (-380, -270, -340, -160, 0), (180, 150, 300, 190, 270))]
+for f, at, L_ in ((0, -540, (-480, -330)), (90, -540, (-440, -260, 180)), (180, 420, (-420, -240, -60, 120))):        # windows of the house look into the court
+    for a in L_: front(f, at, a, a + 100, 216, 310, a in (-330, -260, -60)); front(f, at, a, a + 100, 370, 460)
+[pane(box(x, -560, x + 120, -536), 40, 440) for x in (-460, -310, 200)]; LAMP += [(360, 850, 130, 1300, 700), (-480, 720, 130, 1300, 700), (110, 370, 130, 1300, 700), (-480, 500, 400, 2600, 1100), (300, 950, 420, 2600, 1100)]
+for a in (-470, 250): front(270, 304, a, a + 90, 420, 490)
+# ---- the front
+for i, x in enumerate((-500, -350, -200, -50, 100, 250, 470, 620, 770, 920)): front(90, 1040, x, x + 84, 556, 650, i in (2, 6, 7)); front(270, 304, x, x + 84, 570, 650) if x < 300 else None
+for i, x in enumerate((470, 620, 770, 920, 1070, 1200)): front(90, 1040, x, x + 84, 392, 480, i in (0, 3, 4))
+[front(90, 1040, x, x + 84, z, z + 94) for x in (1070, 1200) for z in (556, 770)]; [front(f, at, 850, 950, 770, 864) for f, at in ((0, 1316), (180, 1040))]; [front(0, 1316, y, y + 84, z, z + 90) for y in (330, 520, 710, 900) for z in (216, 392, 556)]
+[front(180, 1484, y, y + 110, z, z + 130) for y in (520, 740, 960, 1180, 1680, 1900) for z in (230, 460)]; block(1400, 1370, 1484, 1590, 158, 172, "roof")        # the cinema at the court
+block(-120, 1040, 200, 1290, 152, 166, "roof"); [block(x, y, x + 10, y + 10, 0, 152, "shine") for x in (-116, 186) for y in (1276, 1120)]; label("HOTEL MIRAGEM", 40, 1292, 159, 90, 46); label("HOTEL  MIRAGEM", 300, 1064, 790, 90, 420); label("HOTEL  MIRAGEM", -60, 282, 780, 270, 300)
+SOLID.extend([(Point(330, 1640).buffer(150, 4).difference(Point(330, 1640).buffer(132, 4)), 0, 26, "trim"), (Point(330, 1640).buffer(132, 4), 0, 10, "pool"), (Point(330, 1640).buffer(20, 2), 10, 90, "trim"), (Point(330, 1640).buffer(50, 2), 90, 98, "trim")])        # fountain
+[palm(x, y, 220) for x, y in ((-300, 1180), (420, 1180), (760, 1160), (-460, 1500))]; [(block(x - 4, y - 4, x + 4, y + 4, 0, 130, "iron"), block(x - 12, y - 12, x + 12, y + 12, 130, 156, "window"), LAMP.append((x, y, 175, 1400, 700))) for x, y in ((-200, 1400), (700, 1420), (40, 1900), (980, 1800))]
+# ---- stairs down to the club, behind a door beside the reception
+way(416, 584, 456, 670, 0, 128); CX = 452; space("CLUB STAIRS", box(CX, 580, CX + 360, 1000), -560, 150, "casino", lamp=False); gate("gate_club", 433, 584, 439, 670, 0, 128, "MIDNIGHT CLUB")
+lane = [(CX, 170), (CX + 190, 170)]; zz = [0, -144, -280, -424, -560]
 for i in range(4):
     up = i % 2 == 0; x, w = lane[i % 2]; a = (x, 674 if up else 926); stair(a, (0, 1 if up else -1), -w if up else w, zz[i], zz[i + 1], deep=None)
-    if i < 3: SOLID.append((box(-540, 912 if up else 580, -180, 1000 if up else 688), zz[i + 1] - 16, zz[i + 1], "floor"))
-SOLID.append((box(-540, 580, -180, 674), -16, 0, "floor")); block(-370, 674, -350, 926, -560, 36, "wall"); block(-350, 670, -180, 674, 0, 40, "rail"); LAMP += [(-360, 630, 120, 900, 600), (-360, 960, -40, 900, 600), (-360, 630, -180, 900, 600), (-360, 960, -330, 900, 600)]; label("MIDNIGHT CLUB", -400, 600, 138, 90, 50)
-# ================================================================ the bent wing: winter garden, kitchen, guest floor
+    if i < 3: SOLID.append((box(CX, 912 if up else 580, CX + 360, 1000 if up else 688), zz[i + 1] - 16, zz[i + 1], "floor"))
+SOLID.append((box(CX, 580, CX + 360, 674), -16, 0, "floor")); block(CX + 170, 674, CX + 190, 926, -560, 36, "wall"); block(CX + 190, 670, CX + 360, 674, 0, 40, "rail"); LAMP += [(CX + 180, 630, 120, 900, 600), (CX + 180, 960, -40, 900, 600), (CX + 180, 630, -180, 900, 600), (CX + 180, 960, -330, 900, 600)]; label("MIDNIGHT CLUB", 418.5, 627, 144, 180, 40)
+# ---- bar, and the guest rooms above it
+space("HOTEL BAR", pl("bar"), 0, 160, "casino"); hole(1000, 1020, 1100, 1044, 0, 120); space("WAY", box(860, 270, 960, 404), 0, 130, lamp=False); LAMP.append((910, 360, 110, 900, 600)); label("BAR", 1050, 1042, 136, 90, 60); label("BAR", *E(746, 690), 150, TURN - 90, 40)
+block(1180, 520, 1204, 880, 0, 44, "wood"); block(1176, 516, 1208, 884, 44, 48, "trim"); block(1288, 540, 1300, 860, 30, 130, "window"); [SOLID.append((Point(1150, y).buffer(11, 2), 0, 30, "sofa")) for y in range(550, 880, 62)]; [SOLID.append((Point(x, y).buffer(24, 2), 0, 30, "wood")) for x, y in ((900, 500), (900, 700), (930, 900))]
+space("EAST CORRIDOR", box(436, 620, 1300, 790), 176, 336, "carpet"); hole(416, 630, 440, 776, 176, 300); pane(box(1296, 660, 1320, 750), 216, 306)
+for x, y0, y1, south, n in ((452, 806, 1024, False, "213"), (740, 806, 1024, False, "214"), (1028, 806, 1024, False, "215"), (760, 420, 604, True, "216"), (1036, 420, 604, True, "217")):
+    wy = 790 if not south else 620; f = 270 if not south else 90
+    if n in ("214", "216"): shut(x + 90, wy, 176, f, n); front(90, 1040, x + 90, x + 180, 216, 304) if not south else None; continue
+    w = 272 if not south else 264; p = space("ROOM " + n, box(x, y0, x + w, y1), 176, 326, "room"); furnish(p, 176, south) if not south else [block(x + w - 92, 440, x + w - 4, 514, 176, 198, "bed"), block(x + w - 30, 446, x + w - 6, 508, 198, 204, "linen")]
+    OPEN.append((box(x + 24, min(wy, y0 if not south else y1) - 1, x + 104, max(wy, y0 if not south else y1) + 1), 176, 288)); label(n, x + 130, wy + (-1.5 if not south else 1.5), 260, f, 46); pane(box(x + w / 2 - 50, 1020, x + w / 2 + 50, 1044), 216, 310) if not south else None
+# 14 steps up to the old wing, its floor lies higher
+OLD = pl("rooms"); UPW = box(640, 380, 740, 624); space("WAY", UPW.difference(OLD.buffer(1)), 176, 440, lamp=False); space("WAY", UPW.difference(box(600, 500, 800, 700)), 288, 440, lamp=False); stair((640, 620), (0, -1), 100, 176, 288, deep=176, c="carpet"); SOLID.append((box(640, 380, 740, 424).difference(OLD.buffer(1)), 176, 288, "floor")); LAMP.append((690, 540, 400, 900, 600))
+# ================================================================ the bent wing: winter garden, restaurant, kitchen, laundry, above them the old guest floor
 bent = math.radians(TURN); du, dv = (math.cos(bent), math.sin(bent)), (-math.sin(bent), math.cos(bent)); Q_ = lambda u0, v0, u1, v1: P(W(u0, v0, u1, v1))
-space("WINTER GARDEN", pl("gallery").difference(HALL.buffer(T)), 0, 272, "garden"); OPEN.append((Q_(470, -190, 600, 60), 0, 170)); space("KITCHEN", pl("kitchen").difference(HALL.buffer(T)), 0, 272, "staff"); OPEN.append((Q_(620, 186, 700, 214), 0, 112)); hole(1310, -950, 1334, -560, 0, 190); hole(1310, -360, 1334, -270, 0, 112)
-GUEST = pl("rooms").difference(HALL.buffer(T)); space("GUEST FLOOR", GUEST, 288, 508, "room", lamp=False); OPEN.append((Q_(790, 98, 1204, 190), 272, 288)); a = E(700, 98); stair(a, du, 92, 0, 288); SOLID.append((Q_(780, 94, 1204, 98), 288, 324, "rail"))
+space("WINTER GARDEN", pl("gallery"), 0, 272, "garden"); hole(416, -440, 440, -140, 0, 170); space("RESTAURANT", pl("dining"), 0, 272, "room"); hole(416, 60, 440, 250, 0, 150); hole(416, 430, 440, 530, 0, 130); OPEN.append((Q_(620, 186, 760, 214), 0, 130)); space("KITCHEN", pl("kitchen"), 0, 272, "staff"); space("LAUNDRY", pl("laundry"), 0, 272, "staff")
+OPEN += [(Q_(876, 300, 900, 390), 0, 112), (Q_(1010, 456, 1100, 480), 0, 112)]; hole(1310, -950, 1334, -560, 0, 190); hole(1310, -360, 1334, -270, 0, 112)
+for u, v in ((520, 330), (680, 330), (520, 560), (700, 540), (440, 440), (610, 450), (820, 300), (600, 250), (800, 620), (600, 640), (330, 600)): SOLID += [(P(W(u - 26, v - 26, u + 26, v + 26)), 0, 30, "linen"), (P(W(u - 62, v - 14, u - 36, v + 14)), 0, 18, "wood"), (P(W(u + 36, v - 14, u + 62, v + 14)), 0, 18, "wood")]
+SOLID += [(Q_(980, 300, 1160, 340), 0, 36, "trim"), (Q_(904, 410, 1000, 456), 0, 36, "trim"), (Q_(1160, 210, 1300, 240), 0, 36, "trim")]; label("RESTAURANT", 418.5, 155, 158, 180, 50); label("RESTAURANT", 418.5, 480, 142, 180, 40); label("WINTER GARDEN", 418.5, -290, 182, 180, 50)
+GUEST = OLD; space("GUEST FLOOR", GUEST, 288, 508, "carpet", lamp=False); OPEN.append((Q_(790, 98, 1204, 190), 272, 288)); a = E(700, 98); stair(a, du, 92, 0, 288); SOLID.append((Q_(780, 94, 1204, 98), 288, 324, "rail"))
 wall = lambda *q: SOLID.append((Q_(*q).intersection(GUEST), 288, 508, "wall"))
-wall(560, -56, 640, -46), wall(720, -56, 830, -46), wall(910, -56, 1020, -46), wall(1100, -56, 1500, -46); [SOLID.append((Q_(u, -56, u + 80, -46).intersection(GUEST), 400, 508, "wall")) for u in (640, 830, 1020)]; wall(770, -260, 780, -56), wall(960, -260, 970, -56)
-wall(560, 198, 640, 208), wall(720, 198, 1215, 208), wall(1270, 198, 1500, 208); [SOLID.append((Q_(u, 198, v, 208).intersection(GUEST), 400, 508, "wall")) for u, v in ((640, 720), (1215, 1270))]; wall(940, 208, 950, 700)
-CH = Q_(660, 560, 724, 624); OPEN.append((CH, 272, 288)); SOLID += [(Q_(650, 550, 734, 634).difference(CH).difference(Q_(650, 540, 734, 562)), 288, 320, "rail")]; label("LAUNDRY", *E(692, 690), 360, TURN - 90, 50)
-LAMP += [(*E(u, v), 430, 1100, 700) for u, v in ((690, -150), (870, -150), (1060, -150), (760, 20), (1100, 20), (760, 440), (1060, 420))]
+wall(400, -56, 640, -46), wall(720, -56, 830, -46), wall(910, -56, 1020, -46), wall(1100, -56, 1500, -46); [SOLID.append((Q_(u, -56, u + 80, -46).intersection(GUEST), 400, 508, "wall")) for u in (640, 830, 1020)]; wall(770, -260, 780, -56), wall(960, -260, 970, -56)
+wall(560, 198, 640, 208), wall(720, 198, 1215, 208), wall(1270, 198, 1500, 208); [SOLID.append((Q_(u, 198, v, 208).intersection(GUEST), 400, 508, "wall")) for u, v in ((640, 720), (1215, 1270))]; wall(940, 208, 950, 700); wall(550, 198, 560, 700)
+CH = Q_(980, 600, 1044, 664); OPEN.append((CH, 272, 288)); SOLID += [(Q_(970, 590, 1054, 674).difference(CH).difference(Q_(970, 580, 1054, 602)), 288, 320, "rail")]; label("LAUNDRY", *E(1012, 690), 360, TURN - 90, 50); SOLID += [(Q_(980, 600, 1044, 664), 0, 26, "linen"), (Q_(1060, 640, 1110, 690), 0, 40, "linen"), (Q_(900, 560, 940, 690), 0, 40, "trim")]
+for u, v in ((700, -240), (880, -240), (1060, -240)): SOLID += [(Q_(u, v, u + 74, v + 92).intersection(GUEST.buffer(-2)), 288, 310, "bed"), (Q_(u + 6, v + 4, u + 68, v + 28).intersection(GUEST.buffer(-2)), 310, 316, "linen")]
+SOLID += [(Q_(830, 560, 920, 680), 288, 310, "bed"), (Q_(440, 380, 540, 420), 288, 306, "sofa"), (Q_(440, 420, 540, 430), 288, 326, "sofa"), (Q_(390, 250, 510, 310), 308, 320, "garden"), (Q_(400, 260, 500, 300), 288, 308, "wood"), (Q_(510, 480, 548, 600), 288, 306, "sofa"), (Q_(538, 480, 548, 600), 306, 326, "sofa"), (Q_(430, 500, 490, 560), 288, 304, "wood")]; [pane(Q_(u, -272, u + 110, -250), 330, 450) for u in (680, 820, 1020)]; roof(GUEST.buffer(16, **MITRE), 524)
+LAMP += [(*E(u, v), 430, 1100, 700) for u, v in ((700, -150), (870, -150), (1060, -150), (600, 70), (1100, 20), (760, 440), (1060, 420), (430, 480), (560, 20))]
 OPEN.append((Q_(860, -290, 1000, -240), 0, 150)); stair(E(1000, -262), (math.sin(bent), -math.cos(bent)), -140, 0, -64, deep=-70)        # garden to terrace
 for u in (600, 1060): pane(Q_(u, -272, u + 160, -250), 40, 220)
 # ================================================================ salon, stage, cinema
@@ -118,9 +185,9 @@ space("SNAKE HOUSE", pl("snakes"), 0, 600, "sports"); hole(-3200, 220, -3130, 38
 space("RAILWAY STATION", pl("station"), 0, 500, "lobby"); space("SHOOTING CLUB", pl("club"), 0, 420, "garage"); space("CARNIVAL HALL", pl("carnival"), 0, 700, "casino")
 for x in (-3400, -2300, -1200): hole(x, 2680, x + 260, 2704, 0, 180)
 hole(-1500, 4296, -1240, 4320, 0, 180); hole(-404, 3300, -380, 3560, 0, 180); hole(300, 2680, 560, 2704, 0, 180); hole(3000, 2680, 3260, 2704, 0, 180); hole(-20, 3300, 4, 3560, 0, 180); hole(1000, 4396, 1260, 4420, 0, 180); hole(-1500, 4730, -1240, 4754, 0, 180); hole(900, 4730, 1160, 4754, 0, 180); hole(1996, 5700, 2020, 5960, 0, 180)
-for n, x, y, z, f in (("RAILWAY STATION", -2200, 2682, 330, 270), ("SHOOTING CLUB", 1900, 2682, 300, 270), ("CARNIVAL HALL", -200, 4732, 420, 270), ("PALM HALL", 0, 590, 210, 90), ("PALM HALL", 0, -590, 200, 270)): label(n, x, y, z, f, 220 if z > 250 else 70)
-for x in (-2300, -1700): SOLID.append((Point(x, 1325).buffer(140, 8), 0, 1100, "column")); SOLID.append((Point(x, 1325).buffer(230, 8), 1100, 1300, "roof"))
-for s, x, y in (("FAIRGROUND", 3500, 4750), ("CIRCUS TENT", -3700, 4700), ("WATER TOWERS", -2000, 900)): block(x - 8, y - 8, x + 8, y + 8, 0, 200, "wood"); block(x - 260, y - 4, x + 260, y + 4, 200, 300, "wood"); label(s, x, y - 5, 250, 270, 110); label(s, x, y + 5, 250, 90, 110)
+for n, x, y, z, f in (("RAILWAY STATION", -2200, 2682, 330, 270), ("SHOOTING CLUB", 1900, 2682, 300, 270), ("CARNIVAL HALL", -200, 4732, 420, 270), ("PALM COURT", 0, -560, 200, 270), ("PALM COURT", 115, 325, 150, 90), ("LOBBY", 115, 299, 150, 270)): label(n, x, y, z, f, 220 if z > 250 else 70)
+for x in (-2300, -1700): SOLID.append((Point(x, 1715).buffer(140, 8), 0, 1100, "column")); SOLID.append((Point(x, 1715).buffer(230, 8), 1100, 1300, "roof"))
+for s, x, y in (("FAIRGROUND", 3500, 4750), ("CIRCUS TENT", -3700, 4700), ("WATER TOWERS", -2000, 1290)): block(x - 8, y - 8, x + 8, y + 8, 0, 200, "wood"); block(x - 260, y - 4, x + 260, y + 4, 200, 300, "wood"); label(s, x, y - 5, 250, 270, 110); label(s, x, y + 5, 250, 90, 110)
 # ================================================================ bells, lift, cable car, boat, the board of the animals
 button("cells", "cells", -886, 225, 232, 0, "CABINS", 22); button("recall", "recall", -886, 350, 232, 0, "BIG BELL", 22)
 button("lift_top_out", "lift", LX + 130, LY + 96, -430, 90, "LIFT"); button("lift_top_in", "lift", LX - 80, LY + 40, -430, 0, "DOWN"); block(LX + 104, LY + 92, LX + 156, LY + 96, -480, -150, "wall"); block(LX + 90, LY + 40, LX + 96, LY + 50, -1500, -1400, "wood"); button("lift_low", "lift", LX + 96, LY + 45, -1450, 0, "LIFT")
@@ -133,7 +200,7 @@ for area, l in TILES.items():
     for i, (x, y, z, f, _) in enumerate(l): SIGN.append((f"tile_{area}_{i}", "?", x + 2.5 * math.cos(math.radians(f)), y + 2.5 * math.sin(math.radians(f)), z + 52, f, 40)); PROP.append((f"tilebox_{area}_{i}", x, y, z + 52, f))
 # ================================================================ marks on the floor: where a game stands, with its name
 for g, (k, m, s) in GAMES.items(): PAINT.append((box(m[0] - s[0] / 2, m[1] - s[1] / 2, m[0] + s[0] / 2, m[1] + s[1] / 2), m[2], g, k))
-COLORS = dict(wall="#9a9894", jail="#b9a88a", lobby="#b79a62", staff="#4f86c4", casino="#a33b4b", garage="#62666e", vault="#4b93a3", cellar="#77716a", pool="#3aa0b8", ballroom="#8159b8", cinema="#c49a35", garden="#5f9e5a", room="#d9c08a", sports="#4d9a62", shaft="#6d7886", free="#d5d2c6", floor="#a8a49a", step="#b5b0a5", rail="#5d5a55", wood="#7a5b3e", jetty="#8a6a48", rock="#6b6258", column="#c8c4ba", roof="#2f6f5e", iron="#23272b", grille="#3c4043", brick="#8d4a36", boat="#d8d2c0", closed="#5e2c2c", shine="#ffe2a8", lawn="#58804a", low="#6b8f52", bed="#4b5f5c", terrace="#c9bfae", stone="#7d7f80", road="#4a4c50", mark="#f2ead8")
+COLORS = dict(wall="#9a9894", jail="#b9a88a", lobby="#b79a62", staff="#4f86c4", casino="#a33b4b", garage="#62666e", vault="#4b93a3", cellar="#77716a", pool="#3aa0b8", ballroom="#8159b8", cinema="#c49a35", garden="#5f9e5a", room="#d9c08a", sports="#4d9a62", shaft="#6d7886", free="#d5d2c6", floor="#a8a49a", step="#b5b0a5", rail="#5d5a55", wood="#7a5b3e", jetty="#8a6a48", rock="#6b6258", column="#c8c4ba", roof="#2f6f5e", iron="#23272b", grille="#3c4043", brick="#8d4a36", boat="#d8d2c0", closed="#5e2c2c", shine="#ffe2a8", trim="#e9e2d0", window="#ffdf9a", door="#6a3f2a", linen="#f1ede2", sofa="#3f7f78", carpet="#9c4a45", court="#d8c9a4", lawn="#58804a", low="#6b8f52", bed="#4b5f5c", terrace="#c9bfae", stone="#7d7f80", road="#4a4c50", mark="#f2ead8")
 # ================================================================ carving
 def solids():
     """everything solid as (polygon, low, high, material)"""
@@ -151,7 +218,7 @@ def solids():
             for r, z0, z1 in rooms:
                 if z0 < b and z1 > a and (r.intersection(p).area > 30) and not r.covers(p): p = p.difference(r)
         fill.append((p, a, b, m))
-    return [tuple(q) for q in out] + [q for q in fill if q[0].area > 30] + [(*flat(*q), "glass") for q in GLASS] + [(p, a, b, "clip") for p, a, b in CLIPS]
+    return [tuple(q) for q in out] + [q for q in fill if q[0].area > 3] + [(*flat(*q), "glass") for q in GLASS] + [(p, a, b, "clip") for p, a, b in CLIPS]
 def flat(p, a, b):
     """the glass itself, 4 thick: flat in a roof, upright in a wall"""
     if b - a < 40: return p, (a + b) / 2 - 2, (a + b) / 2 + 2
@@ -208,9 +275,10 @@ class Runner:
         if e: a, b, s = zip(*e); G = G + coo_matrix((s, (a, b)), shape=G.shape).tocsr()
         k = self.node(p); assert k is not None, f"start {p} is inside something"; return dijkstra(G, indices=k)
 LIFT = [((LX, LY, -480), (LX + 130, LY, -1500), 4.5), ((LX, LY, -1500), (LX, LY, -480), 4.5)]; CABLE = [((-700, -1030, -64), (-200, -4150, 300), 9), ((-200, -4150, 300), (-700, -1030, -64), 9)]
-START = BEDS[3][:3]; POST = (-730, 300, 176); MIDDLE = (0, -300, 0); INF = math.inf; STAND = lambda x, y, z, f: (x + 40 * math.cos(math.radians(f)), y + 40 * math.sin(math.radians(f)), z)
-GOAL = {**{q["n"].title(): (*q["p"].representative_point().coords[0], q["z"]) for q in SPACE if q["n"] not in ("WAY", "DROPPER", "MINE LIFT", "SERVICE STAIRS", "CAVE STAIRS", "STAFF PASSAGE", "POLICE POST", "SERVICE CORRIDOR")}, **{PLACES[k][5]: (*pl(k).centroid.coords[0], PLACES[k][2]) for k in ("court", "lawn", "shore", "fair", "camp")},
-    "Split of the rock": (-200, -5200, 300), "Water towers": (-2000, 1100, 0), "Big Shaft": (-1850, 0, -1500), "Crystal Cave": (110, 0, -1500), "Stone Slides": (-1000, -1700, -1500), "Club Stairs": (-400, 620, 0), "Mine Hall": (-700, 300, -1500), "Boat Cave": (1850, -700, -270), "Old Baths": (-1100, -450, 0), "Broken bridge": (3600, 1400, 0), "Gem Cathedral": (-4300, 0, -1500), "Wine Cellar": (-1760, -1390, -560), "Old Tunnel": (-2700, -1910, -560)}
+START = max(BEDS, key=lambda q: (q[0], q[1]))[:3];        # the bed that is nearest to the lobby: the hardest case for the guards
+POST = (-730, 300, 176); MIDDLE = (0, -300, 0); INF = math.inf; STAND = lambda x, y, z, f: (x + 40 * math.cos(math.radians(f)), y + 40 * math.sin(math.radians(f)), z)
+GOAL = {**{q["n"].title(): (*q["p"].representative_point().coords[0], q["z"]) for q in SPACE if q["n"] not in ("WAY", "DROPPER", "MINE LIFT", "SERVICE STAIRS", "CAVE STAIRS", "STAFF PASSAGE", "POLICE POST", "SERVICE CORRIDOR", *[f"ROOM {n}" for n in range(101, 113)])}, **{PLACES[k][5]: (*pl(k).centroid.coords[0], PLACES[k][2]) for k in ("court", "lawn", "shore", "fair", "camp")},
+    "Split of the rock": (-200, -5200, 300), "Water towers": (-2000, 1500, 0), "Big Shaft": (-1850, 0, -1500), "Crystal Cave": (110, 0, -1500), "Stone Slides": (-1000, -1700, -1500), "Club Stairs": (560, 620, 0), "Guest Corridor": (-1000, 900, 0), "Guest Floor": (620, 200, 288), "Mine Hall": (-700, 300, -1500), "Boat Cave": (1850, -700, -270), "Old Baths": (-1100, -450, 0), "Arrival court": (40, 1400, 0), "Broken bridge": (3600, 1400, 0), "Gem Cathedral": (-4300, 0, -1500), "Wine Cellar": (-1760, -1390, -560), "Old Tunnel": (-2700, -1910, -560)}
 GUN_AT = {g["n"]: (*g["at"][:2], next((f for f in (-560, -270) if abs(f - g["at"][2]) < 60), g["at"][2])) for g in GUNS}
 AREA = lambda f: -701 < f < -690 or f < -3000        # deep water, canyon, the bottoms of the mine: the script brings people back from there
 def job(kind):
@@ -247,7 +315,7 @@ if __name__ == "__main__":
     for n in sorted(GOAL, key=lambda n: J["pris"]["goal"][n]):
         a, b, c, d = row("goal", n); print(f"{n:20} {show(a)}   {show(b)} | {show(c)} {show(d)}")
         if INF in (a, b) and not (n == "Old Tunnel" and d < INF): bad.append("nobody reaches " + n)
-        elif b > a and n not in ("The Pool", "Old Baths"): bad.append(f"prisoners are first: {n}")
+        elif b > a and n not in ("The Pool", "Old Baths", "Guest Corridor"): bad.append(f"prisoners are first: {n}")
         if a < INF and not J["pris"]["back"][n]: bad.append("no way back from " + n)
     trap = J["pris"]["trap"]; print("floor where somebody gets stuck:", len(trap), trap[:: max(1, len(trap) // 10)]); (bad.append("places without a way back") if len(trap) > 12 else None)
     print("\nSECRETS               prisoner guard | guard doors shut: open ways, breaking everything")

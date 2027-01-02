@@ -98,7 +98,7 @@ function press(m, men, now) {
     for (const l of lids) if (l.open && l.kind !== "glass" && l.kind !== "locked") look(l.at, 50, 1, () => { if (!guard || men.some(q => q.at[0] > l.lo[0] - 17 && q.at[0] < l.hi[0] + 17 && q.at[1] > l.lo[1] - 17 && q.at[1] < l.hi[1] + 17 && q.at[2] > l.lo[2] - 73 && q.at[2] < l.hi[2] + 1)) return sound("no", l.at); setLid(l, false); sound("hatch", l.at); });        // a guard puts it back
     for (const p of MAP.press) look(p.at, 26, .8, () => {
         if (p.kind === "boat") return startBoat(m, p, now, guard); const r = rides.find(r => r.n === p.kind); if (r) { if (p.n === "lift_top_out" && !guard) return sound("no", p.at); return sound(ride(r, now) ? "lift" : "no", p.at); }
-        if (!guard) return sound("no", p.at); if (p.kind === "recall") { sound("recall", MAP.boat.hall); return say("ALL PRISONERS TO THE PALM HALL"); } house.touched = true; openCells(!house.open);
+        if (!guard) return sound("no", p.at); if (p.kind === "recall") { sound("recall", MAP.boat.hall); return say("ALL PRISONERS TO THE PALM COURT"); } house.touched = true; openCells(!house.open);
     });
     if (best) { busy.set(m.slot, now + .4); best(); }
 }

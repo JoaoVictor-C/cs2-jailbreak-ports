@@ -1,9 +1,9 @@
 # Hotel Miragem (idea name `jb_miragem`)
 
-**State (2027-01-02): the GRAY version 3 can be walked in CS2: `map_workshop jail_sky_games jb_miragem`. João said yes to it, wants it even bigger, ready for the big games to come, and a real jail map with secrets. What that means: [JAIL.md](JAIL.md) (read it before changing anything). He has not played it yet.** He asked for a complete remake: "the only thing I want is a hotel, underground and outside ... don't take anything from the older map". Preview with pictures (still version 2): <https://claude.ai/artifact/1qFE1kpei4XpTNvs6c8Ecs> (source in `page/`).
+**State (2027-01-02): GRAY version 4 can be walked in CS2: `map_workshop jail_sky_games jb_miragem`.** João about version 3: "This doesn't feel much like a hotel (the last one felt like one)". He was right, and it was not the missing decoration: the old one was gray too. Version 3 had no reception, no corridor with rooms, halls everywhere. Version 4 has a real hotel in the middle (see "What makes it a hotel"). Round and secrets: [JAIL.md](JAIL.md). He asked for a complete remake: "the only thing I want is a hotel, underground and outside ... don't take anything from the older map". Preview with pictures (still version 2): <https://claude.ai/artifact/1qFE1kpei4XpTNvs6c8Ecs> (source in `page/`).
 
 **The idea:** mountains of Brazil, 1 May 1946. The day before, [Decree-Law 9.215](https://planalto.gov.br/ccivil_03/decreto-lei/Del9215.htm) closed all casinos. Police raided the big casino hotel, the rain took the bridge. Guests = prisoners, police = guards, the casino moved under the hotel.
-**To remember:** one beam of light falls through the dome, the glass in the hall floor ("the Eye") and onto the wheel of the casino below.
+**To remember:** one beam of light falls through the glass roof of the Palm Court, the glass in its floor ("the Eye") and onto the wheel of the casino below.
 **Colors:** ivory, sea green, brass, accent coral. Under the ground: dark rock, dark red, warm lamps.
 
 ![gray version in CS2](pictures/gray.jpg)
@@ -14,18 +14,31 @@
 
 | | |
 |---|---|
-| `layout.py` | version 3 as numbers: places, real size and place of every game, tiles, guns, rules. Everything reads it |
+| `layout.py` | version 4 as numbers: places, real size and place of every game, tiles, guns, rules. Everything reads it |
 | `python gray.py` | the geometry (walls, stairs, tunnels, doors) and the checks, 15 s: does every game fit, seconds on foot for guards and prisoners, with doors shut, with everything broken, secrets reached, places without a way back |
-| `bash build.sh fast` | everything: checks, map, script test, compile. CS2 closed. `good` = nicer light |
+| `bash build.sh fast` | everything: checks, map, script test, compile, 100 s. CS2 closed. `good` = 130 s, for João always this one: with `fast` some stair steps and furniture are black |
 | `jb_miragem.js`, `node miragem.sim.mjs` | the script and its test without the game |
 | `python plans.py` | the three plans as SVG into `page/`, yellow = animals, red = guns |
 | `scene.py`, `north.py`, `look.sh` | the Blender pictures, still version 2 (`layout_v2.py`). `bash look.sh OUT 20 960 hall,baths cave`, 2 at a time, `cut` always alone, final 110 samples and 1800 wide. Needs the Poly Haven files in `work/polyhaven` (not in git) |
 
 **Chat words for testing** (only when one human is on the server): `go` (list), `go vault`, `open` (all guard doors), `animals` (where they are), `find` (collect all), `new` (new round).
 
+## What makes it a hotel (version 4)
+**Lesson: a hotel is known by how you move through it: front, reception, stairs, corridor, numbered door, room. Halls with hotel names are not a hotel.** It has to work in gray, furniture does not repair it.
+| Part | What |
+|---|---|
+| Front, to the north | arrival court with fountain and lamps, canopy, four floors of lit windows, balconies, green roofs, small tower, the name on the roof |
+| Lobby | reception with the wall of keys, grand stairs, lift in an open cage (works, for everybody), gallery on three sides |
+| Guest rooms 101 to 112 | here the prisoners wake up, up to four in a room. Corridor 200 wide, one button for all doors. The south rooms look into the baths |
+| Floor above (201 to 217) | 8 rooms are open, the others are only doors. Ways: gallery of the lobby, balcony of the baths, 14 steps up to the old guest floor |
+| Small places | luggage, hotel bar, restaurant, kitchen, laundry, winter garden, lounge |
+| Palm Court | glass roof, palms, the Eye. The place for BIG BELL |
+
+Furniture is plain blocks: `furnish()`, `bench()`, `palm()` in `gray.py`. Windows from outside that nobody can look through: `front()`. Water towers moved 390 north for the guest wing.
+
 ## Rules in the plan
-- **Halls of games have walls along x and y** (the scripts need it). So the Grand Salon stands straight now, only winter garden and kitchen are bent. In the pictures of version 2 the salon is still turned.
-- Guards are first in every place except the pool itself. Size 11090 x 14550 units, farthest place 40 s from the cabins (fairground), before 28 s.
+- **Halls of games have walls along x and y** (the scripts need it). So the Grand Salon stands straight now, only winter garden, restaurant and kitchen are bent. In the pictures of version 2 the salon is still turned.
+- Guards are first in every place except the corridor of the rooms and its own rooms, also against the prisoner whose bed is nearest to the lobby. Often only by 1 s: prisoners and guards now leave from the same corridor. Size 11090 x 14550 units, farthest place 40 s from the rooms (gem cathedral), fairground 34 s.
 - Areas: hotel and lake always open. Guards open north grounds (two gates), casino level (stairs), vault, mine (lift). With E, they stay open until a guard closes them. Staff doors open only while a guard stands there.
 
 | Game | Real size measured |
@@ -40,7 +53,7 @@
 | Puzzle tower 1349 x 675 x 1169 | Longjump 1440 x 943 |
 
 ## Open
-- Play it with people: distances, does the balcony let guards see all? Lift and cable car carried one player well (measured in the game 2027-01-02), not yet several who jump or stand in the way.
-- fps, gray and alone, no vis (2027-01-02, joao-victor): 170 to 182 in all rooms, 129 from high in the air. Measure again with furniture: `python tools/fps.py jail_sky_games jb_miragem projects/jb_miragem/views.txt`.
+- Play it with people: distances, can guards control the two corridors and the open rooms upstairs? Both lifts and the cable car carried one player well (measured in the game 2027-01-02), not yet several who jump or stand in the way.
+- fps, gray version 4 with simple furniture, alone, no vis (2027-01-02, joao-victor): 156 to 180 in the rooms, 145 at the pool, 139 from high in the air. Measure again with furniture: `python tools/fps.py jail_sky_games jb_miragem projects/jb_miragem/views.txt`.
 - Surf has no solution yet, see JAIL.md. Flood (rising water) is not built.
-- After his walk: put the first finished game on its parking place (Colors in the salon), then the Old Baths as the first finished room, then new pictures.
+- After his walk: put the first finished game on its parking place (Colors in the salon), then lobby or one guest room as the first finished room, then new pictures.

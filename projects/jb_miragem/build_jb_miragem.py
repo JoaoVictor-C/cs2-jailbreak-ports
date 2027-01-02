@@ -5,8 +5,9 @@ MODEL = dict(flashbang="grenade/flashbang/weapon_flashbang", smokegrenade="grena
 import common; from common import *; from stone import slab, pieces; import gray as b; import shapely; from shapely.geometry import Point, Polygon, box as rect; from shapely.ops import unary_union
 common.HERE = os.path.normpath(os.path.join(D, "..")); g = Game("jb_miragem", "materials/skybox/sky_cbble_sunset.vmat"); G = lambda n: M("mi_" + n); rgb = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
 for n, c in b.COLORS.items(): lit("mi_" + n, rgb(c), .86, 128, rough=.95)
-glow("mi_glass", (.72, .86, .95), .1); glow("mi_water", (.16, .5, .52), .45); CLIP = "materials/tools/toolsplayerclip.vmat"
+glow("mi_window", (1., .8, .5), 1.1); glow("mi_glass", (.72, .86, .95), .1); glow("mi_water", (.16, .5, .52), .45); CLIP = "materials/tools/toolsplayerclip.vmat"
 def solid(p, z0, z1, top, side=None, physics="default"):
+    if p.area < 60: return g.b.link(board(p, z0, z1, top, "none" if physics == "none" else "convex_single"))        # slab() leaves such thin things out without a word: bars, keys, window frames
     for q in b.parts(p):
         try: slab(g, q, z0, z1, top, side or top, physics=physics)
         except ValueError: [slab(g, Polygon(w), z0, z1, top, side or top, physics=physics) for w in pieces(shapely.geometry.polygon.orient(q)) if Polygon(w).area > 60]        # parts that touch in one corner
@@ -31,13 +32,14 @@ def mover(name, meshes, at, to, speed):
     v = [to[i] - at[i] for i in range(3)]; l = math.hypot(*v); k = g.b.link(g.b.brush_entity(dict(classname="func_movelinear", targetname=name, movedir=f"{-math.degrees(math.asin(v[2] / l)):.4f} {math.degrees(math.atan2(v[1], v[0])) if math.hypot(v[0], v[1]) > 1 else 0:.4f} 0", spawnflags=0, startposition=0, authoredposition=2, speed=speed, movedistance=round(l, 2), blockdamage=0, rendercolor="255 255 255", renderamt=255, lightmapstatic=0, disableshadows=1), meshes)); set_origin(g.E[k], *at); return dict(n=name, seconds=round(l / speed + 1, 1))
 LX, LY = b.LX, b.LY; RIDES = [mover("lift", [board(rect(LX - 77, LY - 77, LX + 77, LY + 77), -492, -480, G("shine"))], (LX, LY, -480), (LX, LY, -1488), 260)]
 (ax, ay, az), (cx, cy, cz) = b.CARA, b.CARB; RIDES.append(mover("cable", [board(rect(ax - 80, ay - 80, ax + 80, ay + 80), az - 12, az, G("shine"))] + [board(rect(ax + x - 3, ay - 80, ax + x + 3, ay + 80), az, az + h, G("closed")) for x, h in ((-77, 44), (77, 44))] + [board(rect(ax + x - 4, ay - 4, ax + x + 4, ay + 4), az + 44, az + 150, G("iron")) for x in (-76, 76)], b.CARA, b.CARB, 400))
+kx, ky = b.CAGE; RIDES.append(mover("cage", [board(rect(kx - 45, ky - 44, kx + 45, ky + 44), 0, 6, G("shine"))], (kx, ky, 6), (kx, ky, 176), 110))
 # ---------------------------------------------------------------- weapons
 MODELS = []; prop = lambda n, w, pos, yaw, off: g.b.point(dict(classname="prop_dynamic_override", targetname=n, model=f"weapons/models/{MODEL[w]}.vmdl", solid=0, disableshadows=0, StartDisabled=off, skin=0, fademindist=-1, fademaxdist=0, fadescale=1, rendercolor="255 255 255", renderamt=255), pos, yaw)
 for w, kind, n in [(w, "small", 3) for w in ("flashbang", "smokegrenade", "healthshot")] + [(q["w"], "gun", 1) for q in b.GUNS]:
     for i in range(n): MODELS.append(dict(name=f"gun_{w}_{i}", w=w, kind=kind)); prop(f"gun_{w}_{i}", w, (-730, 300, 190), (0, 0, 90), 1)
 RACKS = []; wall = [("m4a1", "M4A4"), ("m4a1_silencer", "M4A1-S"), ("aug", "AUG"), ("famas", "FAMAS"), ("awp", "AWP"), ("mp9", "MP9"), ("p90", "P90"), ("nova", "NOVA"), ("xm1014", "XM1014")]; side = [("deagle", "DEAGLE"), ("usp_silencer", "USP-S"), ("taser", "ZEUS"), ("flashbang", "FLASH"), ("smokegrenade", "SMOKE"), ("hegrenade", "HE"), ("armor", "ARMOR + HEALTH")]
-for i, (w, n) in enumerate(wall): y = 400 + 52 * i; RACKS.append(dict(w=w, at=[-872, y, 244])); prop("rack_" + w, w, (-874, y - 12, 244), (0, 90, 0), 0); g.text(n, (-883, y, 222), 0, .25, size=26)
-for i, (w, n) in enumerate(side): x = -850 + 38 * i; RACKS.append(dict(w=w, at=[x, 846, 236 if i % 2 else 260])); (prop("rack_" + w, w, (x, 848, 236 if i % 2 else 260), (0, 0, 0), 0) if w != "armor" else g.cubes([((x - 8, 842, 250), (x + 8, 850, 270))], G("closed"))); g.text(n, (x, 859, (236 if i % 2 else 260) - 14), 270, .2, size=22)
+for i, (w, n) in enumerate(wall): y = 340 + 48 * i; RACKS.append(dict(w=w, at=[-872, y, 244])); prop("rack_" + w, w, (-874, y - 12, 244), (0, 90, 0), 0); g.text(n, (-883, y, 222), 0, .25, size=26)
+for i, (w, n) in enumerate(side): x = -866 + 31 * i; RACKS.append(dict(w=w, at=[x, 776, 236 if i % 2 else 260])); (prop("rack_" + w, w, (x, 778, 236 if i % 2 else 260), (0, 0, 0), 0) if w != "armor" else g.cubes([((x - 8, 772, 250), (x + 8, 780, 270))], G("closed"))); g.text(n, (x, 789, (236 if i % 2 else 260) - 14), 270, .2, size=22)
 for n, f, far, v in (("door", "doors/metal_door_move_01", 900, .5), ("hatch", "doors/metal_door_open_01", 700, .5), ("take", "ui/menu_accept", 400, .6), ("no", "ui/armsrace_level_down", 400, .4), ("knock", "physics/metal/metal_vent_impact_02", 1800, 1.), ("crash", "physics/metal/metal_vent_impact_07", 3600, 1.), ("bell", "training/bell_normal", 5000, 1.), ("recall", "training/bell_normal", 16000, 1.), ("lift", "buttons/bell1", 1800, .9), ("glass", "physics/glass/glass_impact_bullet1", 2200, 1.), ("shatter", "physics/glass/glass_largesheet_break1", 3600, 1.), ("alarm", "ambient/inferno/siren_01", 9000, 1.), ("horn", "ambient/common/vehicles/train_horn_1", 12000, 1.), ("motor", "ambient/common/vehicles/train_horn_2", 4500, .6), ("splash", "physics/water/water_splash_02", 1200, .7)): g.sound(n, f, far, v)
 # ---------------------------------------------------------------- colors on the floor: thin, nobody trips over them
 CUT = [q[0] for q in b.SOLID]; done = []
@@ -61,11 +63,9 @@ for n, (k, m, s) in b.GAMES.items():
 for k in b.BIG:
     p = b.PLACES[k]; x0, y0, x1, y1 = b.pl(k).bounds; sign(f"FREE for a big game   {x1 - x0:.0f} x {y1 - y0:.0f}", (x0 + x1) / 2, (y0 + y1) / 2, p[2] + 190, 90)
 p = b.PLACES["ice"]; sign("FREE for a new game   1800 x 1500", 0, -2300, -600, 80)
-for s, x, y, z, f, size in b.TEXT: g.text(s, (x, y, z), f, .4, size=size)
+for s, x, y, z, f, size in b.TEXT: g.text(s, (x, y, z), f, .4 * max(1, size / 150), size=min(size, 150))        # letters over 160 get cut off
 for n, s, x, y, z, f, size in b.SIGN: g.text(s, (x, y, z), f, .4, name=n, size=size)
 for n, x, y, z, f in b.PROP: u = (math.cos(math.radians(f)), math.sin(math.radians(f))); g.b.link(board(Polygon([(x + u[0] * a - u[1] * c, y + u[1] * a + u[0] * c) for a, c in ((0, -24), (2, -24), (2, 24), (0, 24))]), z - 16, z + 16, G("iron"), "none"))
-for i, (p, z, _) in enumerate(b.cut):        # a bed in every cabin
-    x0, y0, x1, y1 = p.bounds; solid(rect(x0 + 2, y1 - 30, x0 + 80, y1 - 2), z, z + 16, G("bed"))
 # ---------------------------------------------------------------- light: lamps in rows as high as the room allows, outside the evening sun
 WARM = "255 226 186"; n_lamps = 0
 for q in b.SPACE:
@@ -76,7 +76,7 @@ for q in b.SPACE:
             p = (x0 + (x1 - x0) * (i + .5) / nx, y0 + (y1 - y0) * (j + .5) / ny)
             if q["p"].buffer(-20).contains(Point(p)): g.lamp((*p, q["z"] + (130 if h < 200 else h - 70 if h < 500 else min(h - 120, 560))), 1100 if h < 260 else 3800 if h < 500 else 7500, 800 if h < 260 else 1500 if h < 500 else 1900, WARM); n_lamps += 1
 for x, y, z, lm, r in b.LAMP: g.lamp((x, y, z), lm, r, WARM); n_lamps += 1
-for lo, hi, v in (((-2930, -1800, -20), (3800, 2200, 720), 128), ((-5900, -7000, -300), (5600, 2200, 500), 320), ((-5300, 2200, -20), (5400, 7600, 720), 224), ((-2800, -3100, -770), (2850, 1450, -40), 144), ((-5800, -1450, -1710), (2750, 3350, -590), 224), ((-5650, -7650, -3410), (1250, -1450, -880), 384), ((-900, 80, -2), (-560, 880, 380), 56), ((-1250, -6350, 290), (850, -4250, 4620), 256)): g.b.probe(lo, hi, v)
+for lo, hi, v in (((-2930, -1800, -20), (3800, 2200, 720), 128), ((-5900, -7000, -300), (5600, 2200, 500), 320), ((-5300, 2200, -20), (5400, 7600, 720), 224), ((-2800, -3100, -770), (2850, 1450, -40), 144), ((-5800, -1450, -1710), (2750, 3350, -590), 224), ((-5650, -7650, -3410), (1250, -1450, -880), 384), ((-900, 80, -2), (-560, 800, 380), 56), ((-2930, 560, -4), (-540, 1270, 350), 72), ((-560, 300, -4), (440, 1050, 530), 80), ((-1250, -6350, 290), (850, -4250, 4620), 256)): g.b.probe(lo, hi, v)
 g.b.cubemap((500, 1300, 300), (-6400, -7600, -7200), (6100, 8300, 5000), 0)
 for q in b.SPACE:
     if q["p"].area > 4e5 and q["lamp"]: c = q["p"].representative_point().coords[0]; x0, y0, x1, y1 = q["p"].bounds; g.b.cubemap((*c, q["z"] + 90), (x0, y0, q["z"] - 4), (x1, y1, q["top"]), 2)

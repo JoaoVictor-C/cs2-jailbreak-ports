@@ -49,3 +49,6 @@ Use the original pieces as separate `convex_single` meshes inside a `func_brush`
 
 ## Lift and cable car: `func_movelinear` carries people (measured in the game, 2027-01-02)
 `movedir` = pitch and yaw of the way (pitch 90 = down), `movedistance`, `speed`, `startposition` 0, `authoredposition` 2 (drawn where it starts). Inputs `Open` and `Close`. A player stood on it for 1008 units straight down and up (speed 260) and for 2927 units diagonally (speed 400) and was exactly on it at both ends. Example: `mover()` in `projects/jb_miragem/build_jb_miragem.py`.
+
+## Thin parts that disappear (2027-01-02)
+`slab()` in `district2/stone.py` leaves out every shape under 60 square units without a word (a 4 x 14 key box, 5 x 5 bars). Use `board()` for them, and do not forget `g.b.link(...)` around it: a mesh that is not linked exists in the file but not in the map, no check complains. Text over size 150 loses letters: keep the size at 150 and make the letters bigger with `px`.
