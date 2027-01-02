@@ -1,5 +1,5 @@
 # Gartic (made 2026-12-28, not played yet)
-`map_workshop jail_sky_classics gartic`. Build: `bash projects/sky_islands/games/classics.sh gartic` (CS2 may be open with another map). Test: `node projects/sky_islands/games/gartic/gartic.sim.mjs`.
+`map_workshop jail_sky_games gartic`. Build: `bash projects/sky_islands/games/classics.sh gartic` (CS2 closed). Test: `node projects/sky_islands/games/gartic/gartic.sim.mjs`.
 
 One draws, the others click letters until the word is right. No chat (it did not work on servers).
 - The painter picks 1 of 3 words (10 s) and draws with left click or E. 12 colors, 3 sizes, eraser, undo, clear are on the wall next to the paper: aim and click. Right click = undo.

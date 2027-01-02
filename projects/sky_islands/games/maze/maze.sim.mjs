@@ -1,5 +1,5 @@
 // node projects/sky_islands/games/maze/maze.sim.mjs   Fake engine: always a way, also after the walls moved, nobody in a wall, all modes with people who search, settings
-process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_classics";
+process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_games";
 import { parts, kit } from "../survive.sim.mjs"; import { fileURLToPath } from "node:url"; const PART = await parts(fileURLToPath(import.meta.url), 6);
 const { world, ok, errors, set, end, desk, leaving, MAP, dt } = kit("maze", "MAZE", () => 0, "mz, spread, dig, longest, shift, cellAt, cellOf, edgeOf, id, STEP, EDGES");
 /** people walk. sense = how often they choose the right way at a crossing, else any way */

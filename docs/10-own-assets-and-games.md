@@ -77,7 +77,7 @@ The script never learns where the mouse is. So lay **invisible buttons** over th
 - Files are put together with `/*INCLUDE x*/` and have long lines. A `//` comment in the middle of a line switches off the rest of it, without an error. Use `/* */` there.
 - An effect that starts another effect while the list of effects is being filtered loses it.
 - `GAMES_OUT` sends the output to a test folder. Unset it before the real build.
-- An own addon per game (`common.ADDON`) can be built while CS2 is open with another addon. The build stops when this map itself is open.
+- All games of our own map live in one addon, `jail_sky_games` (since 2027-01-01, fewer workspaces in CS2). An own addon per game (`common.ADDON`) could be built while CS2 is open with another one, but filled the list.
 
 ## Copy from here
 | Need | Take it from `projects/sky_islands/games/chess/` |

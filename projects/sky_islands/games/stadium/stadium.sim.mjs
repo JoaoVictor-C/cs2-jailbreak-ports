@@ -1,5 +1,5 @@
 // node projects/sky_islands/games/stadium/stadium.sim.mjs   The script with a fake engine: kicks, goals, goalkeepers, clock, penalties, every setting. The ball here flies by simple rules, NOT the physics of CS2: how it rolls and feels only the game can show. SEED=5 repeats a run, SHOW=1 shows every check
-process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_stadium";
+process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_games";
 import { parts, kit } from "../survive.sim.mjs"; import { fileURLToPath } from "node:url"; import { readFileSync } from "node:fs"; const PART = await parts(fileURLToPath(import.meta.url), 17);
 const { world: plain, ok, errors, set, end, desk, MAP, dt } = kit("stadium", /^(FOOTBALL|VOLLEYBALL|ICE HOCKEY)/, () => 0, "balls, seraphs, KICK, sport, scored, split, spots, vb, VB, pucks, HK, strike, clears, inReach, drawAim, shoot, aim");
 const R = 11.1, BOUNCE = .55;

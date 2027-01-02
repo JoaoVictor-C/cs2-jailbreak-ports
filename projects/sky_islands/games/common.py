@@ -37,7 +37,7 @@ def song_mp3(wav, game, kbit=192):
 def own_models():
     """size, triangles and collision of every own model, written by models/build_models.sh"""
     global OWN
-    if OWN is None: OWN = json.load(open(os.path.join(HERE, "models", "models.json"), encoding="utf8"))
+    if OWN is None: OWN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "models.json"), encoding="utf8"))        # not HERE: the hotel has its own folder and uses the same models
     return OWN
 OWN = None
 

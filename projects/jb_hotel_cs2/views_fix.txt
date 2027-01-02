@@ -1,0 +1,9 @@
+candle 3025 2136 -378 14 35
+bottle 2698 1952 -378 14 35
+hidden_door 2517 2299 -384 5 90
+order -560 -1000 -368 -7 180
+front_gate 1380 -2980 80 -2 -90
+shut_annex 63 -991 510 -3 -10
+kitchen_yard -1300 2460 70 4 -50
+shed_room 3950 880 -384 0 310
+shed_panel 4040 640 64 6 300

@@ -143,7 +143,7 @@ A map script is **not** inside the map .vpk: it compiles to its own file `maps/s
    Then João runs `buildcubemaps` with the map loaded in the Workshop Tools, and loads the map again. **Every new or painted build needs it**, or metal is black. Check: `python tools/vpk.py ls MAP.vpk cubemap`; the file grows from about 35 to 170 MB.
 2. Asset Browser > Tools > **Counter-Strike 2 Workshop Manager** > **New Submission**.
 3. Choose the addon (a game of our own map: the packed one, `jail_sky_MAP`, never `jail_sky_games`), title, description, 16:9 preview image, game mode **Custom** for Jailbreak.
-4. Upload as **Hidden** (or **Friends-only**, João's choice for Undertale), subscribe, test that copy, then make it Public.
+4. The tool has no "Unlisted": for a test with friends upload as Hidden, then set Unlisted on the Steam page of the map. Upload as **Hidden** (or **Friends-only**, João's choice for Undertale), subscribe, test that copy, then make it Public.
    Keep a copy of the `.vpk` after `buildcubemaps`: that is the published map, a new build does not give the same file. Updates: open the same item again.
 5. Title, text and credits: write a `WORKSHOP.md` in the project (`projects/arcade/WORKSHOP.md`).
 

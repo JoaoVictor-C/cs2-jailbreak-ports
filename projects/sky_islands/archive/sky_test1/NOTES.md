@@ -6,9 +6,9 @@ Only plain debug blocks: João wants no modelling yet (2026-12-26). It only answ
 
 | Do | Command |
 |---|---|
-| everything, with light | `bash projects/sky_islands/tests/sky_test1/build.sh good` (CS2 closed, about 1 minute) |
-| only the script | `python projects/sky_islands/tests/sky_test1/build_sky_test1.py --script`, then `mp_restartgame 1` |
-| simulator | `node projects/sky_islands/tests/sky_test1/sky_test1.sim.mjs` |
+| everything, with light | `bash projects/sky_islands/archive/sky_test1/build.sh good` (CS2 closed, about 1 minute) |
+| only the script | `python projects/sky_islands/archive/sky_test1/build_sky_test1.py --script`, then `mp_restartgame 1` |
+| simulator | `node projects/sky_islands/archive/sky_test1/sky_test1.sim.mjs` |
 
 Do not save the map in Hammer: the program writes it again.
 

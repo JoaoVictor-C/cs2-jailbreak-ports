@@ -3,12 +3,12 @@
 **João, 2026-12-28:** many moving and animated things. The cells are the prisons of monsters that the angels took down, for 1, 2 or 4 people, each with its own design. The round starts in the sky above the jail area, when the guards open, the prisons fly to their fixed place. Many crazy secrets (Moonjail and thorgot's maps do it well). More vertical than usual, **not the same formula as other maps**. Mesmerizing just to look at. Blender models fill the gaps, the map is full.
 Everything below that is not in these lines is a proposal. The angel (`../games/hub_jail/HUB.md`) stays.
 
-**The newest layout is number 3, the spiral, right below. `side.png` and `above.png` show number 2 and are outdated (João, 2026-12-28).**
+**The newest layout is number 3, the spiral, right below. `side.png` and `above.png` in `../archive/old_plans` show number 2 and are outdated (João, 2026-12-28).**
 
 ## Layout 3: the spiral (2026-12-28, João said yes to a drawing, he has not judged it yet)
-![side](spiral_side.jpg)
-![above](spiral_above.png)
-From far below: `spiral_low.jpg`, from the yard at eye height: `spiral_yard.jpg`.
+![side](../archive/old_plans/spiral_side.jpg)
+![above](../archive/old_plans/spiral_above.png)
+From far below: `../archive/old_plans/spiral_low.jpg`, from the yard at eye height: `../archive/old_plans/spiral_yard.jpg`.
 - **One wide road (400) winds up around the jails**, from the plaza to +1750, almost once around. Five islands on it: Maze +350, Gartic +700, Lasers +1050, Slither +1400, Casino +1750.
 - **On the height of the plaza:** Stadium, Colors, Roulette, Jump rope, Longjump. **Under it:** Hide and run in the cave (-1000), the Deep at -2000.
 - Jails, two rows of docks and halo as in layout 2. The angel floats over the yard and holds the halo (the picture shows only its place).
@@ -16,7 +16,7 @@ From far below: `spiral_low.jpg`, from the yard at eye height: `spiral_yard.jpg`
 - **Checked by `spiral.py`:** no overlaps with the measured sizes, height included (jails as boxes of 800 height). Road at most 13 degrees steep.
 - **Seconds from the middle, running:** plaza games 15, Maze 25, Gartic 50, Lasers 60, Slither 70, Casino 95. Too long for a group on foot from Gartic on, so every high island needs a lift from the plaza.
 - **Not solved:** the dance of the jails needs a free ring of about 2100 to 3500 around the middle, 1200 to 2900 high, and random places up to 3900. The road (radius 3600, up to +1750) and the high islands stand in it: give them to `danceRound` as obstacles, or lift the dance above them. Fps with everything in one view. Whether the guards can control the road.
-- Make it again: `python design/spiral.py`, then `design/spiral3d.py` in Blender (command in its first line).
+- Make it again: `python archive/old_plans/spiral.py`, then `archive/old_plans/spiral3d.py` in Blender (command in its first line).
 
 ## Layout 2, with the real jails (2026-12-28, OUTDATED, only the jail docks are still used)
 The first drawing gave a jail 170 to 310 units. Measured, they are 490 to 1080 wide, all twelve side by side about 10300. So:
@@ -26,7 +26,7 @@ The first drawing gave a jail 170 to 310 units. Measured, they are 490 to 1080 w
 - Hide and run lies 700 lower, so the way to it goes down between two jails.
 - **There are 22 games and 9 places** (old choice, see layout 3). On the angel: quick ones for the whole group (Colors, Jump rope, Roulette, Longjump), longer ones at the tips (Slither, Lasers, Maze, GUEST), Hide and run. All others behind portals. Which ones is João's choice.
 - Surf is measured about 15000 x 9600 with its scenery, half of the width a CS2 map can have. It needs a place of its own, checked before all games go into one map.
-- `python design/layout.py` (search), then `python design/draw.py` (pictures).
+- `python archive/old_plans/layout.py` (search), then `python archive/old_plans/draw.py` (pictures).
 
 **João, 2026-12-28, second answer:** he likes it, but it has to be made really good and carefully. The jails could also be well designed jails, "we can see which works better". If monsters are the jails, **they must be jailed themselves**: a free monster makes no sense. Secrets must be balanced: if the prisoners easily pick up things, rounds end in 10 seconds. So **three tiers** (below, his idea).
 

@@ -33,24 +33,16 @@ Installed in the Workshop folder: Clouds, Peanut, Oasis, Summer, Moti, Tropico, 
 - [ ] games like Hide and run: width, length, distance between covers
 - [x] write it down: `research/RESEARCH.md` (2026-12-28: 16 maps measured, 10 with pictures from the game. Glow is missing, needs a link from João)
 
-## Step 3: think the map through again, on paper  <- NOW (João, 2026-12-28)
-**The idea of João (monster prisons that come down from the sky, very vertical, everything moves, many secrets) and the proposal with drawings: `design/DESIGN.md`. (J)** says yes or changes it. Places of the games: end of `research/RESEARCH.md`.
-No blocks before João says yes to the drawing. **All twelve jails are built (`games/jails/NOTES.md`), so the drawing has their real sizes now: "Layout 3: the spiral" in `design/DESIGN.md`. (J)** yes, or what to change.
-**Districts instead of the spiral (João, 2026-12-29):** the games are reached on foot. District 1, the sanctuary (Colors, Jump rope, Lasers, Dodge course, armory of the guards), is built and its look approved from pictures: `games/district1/NOTES.md`. **The plaza with the twelve jails in their docks stands west of it (same map, 2026-12-29, not judged yet).** **North of the plaza: the arena of the angels with Stadium, Slither and Longjump (same map, 2026-12-29, not judged yet).** **(J)** walk through it. **The Deep (District 2, lost city below): João lets Claude Duet design it (2026-12-29), brief and pictures in `design/deep/`, the answer comes back as `deep.json`.** Ideas for later, not decided: District 2 in the lost city below, District 3 the arena of the angels.
-- [ ] which games live together on the big island, which need an own place
-- [ ] what still flies every round when most games are on the big island: how many islands, how big, what is on them
-- [ ] **(J)** answer the open questions below
-- [ ] sizes for 30 people: a list with numbers for every place
-- [ ] what is between the games: paths, heights, views, caves, shortcuts, decoration spots
-- [ ] secrets: how many, where, what they give
-- [ ] the way of a normal round, for guards and for prisoners
-- [x] drawing from above and from the side: João said yes 2026-12-26, the map `hub_jail` is the drawing, sizes, places and proposed answers to the open questions are in `games/hub_jail/HUB.md`
-
-## Step 4: the new block map
-- [ ] main island with its heights and paths, still without games
-- [ ] cells, armory, sky table in their new places
-- [ ] flying islands and roads in the new sizes
-- [ ] **(J)** walk around. Good when it is fun without any game
+## Steps 3 and 4: the map itself  <- NOW
+The plan with one big island became **districts that are reached on foot** (João, 2026-12-29). Old plans: `archive/`.
+- [x] twelve monster jails that fly at the start and land in their docks (`games/jails/NOTES.md`, `games/district1/NOTES.md`)
+- [x] District 1, the sanctuary: Colors, Jump rope, Lasers, Dodge course, armory, plaza, arena with Stadium, Slither and Longjump
+- [x] District 2, the Deep: layout Under Feathers with Casino, Gartic, Maze, Roulette (`games/district2/NOTES.md`), joined with District 1 as `under_feathers`. João, 2027-01-01: "I like how the map is"
+- [ ] **(J)** a test with real players: crowd on the stairs, view of the guards, do people find the ways
+- [ ] District 3, Storm Harbor: Dropper, Surf, Wipeout, Bhop. Sketch in `design/harbor/README.md`, **(J)** yes, or what to change
+- [ ] the games inside the jails and their single flights into the whole map
+- [ ] secrets with weapons: how many, where, what they give
+- [ ] the place of the other games: Arenas, Hide and run, Deathrace, Sky climb, Kart, Puzzle tower, board games
 
 ## Step 5: the games, one after the other
 For each game: 1. look at other maps, 2. short plan and drawing, **(J)** yes, 3. blocks, 4. script and simulator, 5. **(J)** plays it, 6. fix, done. Then the next one.
@@ -99,12 +91,6 @@ Order is a suggestion:
 - [ ] test switches off, commands off
 - [ ] second evening with friends, last bugs
 - [ ] name, pictures, credits, Workshop
-
-## Open questions for João (step 3)
-Answered with the approved hub: one large island, no flying games, one GUEST place that changes every round (`games/hub_jail/HUB.md`).
-1. The big island: one large one with nearly everything, or two or three middle ones?
-2. What should the flying islands be when the games are on the big one: a few special games, secrets and treasure, or ways between places?
-3. Must every game be there every round, or may some be missing?
 
 ## Already works, keep it
 Flying islands (`func_tracktrain`), living roads, wind, mushroom, falling rocks, ledges, 5 kinds of weather, building by code in 12 s and with light in 90 s, simulator.

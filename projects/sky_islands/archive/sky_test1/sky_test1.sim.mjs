@@ -1,4 +1,4 @@
-// node projects/sky_islands/tests/sky_test1/sky_test1.sim.mjs : the script with fake islands and players. Run build_sky_test1.py first. It knows positions and times, not looks or feel
+// node projects/sky_islands/archive/sky_test1/sky_test1.sim.mjs : the script with fake islands and players. Run build_sky_test1.py first. It knows positions and times, not looks or feel
 import fs from "node:fs";
 const DIR = process.env.SKY_MAPS ?? "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_islands/maps/";
 const src = fs.readFileSync(DIR + "scripts/sky_test1.js", "utf8").replace(/^import .*$/m, ""), MAP = JSON.parse(src.match(/const MAP = (\{.*\});/)[1]);

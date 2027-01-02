@@ -112,6 +112,8 @@ Cause: the mesh has the same material twice in its `materials` list. The compile
 ### Hard diamond-shaped shadow on a slope that nothing can cast (Undertale, 2026-12-25)
 - Cause: the slope is an entity with a slightly bigger copy in the world for the light. The copy was made bigger per axis, away from its middle, so on slopes some corners moved inwards and the entity stuck out through the copy. Fix: move every face straight out along its normal and leave faces against the next piece (`lifted()` in `tools/rooms.py`).
 
+- **A door or panel made by script is black, blue or in a wrong light:** a brush entity without an own origin takes its light from 0 0 0. Give it the origin where it stands (`g.brush(..., at=...)`), hotel 2027-01-01.
+
 ## Geometry and collision
 - **Stray copies at the origin (0,0,0):** the import created 34 small duplicate meshes around the origin ("random door in the middle of nowhere"). Delete world meshes that are centred on the origin. **[confirmed]** On Arcade there were 102, and many were NOT centred on the origin (one was a big invisible floor). They sit in one block near the end of the world's child list. Compare each with the original solids, see `projects/arcade/history/stray_all.py`.
 - **Buildings visible above walls:** CS:GO sky brushes hid what was behind them. CS2 sky brushes do not. Close the view with a wall (`add_box`) or remove the visible parts. Look at faces with `toolsskybox`: they show where something was being hidden. **[confirmed]**
@@ -220,6 +222,8 @@ It happened when CS2 with the tools was opened on the same addon during the buil
 
 ### Harmless messages
 `scripts/detail_prop_types.vdata_c` not found: CS2 does not ship it.
+
+- **Tests over the console (`cs2_console.py`) that lie (2027-01-01):** `noclip 0` and `god` are switches, they can also switch ON. `setpos_exact` switches noclip ON when the spot is partly inside something solid. A test that is cut off in the middle can leave E pressed: then no E works any more until `-use` is sent once more. Answers come late: read the newest line. `off()` in `projects/jb_hotel_cs2/try_in_game.py` checks by falling and by getting hurt.
 
 ## Mistakes made here, do not repeat
 - A `//` comment in the middle of a long line of a script switched off the rest of the line. No error, the scene just never started. Use `/* */`, and test that each scene really happens.

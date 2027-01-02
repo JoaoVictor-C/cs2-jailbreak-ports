@@ -1,5 +1,5 @@
 # Roulette, the wheel people stand on (made 2026-12-28, not played yet)
-`map_workshop jail_sky_classics roulette`. Build: `bash projects/sky_islands/games/classics.sh roulette` (CS2 may be open with another map). Test: `node projects/sky_islands/games/roulette/roulette.sim.mjs`.
+`map_workshop jail_sky_games roulette`. Build: `bash projects/sky_islands/games/classics.sh roulette` (CS2 closed). Test: `node projects/sky_islands/games/roulette/roulette.sim.mjs`.
 
 12 fields. Choose one, the needle turns and stops. Modes: last one, russian (E pulls the trigger), wheel of fate (every field has a good or bad text), teams.
 - The result is drawn by chance before the needle turns. More people: more needles.

@@ -1,7 +1,7 @@
 # sky_base: the full map in debug blocks (PC felipe)
 
 Step 2 of `../PLAN.md`, with the first parts of step 3. Addon `jail_sky_islands`, map `sky_base`. **Played once 2026-12-26: only a study of sizes now.** João's report and the next steps are in `../TODO.md`. Do not work on this layout, except for the script.
-Textures, sky and sounds are made by test map 1 (`../tests/sky_test1/build_sky_test1.py`), this map only uses them.
+Textures, sky and sounds are made by test map 1 (`../sky_test1/build_sky_test1.py`), this map only uses them.
 
 | File | What |
 |---|---|

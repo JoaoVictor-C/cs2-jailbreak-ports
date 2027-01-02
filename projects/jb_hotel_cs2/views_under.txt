@@ -1,0 +1,12 @@
+speakeasy -100 -1290 -384 0 145
+bar_hidden 601 -1276 70 18 -35
+fight_club 280 -600 -384 10 320
+market 1230 -1000 -384 0 -20
+card_den 1750 -380 -384 4 320
+workshop 2080 -1210 -384 4 320
+tunnel 3480 -100 -384 0 90
+wine 20 -350 -384 0 200
+backstairs -1560 1240 64 -10 270
+staffstairs 560 1180 -384 -10 110
+stairhall -330 -620 64 -14 262
+lookout_st 4200 700 70 0 150

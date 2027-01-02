@@ -1,9 +1,9 @@
-"""The full map in plain debug blocks (step 2 of ../PLAN.md): main island, cells, armory, lighthouse with the sky table, 6 game islands, hide and run, sky climb, sky race rings.
+"""The full map in plain debug blocks (step 2 of ../../PLAN.md): main island, cells, armory, lighthouse with the sky table, 6 game islands, hide and run, sky climb, sky race rings.
     python build_sky_base.py            writes map and script into the addon jail_sky_islands (close the map sky_base in Hammer first)
     python build_sky_base.py --script   only the script: no build needed
-Textures, sky and sounds come from ../tests/sky_test1/build_sky_test1.py. SKY_OUT = other folder for a dry run. blocks.json = the shapes for the simulator."""
+Textures, sky and sounds come from ../sky_test1/build_sky_test1.py. SKY_OUT = other folder for a dry run. blocks.json = the shapes for the simulator."""
 import json, math, os, shutil, struct, sys, wave
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, *[".."] * 3)); sys.path[:0] = [os.path.join(ROOT, "tools")]
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, *[".."] * 4)); sys.path[:0] = [os.path.join(ROOT, "tools")]
 import numpy as np
 from scipy.spatial import ConvexHull
 from meshgen import *

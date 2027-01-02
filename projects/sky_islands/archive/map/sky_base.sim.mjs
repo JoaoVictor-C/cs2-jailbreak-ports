@@ -1,4 +1,4 @@
-// node projects/sky_islands/map/sky_base.sim.mjs [PART] : the script of the full map with fake islands and players, and checks of the shapes. All parts run side by side.
+// node projects/sky_islands/archive/map/sky_base.sim.mjs [PART] : the script of the full map with fake islands and players, and checks of the shapes. All parts run side by side.
 // Run build_sky_base.py first. It knows positions and times, not looks or feel. SKY_MAPS = other maps folder
 import fs from "node:fs"; import { spawn } from "node:child_process"; import { fileURLToPath } from "node:url";
 const PART = process.argv[2], PARTS = ["shapes", "round", "islands", "roads", "pieces", "ride0", "ride1", "ride2", "ride3", "ride4", "ride5", "top", "table", "air"];

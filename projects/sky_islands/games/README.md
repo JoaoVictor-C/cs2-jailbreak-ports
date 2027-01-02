@@ -1,10 +1,19 @@
-# Start here: the games of our own map (2026-12-27, everything is on `main`)
+# Start here: the games of our own map (everything is on `main`)
 
-**Changing the PC:** on the old one commit and push, on the new one `git switch main`, `git pull`, then the steps below. The branch `chess` is old, do not use it. Work on one PC at a time.
+**Changing the PC:** on the old one commit and push, on the new one `git switch main`, `git pull`, then the steps below. Work on one PC at a time.
 
-**State (2026-12-28, joao-victor):** every game has its own models (table at the end of `models/PLAN.md`), all games and the hub are built with them, simulator of the hub ok (87). Not played yet with the models. **(J)** look at them, and play Arenas 2.
-**Now:** new minigames before the jailbreak map, list in `../TODO.md`. All five are made (Jump rope, Lasers, Dodge course, Crystal workshop, Kart race), none was played by a person yet. They are not in the hub yet: it has eight portals, new ones need a place.
-Also open: room and podium for the other games, hub signs that say "a guard starts it", pictures in the portals.
+**State (2027-01-01, joao-victor):** the jailbreak map itself is being built, the newest whole map is `under_feathers` (District 1 + the Deep). What comes next: `../TODO.md`. **All games and maps are in one addon, `jail_sky_games`.** Most games were not played with many people yet.
+
+## The jailbreak map
+| Map | Load | State |
+|---|---|---|
+| **Everything together** | `map_workshop jail_sky_games under_feathers` | jails fly and land, District 1, the way down, the Deep. João 2027-01-01: "I like how the map is". Needs a test with real players (`district2/NOTES.md`) |
+| District 1, the sanctuary | `map_workshop jail_sky_games district1` | Colors, Jump rope, Lasers, Dodge, Stadium, Slither, Longjump, armory, plaza (`district1/NOTES.md`) |
+| District 2, the Deep | `map_workshop jail_sky_games district2` | Casino, Gartic, Maze, Roulette (`district2/NOTES.md`) |
+| The twelve jails | `map_workshop jail_sky_games jails` | their games and single flights, not in the whole map yet (`jails/NOTES.md`) |
+| District 3, Storm Harbor | not built | sketch: Dropper, Surf, Wipeout, Bhop (`../design/harbor/README.md`) |
+
+Build order: a changed game first, then its district, then `bash build.sh under_feathers good`.
 
 **Only on felipe, not in git:**
 - the song of the climb: copy `climb/song.wav` into the same folder (`song.wav.txt` is in git). Without it the climb builds, but has no music
@@ -12,7 +21,7 @@ Also open: room and podium for the other games, hub signs that say "a guard star
 
 ## Once on a PC after `git pull`
 1. Python 3 with `numpy` and `pillow`, and Node.
-2. CS2 closed, then `bash projects/sky_islands/games/build_games.sh`. It makes all test maps (`jail_sky_games`, and the board games in `jail_sky_chess`). One alone: `build_games.sh wipeout`. It makes our own models first (needs Blender, `docs/11-blender-models.md`).
+2. CS2 closed, then `bash projects/sky_islands/games/build_games.sh`. It makes all test maps in `jail_sky_games`. One alone: `build_games.sh wipeout`. It makes our own models first (needs Blender, `docs/11-blender-models.md`).
 
 ## Where every game stands
 | Game | Load | State |
@@ -32,18 +41,18 @@ Also open: room and podium for the other games, hub signs that say "a guard star
 | **Puzzle tower** (climb, teams) | `map_workshop jail_sky_games tower` | new (2026-12-28), simulator ok, **(J)** play it (`tower/NOTES.md`) |
 | Crystal workshop (**João did not like it**, not built any more) | `map_workshop jail_sky_games puzzle` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`puzzle/NOTES.md`) |
 | Kart race | `map_workshop jail_sky_games kart` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`kart/NOTES.md`) |
-| Chess, checkers, reversi, four in a row | `map_workshop jail_sky_chess chess` | Ready for the Workshop (2026-12-27), upload by João. State: end of `chess/NOTES.md`. After a build once `buildcubemaps` |
-| **Stadium: football, volleyball, ice hockey** | `map_workshop jail_sky_stadium stadium` | new (2026-12-28), own addon, places for guards and prisoners, simulator ok, football measured and looked at in the game, **(J)** play it (`stadium/NOTES.md`) |
-| Longjump | `map_workshop jail_sky_classics longjump` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`longjump/NOTES.md`) |
-| Dropper | `map_workshop jail_sky_classics dropper` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`dropper/NOTES.md`) |
-| Bhop | `map_workshop jail_sky_classics bhop` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`bhop/NOTES.md`) |
-| Surf | `map_workshop jail_sky_classics surf` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`surf/NOTES.md`) |
-| Roulette, the wheel people stand on | `map_workshop jail_sky_classics roulette` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`roulette/NOTES.md`) |
-| Casino | `map_workshop jail_sky_classics casino` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`casino/NOTES.md`) |
-| Maze | `map_workshop jail_sky_classics maze` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`maze/NOTES.md`) |
-| Gartic | `map_workshop jail_sky_classics gartic` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`gartic/NOTES.md`) |
+| Chess, checkers, reversi, four in a row | `map_workshop jail_sky_games chess` | Ready for the Workshop (2026-12-27), upload by João. State: end of `chess/NOTES.md`. After a build once `buildcubemaps` |
+| **Stadium: football, volleyball, ice hockey** | `map_workshop jail_sky_games stadium` | new (2026-12-28), on the Workshop for friends since 2026-12-29, places for guards and prisoners, simulator ok, football measured and looked at in the game, **(J)** play it (`stadium/NOTES.md`) |
+| Longjump | `map_workshop jail_sky_games longjump` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`longjump/NOTES.md`) |
+| Dropper | `map_workshop jail_sky_games dropper` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`dropper/NOTES.md`) |
+| Bhop | `map_workshop jail_sky_games bhop` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`bhop/NOTES.md`) |
+| Surf | `map_workshop jail_sky_games surf` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`surf/NOTES.md`) |
+| Roulette, the wheel people stand on | `map_workshop jail_sky_games roulette` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`roulette/NOTES.md`) |
+| Casino | `map_workshop jail_sky_games casino` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`casino/NOTES.md`) |
+| Maze | `map_workshop jail_sky_games maze` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`maze/NOTES.md`) |
+| Gartic | `map_workshop jail_sky_games gartic` | new (2026-12-28), simulator ok, looked at in the game with pictures, **(J)** play it (`gartic/NOTES.md`) |
 
-**The classic games** (plan `CLASSICS.md`) are all built, in their own addon `jail_sky_classics`: `bash classics.sh GAME`. Shared: `classic.py` (map, terrace, plates behind texts), `course.js` (timer and checkpoints of surf and bhop), `survive.js`. A real start in the running CS2: `python pictures/play.py GAME OUT "" 12 "NAME seconds own"`.
+**The classic games** (plan `CLASSICS.md`) are all built: `bash classics.sh GAME`. Shared: `classic.py` (map, terrace, plates behind texts), `course.js` (timer and checkpoints of surf and bhop), `survive.js`. A real start in the running CS2: `python pictures/play.py GAME OUT "" 12 "NAME seconds own"`.
 
 Next: what João says after playing. Without that, do not start a new game on your own, propose one first (`../TODO.md`, `../PLAN.md`).
 

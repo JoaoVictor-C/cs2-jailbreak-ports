@@ -1,7 +1,7 @@
-"""Shared by the classic games (longjump, dropper, bhop, surf, roulette, casino, maze, gartic). They live in their own addon jail_sky_classics: they can be built while CS2 shows another addon.
+"""Shared by the classic games (longjump, dropper, bhop, surf, roulette, casino, maze, gartic). Since 2027-01-01 in jail_sky_games like all other games (CS2 closed to build).
     from classic import *;  g, T = begin("bhop", y1=-400);  ...  done(g, T, DATA)          build: classics.sh bhop"""
 import math, os, random, shutil, struct, sys
-import common; common.ADDON = "jail_sky_classics"; common.OUT = os.environ.get("GAMES_OUT") or os.path.join(common.CS2, "content", "csgo_addons", common.ADDON); common.GAME = os.path.join(common.CS2, "game", "csgo_addons", common.ADDON)
+import common
 from common import *
 import art, ui, heaven as h
 from heaven import MARBLE, GOLD, PAVE, PLAZA, IVORY, SHINE, SOFT, P2

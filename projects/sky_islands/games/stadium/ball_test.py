@@ -2,7 +2,7 @@
     python projects/sky_islands/games/stadium/ball_test.py [keep] [seraph]      seraph = only the goalkeeper"""
 import os, sys, time
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, "../../../../tools")); from cs2_console import Game
-J = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\content\csgo_addons\jail_sky_stadium\maps\scripts\stadium.js"
+J = r"C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\content\csgo_addons\jail_sky_games\maps\scripts\stadium.js"
 DEMO = r"""
 { let begun = false; const say_ = t => Console.Log("BALLTEST " + t), b = balls[0], fresh = () => { forget("game"); game.phase = "play"; game.clock = 400; };
   // name, place, speed, seconds, seraph

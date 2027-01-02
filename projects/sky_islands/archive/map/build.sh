@@ -1,7 +1,7 @@
 #!/bin/bash
-# Builds sky_base without Hammer's window (Hammer switches vis and nav on by itself):   bash projects/sky_islands/map/build.sh [good|fast|nolight]
+# Builds sky_base without Hammer's window (Hammer switches vis and nav on by itself):   bash projects/sky_islands/archive/map/build.sh [good|fast|nolight]
 # CS2 and Hammer may stay open, but the map sky_base must not be loaded in the GAME. Waits up to 25 minutes for a running Hammer build of this map. Never changes the .vmap
-set -o pipefail; cd "$(dirname "$0")/../../.."; U="C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive"; A=jail_sky_islands; M=sky_base; L=$(mktemp -d)
+set -o pipefail; cd "$(dirname "$0")/../../../.."; U="C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive"; A=jail_sky_islands; M=sky_base; L=$(mktemp -d)
 running() { powershell -NoProfile -Command "@(Get-CimInstance Win32_Process -Filter \"Name='resourcecompiler.exe'\" | Where-Object { \$_.CommandLine -match '$M.vmap' }).Count" | tr -d '\r\n '; }
 for i in $(seq 150); do n=$(running); [ "$n" = 0 ] && break; [ $i = 1 ] && echo "waiting for the Hammer build to end"; sleep 10; done; [ "$(running)" = 0 ] || { echo "HAMMER IS STILL BUILDING, nothing done"; exit 1; }
 echo "start $(date +%T)"; s=$SECONDS

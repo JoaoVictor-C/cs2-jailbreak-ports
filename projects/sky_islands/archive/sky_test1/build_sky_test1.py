@@ -1,7 +1,7 @@
 """Test map 1 of our own map: gliding islands, living roads, wind, mushroom, falling rocks, ledges, weather. Only plain debug blocks (João, 2026-12-26: no modelling yet), numbers from ../../PLAN.md.
     python build_sky_test1.py            writes map, script, materials, sky and sounds into the addon jail_sky_islands (close the map in Hammer first)
     python build_sky_test1.py --script   only the script: no build needed
-Then: bash projects/sky_islands/tests/sky_test1/build.sh"""
+Then: bash projects/sky_islands/archive/sky_test1/build.sh"""
 import json, math, os, shutil, struct, sys, wave
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, *[".."] * 4)); sys.path[:0] = [os.path.join(ROOT, "tools")]
 import numpy as np

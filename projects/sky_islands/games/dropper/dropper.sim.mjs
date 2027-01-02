@@ -1,5 +1,5 @@
 // node projects/sky_islands/games/dropper/dropper.sim.mjs   Fake engine: can every obstacle be passed, rounds, all settings
-process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_classics";
+process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_games";
 import { parts, kit } from "../survive.sim.mjs"; import { fileURLToPath } from "node:url"; const PART = await parts(fileURLToPath(import.meta.url), 4);
 const floor = (w, p) => { const d = Math.hypot(p.p[0], p.p[1]); if (d > MAP.r + 5) return 0; return w.ent("trap").on && p.p[2] > -30 ? 0 : -1e9; };
 const { world, ok, errors, set, end, desk, leaving, MAP, dt } = kit("dropper", "DROPPER", floor, "rules, blocks, placeOf, speed, LEVEL, steerBot, build");

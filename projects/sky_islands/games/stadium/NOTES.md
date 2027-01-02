@@ -1,6 +1,6 @@
 # Stadium: football, volleyball, ice hockey (2026-12-28)
-`map_workshop jail_sky_stadium stadium`. Build: `bash projects/sky_islands/games/stadium/build.sh`. Simulator: `node stadium/stadium.sim.mjs` (12 s, nine parts side by side).
-Own addon `jail_sky_stadium`, so it can be built while CS2 shows another addon. Sky models are copied from `jail_sky_games`.
+`map_workshop jail_sky_games stadium`. Build: `bash projects/sky_islands/games/stadium/build.sh`. Simulator: `node stadium/stadium.sim.mjs` (12 s, nine parts side by side).
+Since 2027-01-01 in `jail_sky_games` like all other games, CS2 must be closed for a build.
 
 **One field for three sports** (João's yes, 2026-12-28). The ground and the walls stay. Each sport has `floor_NAME` (only to look at) and `set_NAME` (goals, net). The first line of the menu (Sport) changes it.
 | File | What |

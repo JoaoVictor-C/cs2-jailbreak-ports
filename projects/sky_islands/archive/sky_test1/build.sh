@@ -1,6 +1,6 @@
 #!/bin/bash
-# Makes, compiles and checks test map 1 (PC felipe, CS2 closed):   bash projects/sky_islands/tests/sky_test1/build.sh [good|fast|nolight]
-set -o pipefail; cd "$(dirname "$0")/../../../.."; T=projects/sky_islands/tests/sky_test1; U="C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive"; A=jail_sky_islands; L=$(mktemp -d)
+# Makes, compiles and checks test map 1 (PC felipe, CS2 closed):   bash projects/sky_islands/archive/sky_test1/build.sh [good|fast|nolight]
+set -o pipefail; cd "$(dirname "$0")/../../../.."; T=projects/sky_islands/archive/sky_test1; U="C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive"; A=jail_sky_islands; L=$(mktemp -d)
 tasklist | grep -qi cs2.exe && { echo "CS2 IS OPEN, not built"; exit 1; }
 python $T/build_sky_test1.py || exit 1; node $T/sky_test1.sim.mjs > $L/sim & SIM=$!       # runs while the materials compile
 for f in "materials/sky_test/*.vmat" "materials/skybox/*.vmat" "sounds/sky_test/*.wav" "soundevents/*.vsndevts" "postprocess/*.vpost"; do "$U/game/bin/win64/resourcecompiler.exe" -nop4 -i "$U/content/csgo_addons/$A/$f" 2>&1 | grep -iE "compiled,|error"; done

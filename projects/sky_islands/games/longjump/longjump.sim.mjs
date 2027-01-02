@@ -1,5 +1,5 @@
 // node projects/sky_islands/games/longjump/longjump.sim.mjs   Fake engine: rounds, falls, all settings. How far people really jump only the game can show
-process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_classics";
+process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_games";
 import { parts, kit } from "../survive.sim.mjs"; import { fileURLToPath } from "node:url"; const PART = await parts(fileURLToPath(import.meta.url), 4);
 const floor = (w, p) => { const [x, y] = p.p; if (y < -MAP.end - 20) return 0; if (Math.abs(x) > MAP.half) return -1e9; const s = y < 0 ? 0 : 1, a = Math.abs(y); if (a > MAP.end) return 0; for (let i = 0; i < MAP.n; i++) if (a >= MAP.first / 2 + MAP.step * i - 16 && a < MAP.first / 2 + MAP.step * (i + 1) && w.ent(`piece_${s}_${i}`).on) return 0; return a > MAP.first / 2 + MAP.step * MAP.n - 16 ? 0 : -1e9; };
 const { world, ok, errors, set, end, desk, leaving, MAP, dt } = kit("longjump", "LONGJUMP", floor, "rules, gap, edge");

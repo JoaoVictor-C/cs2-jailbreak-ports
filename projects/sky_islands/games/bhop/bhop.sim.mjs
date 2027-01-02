@@ -1,5 +1,5 @@
 // node projects/sky_islands/games/bhop/bhop.sim.mjs   Fake engine: practice, race, checkpoints, short cuts, all settings. If a jump feels right only the game can show
-process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_classics";
+process.env.GAMES_OUT ??= "C:/Program Files (x86)/Steam/steamapps/common/Counter-Strike Global Offensive/content/csgo_addons/jail_sky_games";
 import { parts, kit } from "../survive.sim.mjs"; import { fileURLToPath } from "node:url"; const PART = await parts(fileURLToPath(import.meta.url), 4);
 const floor = (w, p) => { const [x, y, z] = p.p; let best = -1e9; if (y < MAP.north && Math.abs(x) < 820) best = 0; MAP.courses.forEach((q, c) => q.parts.forEach(([bx, by, bz, hx, hy], i) => { if (Math.abs(x - bx) < hx + 16 && Math.abs(y - by) < hy + 16 && z > bz - 20 && (!i || i === q.n || w.ent(`block_${c}_${i}`).on)) best = Math.max(best, bz); })); return best; };
 const { world: plainWorld, ok, errors, set, end, desk, leaving, MAP, dt } = kit("bhop", "BHOP", floor, "track, broken"); const world = (...a) => { const w = plainWorld(...a); w.stand = (p, x, y) => { p.p = [x, y, 0]; p.v = [0, 0, 0]; p.ground = true; }; return w; };

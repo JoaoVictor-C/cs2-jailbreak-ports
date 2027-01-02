@@ -1,4 +1,4 @@
-"""Picture of the block map from above, out of blocks.json: python projects/sky_islands/map/picture.py  ->  map.png (higher = brighter)"""
+"""Picture of the block map from above, out of blocks.json: python projects/sky_islands/archive/map/picture.py  ->  map.png (higher = brighter)"""
 import json, os
 from PIL import Image, ImageDraw, ImageFont
 H = os.path.dirname(os.path.abspath(__file__)); G = json.load(open(os.path.join(H, "blocks.json"))); K = 5

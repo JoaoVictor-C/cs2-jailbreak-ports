@@ -3,11 +3,11 @@
 **Work order: `TODO.md`. It goes before this file.** João, 2026-12-26: not one island per minigame. A big island with many games, and decoration and secrets in between. Players are frozen while islands move. So parts 4, 5 and 10 are old until step 3 of the TODO is done.
 
 Our first own map. Started 2026-12-26. Working name `jail_sky_islands`, the real name comes later.
-Test map 1 is played, the base works (`tests/sky_test1/NOTES.md`). **Now: the full block map, `map/NOTES.md` and `map/map.png`.** The top view still shows the old names (surf, mystery). Numbers here are starting values, the gray map decides.
+Test map 1 is played, the base works (`archive/sky_test1/NOTES.md`). **Now: the full block map, `archive/map/NOTES.md` and `archive/map/map.png`.** The top view still shows the old names (surf, mystery). Numbers here are starting values, the gray map decides.
 
 Marks: **[tested]** worked in our maps | **[files]** it is in the files of CS2, we never used it | **[open]** must be tested first (part 9).
 
-![Top view](topview.png)
+![Top view](archive/old_plans/topview.png)
 
 ## 1. The idea in one minute
 A prison on islands in the sky. **Every round the islands fly to new places**, while the prisoners watch from their cells. The warden grows living roads to the islands he wants. Prisoners look for seeds, and grow their own roads when nobody looks.

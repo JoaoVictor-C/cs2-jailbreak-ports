@@ -1,5 +1,5 @@
 # Casino (made 2026-12-28, not played yet)
-`map_workshop jail_sky_classics casino`. Build: `bash projects/sky_islands/games/classics.sh casino` (CS2 may be open with another map). Test: `node projects/sky_islands/games/casino/casino.sim.mjs`.
+`map_workshop jail_sky_games casino`. Build: `bash projects/sky_islands/games/classics.sh casino` (CS2 closed). Test: `node projects/sky_islands/games/casino/casino.sim.mjs`.
 
 6 slot machines, roulette table (red, black, gold), 2 blackjack tables with 3 places each, race of four animals, shop. **Only chips of this map: no money, no skins, chips are gone when the round ends.** Read the rules of Valve about gambling before an upload.
 - Everybody starts with 100. R changes the bet. Tournament from the desk: most chips after some minutes, or first to 500.

@@ -1,4 +1,4 @@
-# Draws topview.png from the numbers of PLAN.md: python projects/sky_islands/topview.py
+# Draws topview.png from the numbers of PLAN.md: python projects/sky_islands/archive/old_plans/topview.py
 # x = east, y = north, in game units. Needs Pillow. Also checks that no two places overlap.
 import math, random
 from pathlib import Path
